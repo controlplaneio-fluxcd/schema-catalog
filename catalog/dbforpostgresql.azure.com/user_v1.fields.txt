@@ -1,11 +1,16 @@
-# schema source: Azure Service Operator v2.22.0 https://github.com/Azure/azure-service-operator
+# schema source: Azure Service Operator v2.23.0 https://github.com/Azure/azure-service-operator
 apiVersion <string> enum=dbforpostgresql.azure.com/v1
 kind <string> enum=User
 metadata.name <string> (required)
 metadata.namespace <string> (required)
-spec <object>
+spec <object> (required)
+spec.aadUser <object>	# AADUser contains details for creating a Microsoft Entra ID (AAD) user: a role bound to an Entra principal (a managed identity, a service principal, a user or a group), which signs in with an Entra token instead of a password. The operator signs in as the server's Entra administrator using its own credential. Exactly one of LocalUser and AADUser must be set.
+spec.aadUser.objectId <string>	# ObjectId is the Microsoft Entra object ID of the principal. When set, the role is created with pgaadauth_create_principal_with_oid, so the AzureName may differ from the principal's display name, and PrincipalType must be set too. When omitted, the role is created with pgaadauth_create_principal, which binds it to the principal whose display name is the AzureName.
+spec.aadUser.principalType <string> enum=user|group|service	# PrincipalType is the kind of principal ObjectId names: user, group or service (a managed identity or service principal). Required when ObjectId is set.
+spec.aadUser.serverAdminUsername <string> (required)	# ServerAdminUsername is the name of the server's Microsoft Entra administrator that the operator's identity signs in as. If the administrator was configured with Azure Service Operator, this should match the Administrator's $.spec.principalName field. If the administrator is a group, this is the group name, not the name of the identity that is a member of the group.
 spec.azureName <string>	# AzureName: The name of the resource in Azure. This is often the same as the name of the resource in Kubernetes but it doesn't have to be.
-spec.localUser <object> (required)	# LocalUser contains details for creating a standard (non-aad) postgresql User.
+spec.databasePrivileges <map[string]array>	# DatabasePrivileges are the database-level privileges granted to the user, keyed by database name. Privileges include the following: CONNECT, CREATE, TEMPORARY (or TEMP) and ALL (or ALL PRIVILEGES), which is expanded to CONNECT, CREATE and TEMPORARY. Privileges must be upper case. When set, the user ends up with exactly these privileges on each listed database, and privileges granted directly to the user on any database not listed are revoked. When omitted, database privileges are not managed. Databases owned by the user are never managed (an owner holds every privilege on its database). An empty map is kept (not dropped as omitted) and revokes every privilege granted directly to the user. You can read more about these privileges at https://www.postgresql.org/docs/current/ddl-priv.html.
+spec.localUser <object>	# LocalUser contains details for creating a standard (non-aad) postgresql User. Exactly one of LocalUser and AADUser must be set.
 spec.localUser.password <object> (required)	# Password is the password to use for the user
 spec.localUser.password.key <string> (required)	# Key is the key in the Kubernetes secret being referenced
 spec.localUser.password.name <string> (required)	# Name is the name of the Kubernetes secret being referenced. The secret must be in the same namespace as the resource
