@@ -16,13 +16,73 @@
     "spec": {
       "additionalProperties": false,
       "properties": {
+        "aadUser": {
+          "additionalProperties": false,
+          "description": "AADUser contains details for creating a Microsoft Entra ID (AAD) user: a role bound to an Entra principal (a managed\nidentity, a service principal, a user or a group), which signs in with an Entra token instead of a password. The\noperator signs in as the server's Entra administrator using its own credential.\nExactly one of LocalUser and AADUser must be set.",
+          "properties": {
+            "objectId": {
+              "description": "ObjectId is the Microsoft Entra object ID of the principal. When set, the role is created with\npgaadauth_create_principal_with_oid, so the AzureName may differ from the principal's display name, and\nPrincipalType must be set too. When omitted, the role is created with pgaadauth_create_principal, which binds it to\nthe principal whose display name is the AzureName.",
+              "type": "string"
+            },
+            "principalType": {
+              "description": "PrincipalType is the kind of principal ObjectId names: user, group or service (a managed identity or service\nprincipal). Required when ObjectId is set.",
+              "enum": [
+                "user",
+                "group",
+                "service"
+              ],
+              "type": "string"
+            },
+            "serverAdminUsername": {
+              "description": "ServerAdminUsername is the name of the server's Microsoft Entra administrator that the operator's identity signs in\nas. If the administrator was configured with Azure Service Operator, this should match the Administrator's\n$.spec.principalName field. If the administrator is a group, this is the group name, not the name of the identity\nthat is a member of the group.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "serverAdminUsername"
+          ],
+          "type": "object",
+          "x-kubernetes-validations": [
+            {
+              "message": "spec.aadUser.objectId and spec.aadUser.principalType must be set together",
+              "rule": "(has(self.objectId) && self.objectId != \"\") == (has(self.principalType) && self.principalType != \"\")"
+            },
+            {
+              "message": "cannot change AAD user objectId",
+              "rule": "(has(self.objectId) ? self.objectId : \"\") == (has(oldSelf.objectId) ? oldSelf.objectId : \"\")"
+            },
+            {
+              "message": "cannot change AAD user principalType",
+              "rule": "(has(self.principalType) ? self.principalType : \"\") == (has(oldSelf.principalType) ? oldSelf.principalType : \"\")"
+            }
+          ]
+        },
         "azureName": {
           "description": "AzureName: The name of the resource in Azure. This is often the same as the name of the resource in Kubernetes but it\ndoesn't have to be.",
           "type": "string"
         },
+        "databasePrivileges": {
+          "additionalProperties": {
+            "items": {
+              "description": "DatabasePrivilege is a privilege that can be granted on a PostgreSQL database.",
+              "enum": [
+                "CONNECT",
+                "CREATE",
+                "TEMPORARY",
+                "TEMP",
+                "ALL",
+                "ALL PRIVILEGES"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "description": "DatabasePrivileges are the database-level privileges granted to the user, keyed by database name.\nPrivileges include the following: CONNECT, CREATE, TEMPORARY (or TEMP) and ALL (or ALL PRIVILEGES), which\nis expanded to CONNECT, CREATE and TEMPORARY. Privileges must be upper case.\nWhen set, the user ends up with exactly these privileges on each listed database, and privileges\ngranted directly to the user on any database not listed are revoked. When omitted, database\nprivileges are not managed. Databases owned by the user are never managed (an owner holds every\nprivilege on its database).\nAn empty map is kept (not dropped as omitted) and revokes every privilege granted directly to the user.\nYou can read more about these privileges at https://www.postgresql.org/docs/current/ddl-priv.html.",
+          "type": "object"
+        },
         "localUser": {
           "additionalProperties": false,
-          "description": "LocalUser contains details for creating a standard (non-aad) postgresql User.",
+          "description": "LocalUser contains details for creating a standard (non-aad) postgresql User.\nExactly one of LocalUser and AADUser must be set.",
           "properties": {
             "password": {
               "additionalProperties": false,
@@ -127,10 +187,23 @@
         }
       },
       "required": [
-        "localUser",
         "owner"
       ],
-      "type": "object"
+      "type": "object",
+      "x-kubernetes-validations": [
+        {
+          "message": "exactly one of spec.localUser or spec.aadUser must be set",
+          "rule": "has(self.localUser) != has(self.aadUser)"
+        },
+        {
+          "message": "cannot change from local user to AAD user",
+          "rule": "!has(oldSelf.localUser) || has(self.localUser)"
+        },
+        {
+          "message": "cannot change from AAD user to local user",
+          "rule": "!has(oldSelf.aadUser) || has(self.aadUser)"
+        }
+      ]
     },
     "status": {
       "additionalProperties": false,
@@ -186,6 +259,9 @@
       "type": "object"
     }
   },
+  "required": [
+    "spec"
+  ],
   "type": "object",
   "x-flux-schema-type": "User"
 }
