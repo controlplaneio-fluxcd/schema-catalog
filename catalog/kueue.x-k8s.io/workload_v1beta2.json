@@ -53,6 +53,22 @@
                 "pattern": "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$",
                 "type": "string"
               },
+              "partialPreemption": {
+                "additionalProperties": false,
+                "description": "partialPreemption configures partial preemption of this PodSet, in which\nKueue shrinks the PodSet instead of evicting the whole Workload.\nIf unset, Kueue does not shrink this PodSet.\n\nThis field is alpha-level, and is ignored by Kueue when the\nPartialPreemption feature gate is disabled.",
+                "properties": {
+                  "minRetainedCount": {
+                    "description": "minRetainedCount is the minimum number of Pods that the PodSet keeps\nwhen Kueue partially preempts it. Partial preemption does not shrink\nthe PodSet below this number.\n\nIt does not prevent eviction of the whole Workload. It is independent\nof the PodSet's minCount, which controls partial admission.",
+                    "format": "int32",
+                    "minimum": 0,
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "minRetainedCount"
+                ],
+                "type": "object"
+              },
               "template": {
                 "additionalProperties": false,
                 "description": "template is the Pod template.\n\nThe only allowed fields in template.metadata are labels and annotations.\n\nIf requests are omitted for a container or initContainer,\nthey default to the limits if they are explicitly specified for the\ncontainer or initContainer.\n\nDuring admission, the rules in nodeSelector and\nnodeAffinity.requiredDuringSchedulingIgnoredDuringExecution that match\nthe keys in the nodeLabels from the ResourceFlavors considered for this\nWorkload are used to filter the ResourceFlavors that can be assigned to\nthis podSet.",
@@ -3797,11 +3813,14 @@
                           "properties": {
                             "name": {
                               "description": "name allows you to identify the responder responding to the Eviction.\n\nIt must be a valid domain-prefixed key (such as \"acme.io/foo\").\nDomain names *.k8s.io and *.kubernetes.io are reserved.\nThis field must be unique for each responder.\nThis field is required.",
+                              "minLength": 1,
                               "type": "string"
                             },
                             "priority": {
                               "description": "priority for this responder. Higher priorities are selected first by the evictionrequest-controller.\nIf there are responders with the same priority, the responder whose domain name comes first in the\nalphabetical higher domain order, will be picked. This means that the top domain labels are compared\nalphabetically first, followed by the lower domain labels. The key is compared last.\n\nThe responder that is the managing controller of the pod should set the value of\nthis field to 10000 to allow both for preemption or fallback registration by other\nresponders.\n\nThe minimum value is 0 and the maximum value is 100000.\nThe interval 0-999 is reserved for responders with *.k8s.io suffix.\nThis field is required.",
                               "format": "int32",
+                              "maximum": 100000,
+                              "minimum": 0,
                               "type": "integer"
                             }
                           },
@@ -3812,6 +3831,7 @@
                           "type": "object",
                           "x-kubernetes-map-type": "atomic"
                         },
+                        "maxItems": 10,
                         "type": "array",
                         "x-kubernetes-list-map-keys": [
                           "name"
@@ -7602,6 +7622,11 @@
           "format": "int32",
           "type": "integer"
         },
+        "priorityBoost": {
+          "description": "priorityBoost is added to priority to get the effective priority of the Workload.\nKueue uses the effective priority to order Workloads and to select preemption candidates.\nA positive value raises the effective priority and a negative value lowers it.\nIf unspecified, the boost is 0.\n\nThis is an alpha field and requires enabling PriorityBoost feature gate.",
+          "format": "int32",
+          "type": "integer"
+        },
         "priorityClassRef": {
           "additionalProperties": false,
           "description": "priorityClassRef references a PriorityClass object that defines the workload's priority.",
@@ -7652,6 +7677,26 @@
           "maxLength": 253,
           "pattern": "^[a-z0-9]([-a-z0-9]*[a-z0-9])?(\\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*$",
           "type": "string"
+        },
+        "waitForPodsReady": {
+          "additionalProperties": false,
+          "description": "waitForPodsReady defines the per-workload pods-ready timeouts.\n\nThis is an alpha field and requires enabling WorkloadLevelWaitForPodsReady feature gate.\n\nIf unspecified, the cluster-wide WaitForPodsReady is used.",
+          "minProperties": 1,
+          "properties": {
+            "recoveryTimeoutSeconds": {
+              "description": "recoveryTimeoutSeconds defines a timeout, measured since the workload\nloses readiness after a Workload is Admitted and running.\nAfter exceeding the timeout the corresponding job gets suspended again\nand requeued after the backoff delay.\nIf both this field and the cluster-wide WaitForPodsReady.RecoveryTimeout\nare set, this field takes precedence.",
+              "format": "int64",
+              "minimum": 1,
+              "type": "integer"
+            },
+            "timeoutSeconds": {
+              "description": "timeoutSeconds defines the maximum time the workload may remain\nadmitted before all pods are in a Ready or Succeeded state.\nWhen elapsed, the workload is evicted with reason PodsReadyTimeout.\nIf both this field and the cluster-wide WaitForPodsReady.Timeout are set,\nthis field takes precedence.",
+              "format": "int64",
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          "type": "object"
         }
       },
       "type": "object",
@@ -7717,6 +7762,22 @@
                     "maxLength": 63,
                     "pattern": "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$",
                     "type": "string"
+                  },
+                  "partialPreemption": {
+                    "additionalProperties": false,
+                    "description": "partialPreemption describes an in-progress partial preemption of this\nPodSet. Only Kueue sets it. Kueue releases the quota of the Pods in\nexcess of retainedCount only after they have terminated: it then lowers\ncount to retainedCount and resourceUsage in proportion.\n\nThis field is alpha-level. Kueue sets it only when the PartialPreemption\nfeature gate is enabled.",
+                    "properties": {
+                      "retainedCount": {
+                        "description": "retainedCount is the number of Pods that the latest partial preemption\nleaves in the PodSet. It records Kueue's decision, not an observed Pod\ncount.\n\nThe shrink is in progress while the assignment's count is higher than\nretainedCount: Kueue evicts the Pods in excess of retainedCount. Once\nnone of them is left, including terminating Pods, Kueue lowers count\nto retainedCount and resourceUsage in proportion. From then on this\nfield stays set and has no further effect.\n\nretainedCount is at least the PodSet's\npartialPreemption.minRetainedCount and at most the assignment's count.\nKueue may lower it for another partial preemption, but never raises it\nwithin the same admission.",
+                        "format": "int32",
+                        "minimum": 0,
+                        "type": "integer"
+                      }
+                    },
+                    "required": [
+                      "retainedCount"
+                    ],
+                    "type": "object"
                   },
                   "resourceUsage": {
                     "additionalProperties": {
@@ -7785,7 +7846,7 @@
                               "x-kubernetes-validations": [
                                 {
                                   "message": "exactly one of the fields in [universal individual] must be set",
-                                  "rule": "[has(self.universal),has(self.individual)].filter(x,x==true).size() == 1"
+                                  "rule": "(has(self.universal)?1:0)+(has(self.individual)?1:0) == 1"
                                 }
                               ]
                             },
@@ -8122,7 +8183,7 @@
             "maxLength": 256,
             "type": "string"
           },
-          "maxItems": 20,
+          "maxItems": 50,
           "type": "array",
           "x-kubernetes-list-type": "atomic"
         },
