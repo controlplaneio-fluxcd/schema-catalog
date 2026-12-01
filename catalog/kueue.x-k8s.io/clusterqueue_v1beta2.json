@@ -111,6 +111,7 @@
                   "type": "object"
                 },
                 "mode": {
+                  "default": "TryPreferredFlavors",
                   "description": "mode defines the mode of Workload's migration.\nThe possible values are:\n- `TryPreferredFlavors` (default): a Workload will try to migrate to the preferred flavor after it's admitted and running.\n- `RetainFirstAdmission`: a Workload, once admitted to a flavor, will stick to a flavor and will not be migrated.",
                   "enum": [
                     "TryPreferredFlavors",
@@ -120,9 +121,6 @@
                   "type": "string"
                 }
               },
-              "required": [
-                "mode"
-              ],
               "type": "object"
             }
           },
@@ -509,8 +507,13 @@
         },
         "effectiveQuotas": {
           "additionalProperties": false,
-          "description": "effectiveQuotas is used for scheduling instead of spec.resourceGroups when\npresent. It is set by Dynamic Quota Orchestration (DQO), which overrides\nthe quotas of whole flavors.\n\nThis field is alpha-level, and is ignored by Kueue when the DynamicQuotaOrchestration\nfeature gate is disabled.",
+          "description": "effectiveQuotas is used for scheduling instead of spec.resourceGroups when\npresent, unless the EffectiveQuotaActive condition is False. It is set by\nDynamic Quota Orchestration (DQO), which overrides the quotas of whole flavors.\n\nThis field is alpha-level, and is ignored by Kueue when the DynamicQuotaOrchestration\nfeature gate is disabled.",
           "properties": {
+            "expirationTime": {
+              "description": "expirationTime is the time after which the effective quota expires. Kueue\nthen ignores resourceGroups and uses spec.resourceGroups. The component\nmanaging the effective quota extends it while it keeps managing it.\nWhen omitted, the effective quota does not expire.",
+              "format": "date-time",
+              "type": "string"
+            },
             "orchestratorRef": {
               "additionalProperties": false,
               "description": "orchestratorRef identifies the component managing this value.",
