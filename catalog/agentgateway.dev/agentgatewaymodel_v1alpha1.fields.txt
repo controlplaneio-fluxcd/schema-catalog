@@ -1,4 +1,4 @@
-# schema source: Agentgateway v1.7.0 https://github.com/agentgateway/agentgateway
+# schema source: Agentgateway v1.8.1 https://github.com/agentgateway/agentgateway
 apiVersion <string> enum=agentgateway.dev/v1alpha1
 kind <string> enum=AgentgatewayModel
 metadata.name <string> (required)
@@ -64,7 +64,15 @@ spec.policies.auth.azure.secretRef.group <string>	# API group of the referenced 
 spec.policies.auth.azure.secretRef.kind <string>	# Kind of the referenced credential; empty defaults to `Secret`
 spec.policies.auth.azure.secretRef.name <string> (required) min=1 max=253	# Name of the referenced credential
 spec.policies.auth.azure.workloadIdentity <object (free-form)>	# Workload identity authentication settings. Uses the federated token and Azure env vars projected into the data plane pod. Recommended on AKS with Workload Identity enabled.
-spec.policies.auth.credentials <[]object> min=1 max=8	# Credentials is a list of additional credentials to inject on the backend request. Each entry resolves a Secret key and writes its value to the entry's location. `credentials` is independent of the primary `key`/`secretRef`/`passthrough` mechanism and may be set on its own or alongside it.
+spec.policies.auth.credentials <[]object> min=1 max=8	# Credentials is a list of additional credentials to inject on the backend request. Each entry writes its value to the entry's location. `credentials` is independent of the primary `key`/`secretRef`/`passthrough` mechanism and may be set on its own or alongside it.
+spec.policies.auth.credentials[].gcp <object>	# Fetches a Google Cloud access or ID token and writes it to `location`.
+spec.policies.auth.credentials[].gcp.audience <string> min=1 max=256	# Explicit `aud` value for the ID token. Only valid with `IdToken` type. If not set, the `aud` is automatically derived from the backend hostname.
+spec.policies.auth.credentials[].gcp.secretRef <object>	# Credential source for ADC-compatible Google credential JSON, defaulting to a Kubernetes `Secret`. By default, the value is read from `credentials.json`; set `secretRef.key` to override it. When omitted, ambient credentials are used.
+spec.policies.auth.credentials[].gcp.secretRef.group <string>	# API group of the referenced credential; empty selects the core API group
+spec.policies.auth.credentials[].gcp.secretRef.key <string> min=1 max=253	# Key in the referenced Secret. If omitted, a location-specific default is used
+spec.policies.auth.credentials[].gcp.secretRef.kind <string>	# Kind of the referenced credential; empty defaults to `Secret`
+spec.policies.auth.credentials[].gcp.secretRef.name <string> (required) min=1 max=253	# Name of the referenced credential
+spec.policies.auth.credentials[].gcp.type <string> enum=AccessToken|IdToken	# The type of token to generate. To authenticate to GCP services, generally an `AccessToken` is used. To authenticate to Cloud Run, an `IdToken` is used.
 spec.policies.auth.credentials[].location <object> (required)	# Where the credential is inserted on the backend request.
 spec.policies.auth.credentials[].location.cookie <object>
 spec.policies.auth.credentials[].location.cookie.name <string> (required) min=1 max=256
@@ -73,7 +81,7 @@ spec.policies.auth.credentials[].location.header.name <string> (required) patter
 spec.policies.auth.credentials[].location.header.prefix <string> min=1 max=256
 spec.policies.auth.credentials[].location.queryParameter <object>
 spec.policies.auth.credentials[].location.queryParameter.name <string> (required) min=1 max=256
-spec.policies.auth.credentials[].secretRef <object> (required)	# SecretRef references a Kubernetes Secret holding the credential value, and optionally overrides the key read from it. Defaults to `Authorization`, matching the key convention used by the top-level `secretRef`.
+spec.policies.auth.credentials[].secretRef <object>	# SecretRef references a Kubernetes Secret holding the credential value, and optionally overrides the key read from it. Defaults to `Authorization`, matching the key convention used by the top-level `secretRef`.
 spec.policies.auth.credentials[].secretRef.group <string>	# API group of the referenced credential; empty selects the core API group
 spec.policies.auth.credentials[].secretRef.key <string> min=1 max=253	# Key in the referenced Secret. If omitted, a location-specific default is used
 spec.policies.auth.credentials[].secretRef.kind <string>	# Kind of the referenced credential; empty defaults to `Secret`
@@ -108,7 +116,7 @@ spec.policies.auth.oauthTokenExchange.actorToken.source.header.prefix <string> m
 spec.policies.auth.oauthTokenExchange.actorToken.source.queryParameter <object>
 spec.policies.auth.oauthTokenExchange.actorToken.source.queryParameter.name <string> (required) min=1 max=256
 spec.policies.auth.oauthTokenExchange.actorToken.tokenType <string>	# OAuth token type. Empty defaults to AccessToken. Custom absolute URI values are supported for actor tokens.
-spec.policies.auth.oauthTokenExchange.additionalParams <map[string]string>	# Extra form params; values are CEL expressions over the incoming request.
+spec.policies.auth.oauthTokenExchange.additionalParams <map[string]string>	# Extra form params; values are CEL expressions over the incoming request. Parameters set by the gateway itself (for example `scope`, `audience`, or `client_id`) may not be overridden.
 spec.policies.auth.oauthTokenExchange.audiences <[]string> min=1 max=64	# Audiences sent to the token endpoint.
 spec.policies.auth.oauthTokenExchange.backendRef <object>	# `backendRef` selects a backend for this policy. Mutually exclusive with `url`.
 spec.policies.auth.oauthTokenExchange.backendRef.group <string> default="" pattern="^$|^[a-z0-9]([-a-z0-9]*[a-z0-9])?(\\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*$" max=253	# Group of the referent, for example `gateway.networking.k8s.io`. Empty selects the core API group
@@ -177,7 +185,7 @@ spec.policies.auth.secretRef.name <string> (required) min=1 max=253	# Name of th
 spec.policies.authorization <object>	# Authorization rules that clients must satisfy to use this model.
 spec.policies.authorization.action <string> enum=Allow|Deny|Require	# The effect of this rule when it matches. If unspecified, defaults to `Allow`. `Require` rules are cumulative: all require rules must match.
 spec.policies.authorization.policy <object> (required)	# The authorization rule to evaluate. * `Allow`: any matching allow rule allows the request. * `Require`: every require rule must match for the request to be allowed. * `Deny`: any matching deny rule denies the request. `Deny` is not recommended because expression failures fail to deny; prefer `Allow` or `Require`. If used, design expressions defensively against evaluation errors. If at least one `Allow` rule is configured, requests are denied unless at least one allow rule matches.
-spec.policies.authorization.policy.matchExpressions <[]string> (required) min=1 max=256	# CEL expressions that must all evaluate to true for the rule to match.
+spec.policies.authorization.policy.matchExpressions <[]string> (required) min=1 max=256	# CEL expressions, each evaluated independently with this rule's `action`. For `Allow` and `Deny`, any single matching expression applies the action; for `Require`, every expression must match.
 spec.policies.finalTransformations <[]object> min=1 max=64	# CEL transformations applied to fields in the provider request body. After conversion from one provider format to another, these transformations are applied to the converted request body.
 spec.policies.finalTransformations[].expression <string> (required) min=1 max=16384	# CEL expression used to compute the field value.
 spec.policies.finalTransformations[].field <string> (required) min=1 max=256	# Name of the field to set.
@@ -207,11 +215,22 @@ spec.policies.health.eviction.restoreHealth <integer> format=int32 min=0 max=100
 spec.policies.health.unhealthyCondition <string> min=1 max=16384	# CEL expression that determines whether a response indicates an unhealthy backend. When the expression evaluates to true, the backend is considered unhealthy and may be evicted. For example, to evict on 5xx responses: `response.code >= 500`. When unset, any 5xx response, or a connection failure, is treated as unhealthy. This default lowers the backend's health score but does not trigger eviction on its own.
 spec.policies.promptGuard <object>	# Guardrails for requests and responses sent to this model provider.
 spec.policies.promptGuard.request <[]object> min=1 max=8	# Prompt guards to apply to requests sent by the client.
+spec.policies.promptGuard.request[].azureContentSafety <object>	# Azure AI Content Safety settings for prompt guarding.
+spec.policies.promptGuard.request[].azureContentSafety.action <string> enum=Audit|Reject	# Action controls whether flagged content is rejected or only observed. `Reject` (the default) rejects flagged content; `Audit` records the would-be rejection without blocking.
+spec.policies.promptGuard.request[].azureContentSafety.analyzeText <object>	# Checks content with the Analyze Text API for harmful content categories (Hate, SelfHarm, Sexual, Violence) and blocklist matches.
+spec.policies.promptGuard.request[].azureContentSafety.analyzeText.apiVersion <string> min=1 max=256	# Analyze Text API version. Defaults to `2024-09-01`.
+spec.policies.promptGuard.request[].azureContentSafety.analyzeText.blocklistNames <[]string> min=1 max=64	# Names of custom blocklists to check. Any blocklist match flags the content.
+spec.policies.promptGuard.request[].azureContentSafety.analyzeText.haltOnBlocklistHit <boolean>	# When true, further analysis stops if a blocklist is hit.
+spec.policies.promptGuard.request[].azureContentSafety.analyzeText.severityThreshold <integer> format=int32 min=0 max=6	# Severity at or above which content is flagged (0-6). Defaults to 2.
+spec.policies.promptGuard.request[].azureContentSafety.detectJailbreak <object>	# Checks content with the Detect Text Jailbreak API (Prompt Shields). Only supported on request guards.
+spec.policies.promptGuard.request[].azureContentSafety.detectJailbreak.apiVersion <string> min=1 max=256	# Detect Text Jailbreak API version. Defaults to `2024-02-15-preview`.
+spec.policies.promptGuard.request[].azureContentSafety.endpoint <string> (required) min=1 max=256	# Endpoint of the Azure AI Content Safety resource, for example `my-resource.cognitiveservices.azure.com`. An `https://` prefix is accepted and ignored.
+spec.policies.promptGuard.request[].azureContentSafety.failureMode <string> enum=FailClosed|FailOpen	# Behavior when the provider is unavailable or returns an error. `FailOpen` allows the request to continue; `FailClosed` (default) rejects it.
 spec.policies.promptGuard.request[].bedrockGuardrails <object>	# AWS Bedrock Guardrails settings for prompt guarding.
 spec.policies.promptGuard.request[].bedrockGuardrails.action <string> enum=Audit|Reject	# Action controls whether the guardrail's verdict is enforced or only observed. `Reject` (the default) enforces the guardrail: a blocked assessment rejects the request/response and an anonymized assessment masks the matched content. `Audit` runs the guardrail in observe mode: it is invoked and its assessment recorded (metrics + structured log), but the request/response is never blocked or masked.
 spec.policies.promptGuard.request[].bedrockGuardrails.failureMode <string> enum=FailClosed|FailOpen	# Behavior when the provider is unavailable or returns an error. `FailOpen` allows the request to continue; `FailClosed` (default) rejects it.
 spec.policies.promptGuard.request[].bedrockGuardrails.identifier <string> (required) min=1 max=256	# Identifier of the Guardrail policy to use for the backend.
-spec.policies.promptGuard.request[].bedrockGuardrails.policies <object>	# Policies for communicating with AWS Bedrock Guardrails.
+spec.policies.promptGuard.request[].bedrockGuardrails.policies <object>	# Policies for communicating with the provider. This field is deprecated; prefer `policies` on the prompt guard entry. It may not be set together with the guard-level `policies`.
 spec.policies.promptGuard.request[].bedrockGuardrails.policies.auth <object>	# Settings for authenticating to AWS Bedrock Guardrails.
 spec.policies.promptGuard.request[].bedrockGuardrails.policies.auth.aws <object>	# AWS authentication method for Bedrock Guardrails. Use `aws: {}` for default AWS SDK credential discovery.
 spec.policies.promptGuard.request[].bedrockGuardrails.policies.auth.aws.assumeRole <object>	# AWS STS AssumeRole settings to use before signing backend requests. Ambient AWS credentials are used as the source credentials for STS.
@@ -261,10 +280,14 @@ spec.policies.promptGuard.request[].bedrockGuardrails.policies.tls.caCertificate
 spec.policies.promptGuard.request[].bedrockGuardrails.policies.tls.certificateSource <string> enum=Inline|SPIFFE	# Source for the gateway's client identity and trust roots (`Inline` default, or `SPIFFE`).
 spec.policies.promptGuard.request[].bedrockGuardrails.policies.tls.insecureSkipVerify <string> enum=All|Hostname	# Originates TLS but skips verification of the backend's certificate WARNING: insecure; only use if the risks are understood Modes: * `All` disables all TLS verification * `Hostname` trusts the CA certificate but ignores hostname/SAN mismatches. Still insecure; prefer `verifySubjectAltNames` where possible.
 spec.policies.promptGuard.request[].bedrockGuardrails.policies.tls.keyExchangeGroups <[]string>	# Ordered list of key exchange groups for a TLS connection. For example: `X25519_MLKEM768,X25519`.
-spec.policies.promptGuard.request[].bedrockGuardrails.policies.tls.mtlsCertificateRef <[]object> max=1	# Enables mutual TLS to the backend using `tls.key` and `tls.crt` from the referenced credential source (defaulting to a Kubernetes `Secret`). An optional `ca.cert`, if present, verifies the server certificate, but `caCertificateRefs` takes priority. If unspecified, no client certificate is used.
-spec.policies.promptGuard.request[].bedrockGuardrails.policies.tls.mtlsCertificateRef[].group <string>	# API group of the referenced credential; empty selects the core API group
-spec.policies.promptGuard.request[].bedrockGuardrails.policies.tls.mtlsCertificateRef[].kind <string>	# Kind of the referenced credential; empty defaults to `Secret`
-spec.policies.promptGuard.request[].bedrockGuardrails.policies.tls.mtlsCertificateRef[].name <string> (required) min=1 max=253	# Name of the referenced credential
+spec.policies.promptGuard.request[].bedrockGuardrails.policies.tls.mtlsCertificateRef <[]object> max=1	# Enables mutual TLS to the backend using `tls.key` and `tls.crt` from the referenced credential source (defaulting to a Kubernetes `Secret`), or from files on the agentgateway pod (kind `File`). An optional `ca.cert`, if present, verifies the server certificate, but `caCertificateRefs` takes priority. If unspecified, no client certificate is used.
+spec.policies.promptGuard.request[].bedrockGuardrails.policies.tls.mtlsCertificateRef[].file <object>	# Paths on the agentgateway pod's local filesystem, which must be allowed by the gateway's `fileAccess` config. Required when `kind` is `File`.
+spec.policies.promptGuard.request[].bedrockGuardrails.policies.tls.mtlsCertificateRef[].file.cert <string> (required) min=1 max=1024	# Path to the client certificate file.
+spec.policies.promptGuard.request[].bedrockGuardrails.policies.tls.mtlsCertificateRef[].file.key <string> (required) min=1 max=1024	# Path to the client certificate's private key file.
+spec.policies.promptGuard.request[].bedrockGuardrails.policies.tls.mtlsCertificateRef[].file.root <string> min=1 max=1024	# Path to a CA bundle file used to verify the backend's certificate. If unset, the system's trusted certificates are used.
+spec.policies.promptGuard.request[].bedrockGuardrails.policies.tls.mtlsCertificateRef[].group <string>	# API group of the referenced credential; empty selects the core API group.
+spec.policies.promptGuard.request[].bedrockGuardrails.policies.tls.mtlsCertificateRef[].kind <string>	# Kind of the referenced credential; empty defaults to `Secret`. `File` reads from `file`.
+spec.policies.promptGuard.request[].bedrockGuardrails.policies.tls.mtlsCertificateRef[].name <string> min=1 max=253	# Name of the referenced credential. Required unless `kind` is `File`.
 spec.policies.promptGuard.request[].bedrockGuardrails.policies.tls.sni <string> pattern="^[a-z0-9]([-a-z0-9]*[a-z0-9])?(\\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*$" min=1 max=253	# Server Name Indicator (`SNI`) to use in the TLS handshake. If unset, the `SNI` is automatically set based on the destination hostname.
 spec.policies.promptGuard.request[].bedrockGuardrails.policies.tls.verifySubjectAltNames <[]string> min=1 max=16	# Subject Alternative Names (`SAN`) to verify in the server certificate. If not present, the destination hostname is automatically used.
 spec.policies.promptGuard.request[].bedrockGuardrails.policies.tunnel <object>	# Settings for managing tunnel connections to the backend, like `HTTPS_PROXY`
@@ -282,7 +305,7 @@ spec.policies.promptGuard.request[].googleModelArmor <object>	# Google Model Arm
 spec.policies.promptGuard.request[].googleModelArmor.action <string> enum=Audit|Reject	# Action controls whether flagged content is rejected or only observed. `Reject` (the default) rejects flagged content; `Audit` records the would-be rejection without blocking.
 spec.policies.promptGuard.request[].googleModelArmor.failureMode <string> enum=FailClosed|FailOpen	# Behavior when the provider is unavailable or returns an error. `FailOpen` allows the request to continue; `FailClosed` (default) rejects it.
 spec.policies.promptGuard.request[].googleModelArmor.location <string> min=1 max=256	# Google Cloud location, for example `us-central1`. Defaults to `us-central1` if not specified.
-spec.policies.promptGuard.request[].googleModelArmor.policies <object>	# Policies for communicating with Google Model Armor.
+spec.policies.promptGuard.request[].googleModelArmor.policies <object>	# Policies for communicating with the provider. This field is deprecated; prefer `policies` on the prompt guard entry. It may not be set together with the guard-level `policies`.
 spec.policies.promptGuard.request[].googleModelArmor.policies.auth <object>	# Settings for authenticating to Google Model Armor.
 spec.policies.promptGuard.request[].googleModelArmor.policies.auth.gcp <object>	# Google authentication method for Model Armor. Use `gcp: {}` for default Google credential discovery.
 spec.policies.promptGuard.request[].googleModelArmor.policies.auth.gcp.audience <string> min=1 max=256	# Explicit `aud` value for the ID token. Only valid with `IdToken` type. If not set, the `aud` is automatically derived from the backend hostname.
@@ -310,10 +333,14 @@ spec.policies.promptGuard.request[].googleModelArmor.policies.tls.caCertificateR
 spec.policies.promptGuard.request[].googleModelArmor.policies.tls.certificateSource <string> enum=Inline|SPIFFE	# Source for the gateway's client identity and trust roots (`Inline` default, or `SPIFFE`).
 spec.policies.promptGuard.request[].googleModelArmor.policies.tls.insecureSkipVerify <string> enum=All|Hostname	# Originates TLS but skips verification of the backend's certificate WARNING: insecure; only use if the risks are understood Modes: * `All` disables all TLS verification * `Hostname` trusts the CA certificate but ignores hostname/SAN mismatches. Still insecure; prefer `verifySubjectAltNames` where possible.
 spec.policies.promptGuard.request[].googleModelArmor.policies.tls.keyExchangeGroups <[]string>	# Ordered list of key exchange groups for a TLS connection. For example: `X25519_MLKEM768,X25519`.
-spec.policies.promptGuard.request[].googleModelArmor.policies.tls.mtlsCertificateRef <[]object> max=1	# Enables mutual TLS to the backend using `tls.key` and `tls.crt` from the referenced credential source (defaulting to a Kubernetes `Secret`). An optional `ca.cert`, if present, verifies the server certificate, but `caCertificateRefs` takes priority. If unspecified, no client certificate is used.
-spec.policies.promptGuard.request[].googleModelArmor.policies.tls.mtlsCertificateRef[].group <string>	# API group of the referenced credential; empty selects the core API group
-spec.policies.promptGuard.request[].googleModelArmor.policies.tls.mtlsCertificateRef[].kind <string>	# Kind of the referenced credential; empty defaults to `Secret`
-spec.policies.promptGuard.request[].googleModelArmor.policies.tls.mtlsCertificateRef[].name <string> (required) min=1 max=253	# Name of the referenced credential
+spec.policies.promptGuard.request[].googleModelArmor.policies.tls.mtlsCertificateRef <[]object> max=1	# Enables mutual TLS to the backend using `tls.key` and `tls.crt` from the referenced credential source (defaulting to a Kubernetes `Secret`), or from files on the agentgateway pod (kind `File`). An optional `ca.cert`, if present, verifies the server certificate, but `caCertificateRefs` takes priority. If unspecified, no client certificate is used.
+spec.policies.promptGuard.request[].googleModelArmor.policies.tls.mtlsCertificateRef[].file <object>	# Paths on the agentgateway pod's local filesystem, which must be allowed by the gateway's `fileAccess` config. Required when `kind` is `File`.
+spec.policies.promptGuard.request[].googleModelArmor.policies.tls.mtlsCertificateRef[].file.cert <string> (required) min=1 max=1024	# Path to the client certificate file.
+spec.policies.promptGuard.request[].googleModelArmor.policies.tls.mtlsCertificateRef[].file.key <string> (required) min=1 max=1024	# Path to the client certificate's private key file.
+spec.policies.promptGuard.request[].googleModelArmor.policies.tls.mtlsCertificateRef[].file.root <string> min=1 max=1024	# Path to a CA bundle file used to verify the backend's certificate. If unset, the system's trusted certificates are used.
+spec.policies.promptGuard.request[].googleModelArmor.policies.tls.mtlsCertificateRef[].group <string>	# API group of the referenced credential; empty selects the core API group.
+spec.policies.promptGuard.request[].googleModelArmor.policies.tls.mtlsCertificateRef[].kind <string>	# Kind of the referenced credential; empty defaults to `Secret`. `File` reads from `file`.
+spec.policies.promptGuard.request[].googleModelArmor.policies.tls.mtlsCertificateRef[].name <string> min=1 max=253	# Name of the referenced credential. Required unless `kind` is `File`.
 spec.policies.promptGuard.request[].googleModelArmor.policies.tls.sni <string> pattern="^[a-z0-9]([-a-z0-9]*[a-z0-9])?(\\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*$" min=1 max=253	# Server Name Indicator (`SNI`) to use in the TLS handshake. If unset, the `SNI` is automatically set based on the destination hostname.
 spec.policies.promptGuard.request[].googleModelArmor.policies.tls.verifySubjectAltNames <[]string> min=1 max=16	# Subject Alternative Names (`SAN`) to verify in the server certificate. If not present, the destination hostname is automatically used.
 spec.policies.promptGuard.request[].googleModelArmor.policies.tunnel <object>	# Settings for managing tunnel connections to the backend, like `HTTPS_PROXY`
@@ -331,7 +358,7 @@ spec.policies.promptGuard.request[].openAIModeration <object>	# Passes prompt da
 spec.policies.promptGuard.request[].openAIModeration.action <string> enum=Audit|Reject	# Action controls whether flagged content is rejected or only observed. `Reject` (the default) rejects flagged content; `Audit` records the would-be rejection without blocking.
 spec.policies.promptGuard.request[].openAIModeration.failureMode <string> enum=FailClosed|FailOpen	# Behavior when the provider is unavailable or returns an error. `FailOpen` allows the request to continue; `FailClosed` (default) rejects it.
 spec.policies.promptGuard.request[].openAIModeration.model <string>	# Moderation model to use. For example, `omni-moderation`.
-spec.policies.promptGuard.request[].openAIModeration.policies <object>	# Policies for communicating with OpenAI.
+spec.policies.promptGuard.request[].openAIModeration.policies <object>	# Policies for communicating with the provider. This field is deprecated; prefer `policies` on the prompt guard entry. It may not be set together with the guard-level `policies`.
 spec.policies.promptGuard.request[].openAIModeration.policies.auth <object>	# Settings for authenticating to OpenAI.
 spec.policies.promptGuard.request[].openAIModeration.policies.auth.key <string> max=2048	# Inline key to use as the value of the `Authorization` header. This option is the least secure; usage of a `Secret` is preferred.
 spec.policies.promptGuard.request[].openAIModeration.policies.auth.location <object>	# Where backend credentials are inserted. Defaults to the `Authorization` header with the `Bearer ` prefix. Applies to `key` and `secretRef`.
@@ -365,10 +392,14 @@ spec.policies.promptGuard.request[].openAIModeration.policies.tls.caCertificateR
 spec.policies.promptGuard.request[].openAIModeration.policies.tls.certificateSource <string> enum=Inline|SPIFFE	# Source for the gateway's client identity and trust roots (`Inline` default, or `SPIFFE`).
 spec.policies.promptGuard.request[].openAIModeration.policies.tls.insecureSkipVerify <string> enum=All|Hostname	# Originates TLS but skips verification of the backend's certificate WARNING: insecure; only use if the risks are understood Modes: * `All` disables all TLS verification * `Hostname` trusts the CA certificate but ignores hostname/SAN mismatches. Still insecure; prefer `verifySubjectAltNames` where possible.
 spec.policies.promptGuard.request[].openAIModeration.policies.tls.keyExchangeGroups <[]string>	# Ordered list of key exchange groups for a TLS connection. For example: `X25519_MLKEM768,X25519`.
-spec.policies.promptGuard.request[].openAIModeration.policies.tls.mtlsCertificateRef <[]object> max=1	# Enables mutual TLS to the backend using `tls.key` and `tls.crt` from the referenced credential source (defaulting to a Kubernetes `Secret`). An optional `ca.cert`, if present, verifies the server certificate, but `caCertificateRefs` takes priority. If unspecified, no client certificate is used.
-spec.policies.promptGuard.request[].openAIModeration.policies.tls.mtlsCertificateRef[].group <string>	# API group of the referenced credential; empty selects the core API group
-spec.policies.promptGuard.request[].openAIModeration.policies.tls.mtlsCertificateRef[].kind <string>	# Kind of the referenced credential; empty defaults to `Secret`
-spec.policies.promptGuard.request[].openAIModeration.policies.tls.mtlsCertificateRef[].name <string> (required) min=1 max=253	# Name of the referenced credential
+spec.policies.promptGuard.request[].openAIModeration.policies.tls.mtlsCertificateRef <[]object> max=1	# Enables mutual TLS to the backend using `tls.key` and `tls.crt` from the referenced credential source (defaulting to a Kubernetes `Secret`), or from files on the agentgateway pod (kind `File`). An optional `ca.cert`, if present, verifies the server certificate, but `caCertificateRefs` takes priority. If unspecified, no client certificate is used.
+spec.policies.promptGuard.request[].openAIModeration.policies.tls.mtlsCertificateRef[].file <object>	# Paths on the agentgateway pod's local filesystem, which must be allowed by the gateway's `fileAccess` config. Required when `kind` is `File`.
+spec.policies.promptGuard.request[].openAIModeration.policies.tls.mtlsCertificateRef[].file.cert <string> (required) min=1 max=1024	# Path to the client certificate file.
+spec.policies.promptGuard.request[].openAIModeration.policies.tls.mtlsCertificateRef[].file.key <string> (required) min=1 max=1024	# Path to the client certificate's private key file.
+spec.policies.promptGuard.request[].openAIModeration.policies.tls.mtlsCertificateRef[].file.root <string> min=1 max=1024	# Path to a CA bundle file used to verify the backend's certificate. If unset, the system's trusted certificates are used.
+spec.policies.promptGuard.request[].openAIModeration.policies.tls.mtlsCertificateRef[].group <string>	# API group of the referenced credential; empty selects the core API group.
+spec.policies.promptGuard.request[].openAIModeration.policies.tls.mtlsCertificateRef[].kind <string>	# Kind of the referenced credential; empty defaults to `Secret`. `File` reads from `file`.
+spec.policies.promptGuard.request[].openAIModeration.policies.tls.mtlsCertificateRef[].name <string> min=1 max=253	# Name of the referenced credential. Required unless `kind` is `File`.
 spec.policies.promptGuard.request[].openAIModeration.policies.tls.sni <string> pattern="^[a-z0-9]([-a-z0-9]*[a-z0-9])?(\\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*$" min=1 max=253	# Server Name Indicator (`SNI`) to use in the TLS handshake. If unset, the `SNI` is automatically set based on the destination hostname.
 spec.policies.promptGuard.request[].openAIModeration.policies.tls.verifySubjectAltNames <[]string> min=1 max=16	# Subject Alternative Names (`SAN`) to verify in the server certificate. If not present, the destination hostname is automatically used.
 spec.policies.promptGuard.request[].openAIModeration.policies.tunnel <object>	# Settings for managing tunnel connections to the backend, like `HTTPS_PROXY`
@@ -380,6 +411,94 @@ spec.policies.promptGuard.request[].openAIModeration.policies.tunnel.backendRef.
 spec.policies.promptGuard.request[].openAIModeration.policies.tunnel.backendRef.port <integer> format=int32 min=1 max=65535	# Destination port number. Required when the referent is a Kubernetes `Service`
 spec.policies.promptGuard.request[].openAIModeration.policies.tunnel.mode <string> enum=Auto|Connect	# How requests are sent through the proxy. Defaults to `Auto`.
 spec.policies.promptGuard.request[].openAIModeration.policies.tunnel.url <string> pattern="^https?://[^/?#@]+(/[^?#]*)?$" min=1 max=1024	# `url` directly specifies the HTTP(S) endpoint for this policy. When the scheme is `https`, backend TLS is enabled automatically. Mutually exclusive with `backendRef`. URLs are opaque; referencing a Kubernetes service hostname like `hello.ns.svc.cluster.local` will not apply Service policies or load balancing.
+spec.policies.promptGuard.request[].policies <object>	# Policies for communicating with the prompt guard provider. Not supported for `regex` or `webhook` guards.
+spec.policies.promptGuard.request[].policies.auth <object>	# Settings for authenticating to the prompt guard provider.
+spec.policies.promptGuard.request[].policies.auth.aws <object>	# AWS authentication method. Use `aws: {}` for default AWS SDK credential discovery.
+spec.policies.promptGuard.request[].policies.auth.aws.assumeRole <object>	# AWS STS AssumeRole settings to use before signing backend requests. Ambient AWS credentials are used as the source credentials for STS.
+spec.policies.promptGuard.request[].policies.auth.aws.assumeRole.externalId <string> pattern="^[\\w+=,.@:/-]+$" min=2 max=1224	# ExternalID is set when the role's trust policy requires sts:ExternalId.
+spec.policies.promptGuard.request[].policies.auth.aws.assumeRole.roleArn <string> (required) pattern="^arn:aws[a-z-]*:iam::[0-9]{12}:role/.+$" min=1	# AWS IAM role ARN to assume.
+spec.policies.promptGuard.request[].policies.auth.aws.assumeRole.sessionName <string> pattern="^[\\w+=,.@-]{2,64}$"	# SessionName is a custom session name (RoleSessionName) for CloudTrail and Cost & Usage Report attribution. If unset, AWS generates a random name.
+spec.policies.promptGuard.request[].policies.auth.aws.assumeRole.sessionNameExpression <string> min=1 max=16384	# SessionNameExpression is a CEL expression evaluated against each request to produce the session name (RoleSessionName), for example `jwt.sub` or `request.headers["x-team"]`. If the expression does not produce a valid session name at request time, the request is rejected.
+spec.policies.promptGuard.request[].policies.auth.aws.assumeRole.tags <[]object> max=50	# Session tags passed to STS AssumeRole for cost attribution in the AWS Cost & Usage Report, once activated. STS allows at most 50 per role session.
+spec.policies.promptGuard.request[].policies.auth.aws.assumeRole.tags[].expression <string> min=1 max=16384	# CEL expression evaluated against each request to produce the tag value, for example `jwt.sub` or `request.headers["x-app"]`. Requests with invalid tag values are rejected.
+spec.policies.promptGuard.request[].policies.auth.aws.assumeRole.tags[].key <string> (required) min=1 max=128	# Key is the tag key.
+spec.policies.promptGuard.request[].policies.auth.aws.assumeRole.tags[].value <string> max=256	# Value is a static tag value.
+spec.policies.promptGuard.request[].policies.auth.aws.region <string> min=1 max=256	# AWS SigV4 signing region, for example `us-east-1`. Set this when the target AWS service is in a different region than the gateway. If unset, typed AWS backends may provide this automatically; otherwise the ambient AWS region is used.
+spec.policies.promptGuard.request[].policies.auth.aws.secretRef <object>	# Credential source for AWS credentials, defaulting to a Kubernetes `Secret`. The default Secret resolver expects `accessKey`, `secretKey`, and optional `sessionToken` keys.
+spec.policies.promptGuard.request[].policies.auth.aws.secretRef.group <string>	# API group of the referenced credential; empty selects the core API group
+spec.policies.promptGuard.request[].policies.auth.aws.secretRef.kind <string>	# Kind of the referenced credential; empty defaults to `Secret`
+spec.policies.promptGuard.request[].policies.auth.aws.secretRef.name <string> (required) min=1 max=253	# Name of the referenced credential
+spec.policies.promptGuard.request[].policies.auth.aws.serviceName <string> min=1 max=256	# AWS SigV4 signing service name, for example `bedrock`, `bedrock-agentcore`, or `execute-api`). If unset, typed AWS backends may provide this automatically.
+spec.policies.promptGuard.request[].policies.auth.azure <object>	# Azure authentication method. Use `azure: {}` for implicit Azure credential discovery.
+spec.policies.promptGuard.request[].policies.auth.azure.managedIdentity <object>	# Managed identity authentication settings. Leave this object empty to use the system-assigned identity. To use a user-assigned identity, set one of `clientId`, `objectId`, or `resourceId`.
+spec.policies.promptGuard.request[].policies.auth.azure.managedIdentity.clientId <string>	# Client ID of the user-assigned managed identity.
+spec.policies.promptGuard.request[].policies.auth.azure.managedIdentity.objectId <string>	# Object ID of the user-assigned managed identity.
+spec.policies.promptGuard.request[].policies.auth.azure.managedIdentity.resourceId <string>	# Resource ID of the user-assigned managed identity.
+spec.policies.promptGuard.request[].policies.auth.azure.scopes <[]string> min=1 max=64	# Scopes requested for the Azure access token. When omitted, the scope is inferred from the backend hostname. Managed Identity supports exactly one scope.
+spec.policies.promptGuard.request[].policies.auth.azure.secretRef <object>	# Credential source for Azure credentials, defaulting to a Kubernetes `Secret`. The default Secret resolver expects `clientID`, `tenantID`, and `clientSecret` keys.
+spec.policies.promptGuard.request[].policies.auth.azure.secretRef.group <string>	# API group of the referenced credential; empty selects the core API group
+spec.policies.promptGuard.request[].policies.auth.azure.secretRef.kind <string>	# Kind of the referenced credential; empty defaults to `Secret`
+spec.policies.promptGuard.request[].policies.auth.azure.secretRef.name <string> (required) min=1 max=253	# Name of the referenced credential
+spec.policies.promptGuard.request[].policies.auth.azure.workloadIdentity <object (free-form)>	# Workload identity authentication settings. Uses the federated token and Azure env vars projected into the data plane pod. Recommended on AKS with Workload Identity enabled.
+spec.policies.promptGuard.request[].policies.auth.gcp <object>	# Google authentication method. Use `gcp: {}` for default Google credential discovery.
+spec.policies.promptGuard.request[].policies.auth.gcp.audience <string> min=1 max=256	# Explicit `aud` value for the ID token. Only valid with `IdToken` type. If not set, the `aud` is automatically derived from the backend hostname.
+spec.policies.promptGuard.request[].policies.auth.gcp.secretRef <object>	# Credential source for ADC-compatible Google credential JSON, defaulting to a Kubernetes `Secret`. By default, the value is read from `credentials.json`; set `secretRef.key` to override it. When omitted, ambient credentials are used.
+spec.policies.promptGuard.request[].policies.auth.gcp.secretRef.group <string>	# API group of the referenced credential; empty selects the core API group
+spec.policies.promptGuard.request[].policies.auth.gcp.secretRef.key <string> min=1 max=253	# Key in the referenced Secret. If omitted, a location-specific default is used
+spec.policies.promptGuard.request[].policies.auth.gcp.secretRef.kind <string>	# Kind of the referenced credential; empty defaults to `Secret`
+spec.policies.promptGuard.request[].policies.auth.gcp.secretRef.name <string> (required) min=1 max=253	# Name of the referenced credential
+spec.policies.promptGuard.request[].policies.auth.gcp.type <string> enum=AccessToken|IdToken	# The type of token to generate. To authenticate to GCP services, generally an `AccessToken` is used. To authenticate to Cloud Run, an `IdToken` is used.
+spec.policies.promptGuard.request[].policies.auth.key <string> max=2048	# Inline key. This option is the least secure; usage of a `Secret` is preferred.
+spec.policies.promptGuard.request[].policies.auth.location <object>	# Where keys are inserted. Defaults to the `Authorization` header with the `Bearer ` prefix, or the `Ocp-Apim-Subscription-Key` header for `azureContentSafety`. Applies to `key` and `secretRef`.
+spec.policies.promptGuard.request[].policies.auth.location.cookie <object>
+spec.policies.promptGuard.request[].policies.auth.location.cookie.name <string> (required) min=1 max=256
+spec.policies.promptGuard.request[].policies.auth.location.header <object>
+spec.policies.promptGuard.request[].policies.auth.location.header.name <string> (required) pattern="^[A-Za-z0-9!#$%&'*+\\-.^_\\x60|~]+$" min=1 max=256	# Name of an HTTP header. HTTP/2 pseudo-headers (names beginning with `:`) are not supported
+spec.policies.promptGuard.request[].policies.auth.location.header.prefix <string> min=1 max=256
+spec.policies.promptGuard.request[].policies.auth.location.queryParameter <object>
+spec.policies.promptGuard.request[].policies.auth.location.queryParameter.name <string> (required) min=1 max=256
+spec.policies.promptGuard.request[].policies.auth.secretRef <object>	# Credential source for the key, defaulting to a Kubernetes `Secret`. By default, the value is read from the `Authorization` key; set `secretRef.key` to override it. A `Bearer ` prefix is stripped only from the default `Authorization` key.
+spec.policies.promptGuard.request[].policies.auth.secretRef.group <string>	# API group of the referenced credential; empty selects the core API group
+spec.policies.promptGuard.request[].policies.auth.secretRef.key <string> min=1 max=253	# Key in the referenced Secret. If omitted, a location-specific default is used
+spec.policies.promptGuard.request[].policies.auth.secretRef.kind <string>	# Kind of the referenced credential; empty defaults to `Secret`
+spec.policies.promptGuard.request[].policies.auth.secretRef.name <string> (required) min=1 max=253	# Name of the referenced credential
+spec.policies.promptGuard.request[].policies.http <object>	# Settings for managing HTTP requests to the backend
+spec.policies.promptGuard.request[].policies.http.requestTimeout <string> pattern="^([0-9]{1,5}(h|m|s|ms)){1,4}$" max=32	# Deadline for receiving a response from the backend.
+spec.policies.promptGuard.request[].policies.http.version <string> enum=HTTP1|HTTP2	# HTTP protocol version for backend connections. If unset, it is inferred: `Service` appProtocol, `HTTP2` for gRPC, the original protocol for plaintext HTTP, or `HTTP1` for HTTPS because clients often upgrade HTTPS to HTTP/2 even when the backend does not support it.
+spec.policies.promptGuard.request[].policies.tcp <object>	# Settings for managing TCP connections to the backend
+spec.policies.promptGuard.request[].policies.tcp.connectTimeout <string> pattern="^([0-9]{1,5}(h|m|s|ms)){1,4}$" max=32	# Deadline for establishing a connection to the destination.
+spec.policies.promptGuard.request[].policies.tcp.keepalive <object>	# Settings for enabling TCP keepalives on the connection.
+spec.policies.promptGuard.request[].policies.tcp.keepalive.interval <string> pattern="^([0-9]{1,5}(h|m|s|ms)){1,4}$" max=32	# Time between keepalive probes. If unset, this defaults to 180s.
+spec.policies.promptGuard.request[].policies.tcp.keepalive.retries <integer> format=int32 min=1 max=64	# Maximum number of keepalive probes to send before dropping the connection. If unset, this defaults to 9.
+spec.policies.promptGuard.request[].policies.tcp.keepalive.time <string> pattern="^([0-9]{1,5}(h|m|s|ms)){1,4}$" max=32	# Time a connection needs to be idle before keepalive probes start being sent. If unset, this defaults to 180s.
+spec.policies.promptGuard.request[].policies.tls <object>	# Settings for managing TLS connections to the backend When set, TLS is originated to the backend using the system trusted CA certificates, and SNI is inferred from the destination.
+spec.policies.promptGuard.request[].policies.tls.alpnProtocols <[]string> min=1 max=16	# Application-Layer Protocol Negotiation (`ALPN`) value to use in the TLS handshake. If not present, defaults to `["h2", "http/1.1"]`.
+spec.policies.promptGuard.request[].policies.tls.caCertificateRefs <[]object> max=1	# CA certificate source to use to verify the server certificate. Omitted kind and `ConfigMap` select a ConfigMap; `Secret` selects a Secret. The bundle is read from the `ca.crt` key unless `key` names a different one. If unset, the system's trusted certificates are used.
+spec.policies.promptGuard.request[].policies.tls.caCertificateRefs[].key <string> pattern="^[A-Za-z0-9]([A-Za-z0-9._-]*[A-Za-z0-9])?$" min=1 max=253	# Key within the referenced source holding the PEM-encoded CA bundle. Omitted defaults to `ca.crt`.
+spec.policies.promptGuard.request[].policies.tls.caCertificateRefs[].kind <string> enum=ConfigMap|Secret	# Kind of the referenced CA certificate source. Omitted defaults to ConfigMap.
+spec.policies.promptGuard.request[].policies.tls.caCertificateRefs[].name <string> (required) min=1 max=253	# Name of the referenced CA certificate source.
+spec.policies.promptGuard.request[].policies.tls.certificateSource <string> enum=Inline|SPIFFE	# Source for the gateway's client identity and trust roots (`Inline` default, or `SPIFFE`).
+spec.policies.promptGuard.request[].policies.tls.insecureSkipVerify <string> enum=All|Hostname	# Originates TLS but skips verification of the backend's certificate WARNING: insecure; only use if the risks are understood Modes: * `All` disables all TLS verification * `Hostname` trusts the CA certificate but ignores hostname/SAN mismatches. Still insecure; prefer `verifySubjectAltNames` where possible.
+spec.policies.promptGuard.request[].policies.tls.keyExchangeGroups <[]string>	# Ordered list of key exchange groups for a TLS connection. For example: `X25519_MLKEM768,X25519`.
+spec.policies.promptGuard.request[].policies.tls.mtlsCertificateRef <[]object> max=1	# Enables mutual TLS to the backend using `tls.key` and `tls.crt` from the referenced credential source (defaulting to a Kubernetes `Secret`), or from files on the agentgateway pod (kind `File`). An optional `ca.cert`, if present, verifies the server certificate, but `caCertificateRefs` takes priority. If unspecified, no client certificate is used.
+spec.policies.promptGuard.request[].policies.tls.mtlsCertificateRef[].file <object>	# Paths on the agentgateway pod's local filesystem, which must be allowed by the gateway's `fileAccess` config. Required when `kind` is `File`.
+spec.policies.promptGuard.request[].policies.tls.mtlsCertificateRef[].file.cert <string> (required) min=1 max=1024	# Path to the client certificate file.
+spec.policies.promptGuard.request[].policies.tls.mtlsCertificateRef[].file.key <string> (required) min=1 max=1024	# Path to the client certificate's private key file.
+spec.policies.promptGuard.request[].policies.tls.mtlsCertificateRef[].file.root <string> min=1 max=1024	# Path to a CA bundle file used to verify the backend's certificate. If unset, the system's trusted certificates are used.
+spec.policies.promptGuard.request[].policies.tls.mtlsCertificateRef[].group <string>	# API group of the referenced credential; empty selects the core API group.
+spec.policies.promptGuard.request[].policies.tls.mtlsCertificateRef[].kind <string>	# Kind of the referenced credential; empty defaults to `Secret`. `File` reads from `file`.
+spec.policies.promptGuard.request[].policies.tls.mtlsCertificateRef[].name <string> min=1 max=253	# Name of the referenced credential. Required unless `kind` is `File`.
+spec.policies.promptGuard.request[].policies.tls.sni <string> pattern="^[a-z0-9]([-a-z0-9]*[a-z0-9])?(\\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*$" min=1 max=253	# Server Name Indicator (`SNI`) to use in the TLS handshake. If unset, the `SNI` is automatically set based on the destination hostname.
+spec.policies.promptGuard.request[].policies.tls.verifySubjectAltNames <[]string> min=1 max=16	# Subject Alternative Names (`SAN`) to verify in the server certificate. If not present, the destination hostname is automatically used.
+spec.policies.promptGuard.request[].policies.tunnel <object>	# Settings for managing tunnel connections to the backend, like `HTTPS_PROXY`
+spec.policies.promptGuard.request[].policies.tunnel.backendRef <object>	# `backendRef` selects a backend for this policy. Mutually exclusive with `url`.
+spec.policies.promptGuard.request[].policies.tunnel.backendRef.group <string> default="" pattern="^$|^[a-z0-9]([-a-z0-9]*[a-z0-9])?(\\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*$" max=253	# Group of the referent, for example `gateway.networking.k8s.io`. Empty selects the core API group
+spec.policies.promptGuard.request[].policies.tunnel.backendRef.kind <string> default="Service" pattern="^[a-zA-Z]([-a-zA-Z0-9]*[a-zA-Z0-9])?$" min=1 max=63	# Kubernetes resource kind of the referent, for example `Service`. Defaults to `Service`
+spec.policies.promptGuard.request[].policies.tunnel.backendRef.name <string> (required) min=1 max=253	# Name is the name of the referent.
+spec.policies.promptGuard.request[].policies.tunnel.backendRef.namespace <string> pattern="^[a-z0-9]([-a-z0-9]*[a-z0-9])?$" min=1 max=63	# Namespace of the referent. Defaults to the local namespace. A cross-namespace reference requires a ReferenceGrant in the referent namespace
+spec.policies.promptGuard.request[].policies.tunnel.backendRef.port <integer> format=int32 min=1 max=65535	# Destination port number. Required when the referent is a Kubernetes `Service`
+spec.policies.promptGuard.request[].policies.tunnel.mode <string> enum=Auto|Connect	# How requests are sent through the proxy. Defaults to `Auto`.
+spec.policies.promptGuard.request[].policies.tunnel.url <string> pattern="^https?://[^/?#@]+(/[^?#]*)?$" min=1 max=1024	# `url` directly specifies the HTTP(S) endpoint for this policy. When the scheme is `https`, backend TLS is enabled automatically. Mutually exclusive with `backendRef`. URLs are opaque; referencing a Kubernetes service hostname like `hello.ns.svc.cluster.local` will not apply Service policies or load balancing.
 spec.policies.promptGuard.request[].regex <object>	# Regular expression (regex) matching for prompt guards and data masking.
 spec.policies.promptGuard.request[].regex.action <string> enum=Audit|Mask|Reject	# The action to take if a regex pattern is matched in a request or response. The action applies to request and response matches alike. Note that `Mask` is not applied to streamed responses: matched content in a streamed response is passed through unmodified. Defaults to `Mask`.
 spec.policies.promptGuard.request[].regex.builtins <[]string>	# Built-in regex patterns to match against the request or response. Matches and built-ins are additive.
@@ -406,11 +525,22 @@ spec.policies.promptGuard.request[].webhook.forwardHeaderMatches[].type <string>
 spec.policies.promptGuard.request[].webhook.forwardHeaderMatches[].value <string> (required) min=1 max=4096	# Value of the HTTP header to match
 spec.policies.promptGuard.request[].webhook.headers <map[string]string>	# CEL-computed headers to include in webhook requests.
 spec.policies.promptGuard.response <[]object> min=1 max=8	# Prompt guards to apply to responses returned by the LLM provider.
+spec.policies.promptGuard.response[].azureContentSafety <object>	# Azure AI Content Safety settings for response guarding. Only `analyzeText` is supported for responses.
+spec.policies.promptGuard.response[].azureContentSafety.action <string> enum=Audit|Reject	# Action controls whether flagged content is rejected or only observed. `Reject` (the default) rejects flagged content; `Audit` records the would-be rejection without blocking.
+spec.policies.promptGuard.response[].azureContentSafety.analyzeText <object>	# Checks content with the Analyze Text API for harmful content categories (Hate, SelfHarm, Sexual, Violence) and blocklist matches.
+spec.policies.promptGuard.response[].azureContentSafety.analyzeText.apiVersion <string> min=1 max=256	# Analyze Text API version. Defaults to `2024-09-01`.
+spec.policies.promptGuard.response[].azureContentSafety.analyzeText.blocklistNames <[]string> min=1 max=64	# Names of custom blocklists to check. Any blocklist match flags the content.
+spec.policies.promptGuard.response[].azureContentSafety.analyzeText.haltOnBlocklistHit <boolean>	# When true, further analysis stops if a blocklist is hit.
+spec.policies.promptGuard.response[].azureContentSafety.analyzeText.severityThreshold <integer> format=int32 min=0 max=6	# Severity at or above which content is flagged (0-6). Defaults to 2.
+spec.policies.promptGuard.response[].azureContentSafety.detectJailbreak <object>	# Checks content with the Detect Text Jailbreak API (Prompt Shields). Only supported on request guards.
+spec.policies.promptGuard.response[].azureContentSafety.detectJailbreak.apiVersion <string> min=1 max=256	# Detect Text Jailbreak API version. Defaults to `2024-02-15-preview`.
+spec.policies.promptGuard.response[].azureContentSafety.endpoint <string> (required) min=1 max=256	# Endpoint of the Azure AI Content Safety resource, for example `my-resource.cognitiveservices.azure.com`. An `https://` prefix is accepted and ignored.
+spec.policies.promptGuard.response[].azureContentSafety.failureMode <string> enum=FailClosed|FailOpen	# Behavior when the provider is unavailable or returns an error. `FailOpen` allows the request to continue; `FailClosed` (default) rejects it.
 spec.policies.promptGuard.response[].bedrockGuardrails <object>	# AWS Bedrock Guardrails settings for prompt guarding.
 spec.policies.promptGuard.response[].bedrockGuardrails.action <string> enum=Audit|Reject	# Action controls whether the guardrail's verdict is enforced or only observed. `Reject` (the default) enforces the guardrail: a blocked assessment rejects the request/response and an anonymized assessment masks the matched content. `Audit` runs the guardrail in observe mode: it is invoked and its assessment recorded (metrics + structured log), but the request/response is never blocked or masked.
 spec.policies.promptGuard.response[].bedrockGuardrails.failureMode <string> enum=FailClosed|FailOpen	# Behavior when the provider is unavailable or returns an error. `FailOpen` allows the request to continue; `FailClosed` (default) rejects it.
 spec.policies.promptGuard.response[].bedrockGuardrails.identifier <string> (required) min=1 max=256	# Identifier of the Guardrail policy to use for the backend.
-spec.policies.promptGuard.response[].bedrockGuardrails.policies <object>	# Policies for communicating with AWS Bedrock Guardrails.
+spec.policies.promptGuard.response[].bedrockGuardrails.policies <object>	# Policies for communicating with the provider. This field is deprecated; prefer `policies` on the prompt guard entry. It may not be set together with the guard-level `policies`.
 spec.policies.promptGuard.response[].bedrockGuardrails.policies.auth <object>	# Settings for authenticating to AWS Bedrock Guardrails.
 spec.policies.promptGuard.response[].bedrockGuardrails.policies.auth.aws <object>	# AWS authentication method for Bedrock Guardrails. Use `aws: {}` for default AWS SDK credential discovery.
 spec.policies.promptGuard.response[].bedrockGuardrails.policies.auth.aws.assumeRole <object>	# AWS STS AssumeRole settings to use before signing backend requests. Ambient AWS credentials are used as the source credentials for STS.
@@ -460,10 +590,14 @@ spec.policies.promptGuard.response[].bedrockGuardrails.policies.tls.caCertificat
 spec.policies.promptGuard.response[].bedrockGuardrails.policies.tls.certificateSource <string> enum=Inline|SPIFFE	# Source for the gateway's client identity and trust roots (`Inline` default, or `SPIFFE`).
 spec.policies.promptGuard.response[].bedrockGuardrails.policies.tls.insecureSkipVerify <string> enum=All|Hostname	# Originates TLS but skips verification of the backend's certificate WARNING: insecure; only use if the risks are understood Modes: * `All` disables all TLS verification * `Hostname` trusts the CA certificate but ignores hostname/SAN mismatches. Still insecure; prefer `verifySubjectAltNames` where possible.
 spec.policies.promptGuard.response[].bedrockGuardrails.policies.tls.keyExchangeGroups <[]string>	# Ordered list of key exchange groups for a TLS connection. For example: `X25519_MLKEM768,X25519`.
-spec.policies.promptGuard.response[].bedrockGuardrails.policies.tls.mtlsCertificateRef <[]object> max=1	# Enables mutual TLS to the backend using `tls.key` and `tls.crt` from the referenced credential source (defaulting to a Kubernetes `Secret`). An optional `ca.cert`, if present, verifies the server certificate, but `caCertificateRefs` takes priority. If unspecified, no client certificate is used.
-spec.policies.promptGuard.response[].bedrockGuardrails.policies.tls.mtlsCertificateRef[].group <string>	# API group of the referenced credential; empty selects the core API group
-spec.policies.promptGuard.response[].bedrockGuardrails.policies.tls.mtlsCertificateRef[].kind <string>	# Kind of the referenced credential; empty defaults to `Secret`
-spec.policies.promptGuard.response[].bedrockGuardrails.policies.tls.mtlsCertificateRef[].name <string> (required) min=1 max=253	# Name of the referenced credential
+spec.policies.promptGuard.response[].bedrockGuardrails.policies.tls.mtlsCertificateRef <[]object> max=1	# Enables mutual TLS to the backend using `tls.key` and `tls.crt` from the referenced credential source (defaulting to a Kubernetes `Secret`), or from files on the agentgateway pod (kind `File`). An optional `ca.cert`, if present, verifies the server certificate, but `caCertificateRefs` takes priority. If unspecified, no client certificate is used.
+spec.policies.promptGuard.response[].bedrockGuardrails.policies.tls.mtlsCertificateRef[].file <object>	# Paths on the agentgateway pod's local filesystem, which must be allowed by the gateway's `fileAccess` config. Required when `kind` is `File`.
+spec.policies.promptGuard.response[].bedrockGuardrails.policies.tls.mtlsCertificateRef[].file.cert <string> (required) min=1 max=1024	# Path to the client certificate file.
+spec.policies.promptGuard.response[].bedrockGuardrails.policies.tls.mtlsCertificateRef[].file.key <string> (required) min=1 max=1024	# Path to the client certificate's private key file.
+spec.policies.promptGuard.response[].bedrockGuardrails.policies.tls.mtlsCertificateRef[].file.root <string> min=1 max=1024	# Path to a CA bundle file used to verify the backend's certificate. If unset, the system's trusted certificates are used.
+spec.policies.promptGuard.response[].bedrockGuardrails.policies.tls.mtlsCertificateRef[].group <string>	# API group of the referenced credential; empty selects the core API group.
+spec.policies.promptGuard.response[].bedrockGuardrails.policies.tls.mtlsCertificateRef[].kind <string>	# Kind of the referenced credential; empty defaults to `Secret`. `File` reads from `file`.
+spec.policies.promptGuard.response[].bedrockGuardrails.policies.tls.mtlsCertificateRef[].name <string> min=1 max=253	# Name of the referenced credential. Required unless `kind` is `File`.
 spec.policies.promptGuard.response[].bedrockGuardrails.policies.tls.sni <string> pattern="^[a-z0-9]([-a-z0-9]*[a-z0-9])?(\\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*$" min=1 max=253	# Server Name Indicator (`SNI`) to use in the TLS handshake. If unset, the `SNI` is automatically set based on the destination hostname.
 spec.policies.promptGuard.response[].bedrockGuardrails.policies.tls.verifySubjectAltNames <[]string> min=1 max=16	# Subject Alternative Names (`SAN`) to verify in the server certificate. If not present, the destination hostname is automatically used.
 spec.policies.promptGuard.response[].bedrockGuardrails.policies.tunnel <object>	# Settings for managing tunnel connections to the backend, like `HTTPS_PROXY`
@@ -481,7 +615,7 @@ spec.policies.promptGuard.response[].googleModelArmor <object>	# Google Model Ar
 spec.policies.promptGuard.response[].googleModelArmor.action <string> enum=Audit|Reject	# Action controls whether flagged content is rejected or only observed. `Reject` (the default) rejects flagged content; `Audit` records the would-be rejection without blocking.
 spec.policies.promptGuard.response[].googleModelArmor.failureMode <string> enum=FailClosed|FailOpen	# Behavior when the provider is unavailable or returns an error. `FailOpen` allows the request to continue; `FailClosed` (default) rejects it.
 spec.policies.promptGuard.response[].googleModelArmor.location <string> min=1 max=256	# Google Cloud location, for example `us-central1`. Defaults to `us-central1` if not specified.
-spec.policies.promptGuard.response[].googleModelArmor.policies <object>	# Policies for communicating with Google Model Armor.
+spec.policies.promptGuard.response[].googleModelArmor.policies <object>	# Policies for communicating with the provider. This field is deprecated; prefer `policies` on the prompt guard entry. It may not be set together with the guard-level `policies`.
 spec.policies.promptGuard.response[].googleModelArmor.policies.auth <object>	# Settings for authenticating to Google Model Armor.
 spec.policies.promptGuard.response[].googleModelArmor.policies.auth.gcp <object>	# Google authentication method for Model Armor. Use `gcp: {}` for default Google credential discovery.
 spec.policies.promptGuard.response[].googleModelArmor.policies.auth.gcp.audience <string> min=1 max=256	# Explicit `aud` value for the ID token. Only valid with `IdToken` type. If not set, the `aud` is automatically derived from the backend hostname.
@@ -509,10 +643,14 @@ spec.policies.promptGuard.response[].googleModelArmor.policies.tls.caCertificate
 spec.policies.promptGuard.response[].googleModelArmor.policies.tls.certificateSource <string> enum=Inline|SPIFFE	# Source for the gateway's client identity and trust roots (`Inline` default, or `SPIFFE`).
 spec.policies.promptGuard.response[].googleModelArmor.policies.tls.insecureSkipVerify <string> enum=All|Hostname	# Originates TLS but skips verification of the backend's certificate WARNING: insecure; only use if the risks are understood Modes: * `All` disables all TLS verification * `Hostname` trusts the CA certificate but ignores hostname/SAN mismatches. Still insecure; prefer `verifySubjectAltNames` where possible.
 spec.policies.promptGuard.response[].googleModelArmor.policies.tls.keyExchangeGroups <[]string>	# Ordered list of key exchange groups for a TLS connection. For example: `X25519_MLKEM768,X25519`.
-spec.policies.promptGuard.response[].googleModelArmor.policies.tls.mtlsCertificateRef <[]object> max=1	# Enables mutual TLS to the backend using `tls.key` and `tls.crt` from the referenced credential source (defaulting to a Kubernetes `Secret`). An optional `ca.cert`, if present, verifies the server certificate, but `caCertificateRefs` takes priority. If unspecified, no client certificate is used.
-spec.policies.promptGuard.response[].googleModelArmor.policies.tls.mtlsCertificateRef[].group <string>	# API group of the referenced credential; empty selects the core API group
-spec.policies.promptGuard.response[].googleModelArmor.policies.tls.mtlsCertificateRef[].kind <string>	# Kind of the referenced credential; empty defaults to `Secret`
-spec.policies.promptGuard.response[].googleModelArmor.policies.tls.mtlsCertificateRef[].name <string> (required) min=1 max=253	# Name of the referenced credential
+spec.policies.promptGuard.response[].googleModelArmor.policies.tls.mtlsCertificateRef <[]object> max=1	# Enables mutual TLS to the backend using `tls.key` and `tls.crt` from the referenced credential source (defaulting to a Kubernetes `Secret`), or from files on the agentgateway pod (kind `File`). An optional `ca.cert`, if present, verifies the server certificate, but `caCertificateRefs` takes priority. If unspecified, no client certificate is used.
+spec.policies.promptGuard.response[].googleModelArmor.policies.tls.mtlsCertificateRef[].file <object>	# Paths on the agentgateway pod's local filesystem, which must be allowed by the gateway's `fileAccess` config. Required when `kind` is `File`.
+spec.policies.promptGuard.response[].googleModelArmor.policies.tls.mtlsCertificateRef[].file.cert <string> (required) min=1 max=1024	# Path to the client certificate file.
+spec.policies.promptGuard.response[].googleModelArmor.policies.tls.mtlsCertificateRef[].file.key <string> (required) min=1 max=1024	# Path to the client certificate's private key file.
+spec.policies.promptGuard.response[].googleModelArmor.policies.tls.mtlsCertificateRef[].file.root <string> min=1 max=1024	# Path to a CA bundle file used to verify the backend's certificate. If unset, the system's trusted certificates are used.
+spec.policies.promptGuard.response[].googleModelArmor.policies.tls.mtlsCertificateRef[].group <string>	# API group of the referenced credential; empty selects the core API group.
+spec.policies.promptGuard.response[].googleModelArmor.policies.tls.mtlsCertificateRef[].kind <string>	# Kind of the referenced credential; empty defaults to `Secret`. `File` reads from `file`.
+spec.policies.promptGuard.response[].googleModelArmor.policies.tls.mtlsCertificateRef[].name <string> min=1 max=253	# Name of the referenced credential. Required unless `kind` is `File`.
 spec.policies.promptGuard.response[].googleModelArmor.policies.tls.sni <string> pattern="^[a-z0-9]([-a-z0-9]*[a-z0-9])?(\\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*$" min=1 max=253	# Server Name Indicator (`SNI`) to use in the TLS handshake. If unset, the `SNI` is automatically set based on the destination hostname.
 spec.policies.promptGuard.response[].googleModelArmor.policies.tls.verifySubjectAltNames <[]string> min=1 max=16	# Subject Alternative Names (`SAN`) to verify in the server certificate. If not present, the destination hostname is automatically used.
 spec.policies.promptGuard.response[].googleModelArmor.policies.tunnel <object>	# Settings for managing tunnel connections to the backend, like `HTTPS_PROXY`
@@ -526,6 +664,94 @@ spec.policies.promptGuard.response[].googleModelArmor.policies.tunnel.mode <stri
 spec.policies.promptGuard.response[].googleModelArmor.policies.tunnel.url <string> pattern="^https?://[^/?#@]+(/[^?#]*)?$" min=1 max=1024	# `url` directly specifies the HTTP(S) endpoint for this policy. When the scheme is `https`, backend TLS is enabled automatically. Mutually exclusive with `backendRef`. URLs are opaque; referencing a Kubernetes service hostname like `hello.ns.svc.cluster.local` will not apply Service policies or load balancing.
 spec.policies.promptGuard.response[].googleModelArmor.projectId <string> (required) min=1 max=256	# Google Cloud project ID.
 spec.policies.promptGuard.response[].googleModelArmor.templateId <string> (required) min=1 max=256	# Template ID for Google Model Armor.
+spec.policies.promptGuard.response[].policies <object>	# Policies for communicating with the prompt guard provider. Not supported for `regex` or `webhook` guards.
+spec.policies.promptGuard.response[].policies.auth <object>	# Settings for authenticating to the prompt guard provider.
+spec.policies.promptGuard.response[].policies.auth.aws <object>	# AWS authentication method. Use `aws: {}` for default AWS SDK credential discovery.
+spec.policies.promptGuard.response[].policies.auth.aws.assumeRole <object>	# AWS STS AssumeRole settings to use before signing backend requests. Ambient AWS credentials are used as the source credentials for STS.
+spec.policies.promptGuard.response[].policies.auth.aws.assumeRole.externalId <string> pattern="^[\\w+=,.@:/-]+$" min=2 max=1224	# ExternalID is set when the role's trust policy requires sts:ExternalId.
+spec.policies.promptGuard.response[].policies.auth.aws.assumeRole.roleArn <string> (required) pattern="^arn:aws[a-z-]*:iam::[0-9]{12}:role/.+$" min=1	# AWS IAM role ARN to assume.
+spec.policies.promptGuard.response[].policies.auth.aws.assumeRole.sessionName <string> pattern="^[\\w+=,.@-]{2,64}$"	# SessionName is a custom session name (RoleSessionName) for CloudTrail and Cost & Usage Report attribution. If unset, AWS generates a random name.
+spec.policies.promptGuard.response[].policies.auth.aws.assumeRole.sessionNameExpression <string> min=1 max=16384	# SessionNameExpression is a CEL expression evaluated against each request to produce the session name (RoleSessionName), for example `jwt.sub` or `request.headers["x-team"]`. If the expression does not produce a valid session name at request time, the request is rejected.
+spec.policies.promptGuard.response[].policies.auth.aws.assumeRole.tags <[]object> max=50	# Session tags passed to STS AssumeRole for cost attribution in the AWS Cost & Usage Report, once activated. STS allows at most 50 per role session.
+spec.policies.promptGuard.response[].policies.auth.aws.assumeRole.tags[].expression <string> min=1 max=16384	# CEL expression evaluated against each request to produce the tag value, for example `jwt.sub` or `request.headers["x-app"]`. Requests with invalid tag values are rejected.
+spec.policies.promptGuard.response[].policies.auth.aws.assumeRole.tags[].key <string> (required) min=1 max=128	# Key is the tag key.
+spec.policies.promptGuard.response[].policies.auth.aws.assumeRole.tags[].value <string> max=256	# Value is a static tag value.
+spec.policies.promptGuard.response[].policies.auth.aws.region <string> min=1 max=256	# AWS SigV4 signing region, for example `us-east-1`. Set this when the target AWS service is in a different region than the gateway. If unset, typed AWS backends may provide this automatically; otherwise the ambient AWS region is used.
+spec.policies.promptGuard.response[].policies.auth.aws.secretRef <object>	# Credential source for AWS credentials, defaulting to a Kubernetes `Secret`. The default Secret resolver expects `accessKey`, `secretKey`, and optional `sessionToken` keys.
+spec.policies.promptGuard.response[].policies.auth.aws.secretRef.group <string>	# API group of the referenced credential; empty selects the core API group
+spec.policies.promptGuard.response[].policies.auth.aws.secretRef.kind <string>	# Kind of the referenced credential; empty defaults to `Secret`
+spec.policies.promptGuard.response[].policies.auth.aws.secretRef.name <string> (required) min=1 max=253	# Name of the referenced credential
+spec.policies.promptGuard.response[].policies.auth.aws.serviceName <string> min=1 max=256	# AWS SigV4 signing service name, for example `bedrock`, `bedrock-agentcore`, or `execute-api`). If unset, typed AWS backends may provide this automatically.
+spec.policies.promptGuard.response[].policies.auth.azure <object>	# Azure authentication method. Use `azure: {}` for implicit Azure credential discovery.
+spec.policies.promptGuard.response[].policies.auth.azure.managedIdentity <object>	# Managed identity authentication settings. Leave this object empty to use the system-assigned identity. To use a user-assigned identity, set one of `clientId`, `objectId`, or `resourceId`.
+spec.policies.promptGuard.response[].policies.auth.azure.managedIdentity.clientId <string>	# Client ID of the user-assigned managed identity.
+spec.policies.promptGuard.response[].policies.auth.azure.managedIdentity.objectId <string>	# Object ID of the user-assigned managed identity.
+spec.policies.promptGuard.response[].policies.auth.azure.managedIdentity.resourceId <string>	# Resource ID of the user-assigned managed identity.
+spec.policies.promptGuard.response[].policies.auth.azure.scopes <[]string> min=1 max=64	# Scopes requested for the Azure access token. When omitted, the scope is inferred from the backend hostname. Managed Identity supports exactly one scope.
+spec.policies.promptGuard.response[].policies.auth.azure.secretRef <object>	# Credential source for Azure credentials, defaulting to a Kubernetes `Secret`. The default Secret resolver expects `clientID`, `tenantID`, and `clientSecret` keys.
+spec.policies.promptGuard.response[].policies.auth.azure.secretRef.group <string>	# API group of the referenced credential; empty selects the core API group
+spec.policies.promptGuard.response[].policies.auth.azure.secretRef.kind <string>	# Kind of the referenced credential; empty defaults to `Secret`
+spec.policies.promptGuard.response[].policies.auth.azure.secretRef.name <string> (required) min=1 max=253	# Name of the referenced credential
+spec.policies.promptGuard.response[].policies.auth.azure.workloadIdentity <object (free-form)>	# Workload identity authentication settings. Uses the federated token and Azure env vars projected into the data plane pod. Recommended on AKS with Workload Identity enabled.
+spec.policies.promptGuard.response[].policies.auth.gcp <object>	# Google authentication method. Use `gcp: {}` for default Google credential discovery.
+spec.policies.promptGuard.response[].policies.auth.gcp.audience <string> min=1 max=256	# Explicit `aud` value for the ID token. Only valid with `IdToken` type. If not set, the `aud` is automatically derived from the backend hostname.
+spec.policies.promptGuard.response[].policies.auth.gcp.secretRef <object>	# Credential source for ADC-compatible Google credential JSON, defaulting to a Kubernetes `Secret`. By default, the value is read from `credentials.json`; set `secretRef.key` to override it. When omitted, ambient credentials are used.
+spec.policies.promptGuard.response[].policies.auth.gcp.secretRef.group <string>	# API group of the referenced credential; empty selects the core API group
+spec.policies.promptGuard.response[].policies.auth.gcp.secretRef.key <string> min=1 max=253	# Key in the referenced Secret. If omitted, a location-specific default is used
+spec.policies.promptGuard.response[].policies.auth.gcp.secretRef.kind <string>	# Kind of the referenced credential; empty defaults to `Secret`
+spec.policies.promptGuard.response[].policies.auth.gcp.secretRef.name <string> (required) min=1 max=253	# Name of the referenced credential
+spec.policies.promptGuard.response[].policies.auth.gcp.type <string> enum=AccessToken|IdToken	# The type of token to generate. To authenticate to GCP services, generally an `AccessToken` is used. To authenticate to Cloud Run, an `IdToken` is used.
+spec.policies.promptGuard.response[].policies.auth.key <string> max=2048	# Inline key. This option is the least secure; usage of a `Secret` is preferred.
+spec.policies.promptGuard.response[].policies.auth.location <object>	# Where keys are inserted. Defaults to the `Authorization` header with the `Bearer ` prefix, or the `Ocp-Apim-Subscription-Key` header for `azureContentSafety`. Applies to `key` and `secretRef`.
+spec.policies.promptGuard.response[].policies.auth.location.cookie <object>
+spec.policies.promptGuard.response[].policies.auth.location.cookie.name <string> (required) min=1 max=256
+spec.policies.promptGuard.response[].policies.auth.location.header <object>
+spec.policies.promptGuard.response[].policies.auth.location.header.name <string> (required) pattern="^[A-Za-z0-9!#$%&'*+\\-.^_\\x60|~]+$" min=1 max=256	# Name of an HTTP header. HTTP/2 pseudo-headers (names beginning with `:`) are not supported
+spec.policies.promptGuard.response[].policies.auth.location.header.prefix <string> min=1 max=256
+spec.policies.promptGuard.response[].policies.auth.location.queryParameter <object>
+spec.policies.promptGuard.response[].policies.auth.location.queryParameter.name <string> (required) min=1 max=256
+spec.policies.promptGuard.response[].policies.auth.secretRef <object>	# Credential source for the key, defaulting to a Kubernetes `Secret`. By default, the value is read from the `Authorization` key; set `secretRef.key` to override it. A `Bearer ` prefix is stripped only from the default `Authorization` key.
+spec.policies.promptGuard.response[].policies.auth.secretRef.group <string>	# API group of the referenced credential; empty selects the core API group
+spec.policies.promptGuard.response[].policies.auth.secretRef.key <string> min=1 max=253	# Key in the referenced Secret. If omitted, a location-specific default is used
+spec.policies.promptGuard.response[].policies.auth.secretRef.kind <string>	# Kind of the referenced credential; empty defaults to `Secret`
+spec.policies.promptGuard.response[].policies.auth.secretRef.name <string> (required) min=1 max=253	# Name of the referenced credential
+spec.policies.promptGuard.response[].policies.http <object>	# Settings for managing HTTP requests to the backend
+spec.policies.promptGuard.response[].policies.http.requestTimeout <string> pattern="^([0-9]{1,5}(h|m|s|ms)){1,4}$" max=32	# Deadline for receiving a response from the backend.
+spec.policies.promptGuard.response[].policies.http.version <string> enum=HTTP1|HTTP2	# HTTP protocol version for backend connections. If unset, it is inferred: `Service` appProtocol, `HTTP2` for gRPC, the original protocol for plaintext HTTP, or `HTTP1` for HTTPS because clients often upgrade HTTPS to HTTP/2 even when the backend does not support it.
+spec.policies.promptGuard.response[].policies.tcp <object>	# Settings for managing TCP connections to the backend
+spec.policies.promptGuard.response[].policies.tcp.connectTimeout <string> pattern="^([0-9]{1,5}(h|m|s|ms)){1,4}$" max=32	# Deadline for establishing a connection to the destination.
+spec.policies.promptGuard.response[].policies.tcp.keepalive <object>	# Settings for enabling TCP keepalives on the connection.
+spec.policies.promptGuard.response[].policies.tcp.keepalive.interval <string> pattern="^([0-9]{1,5}(h|m|s|ms)){1,4}$" max=32	# Time between keepalive probes. If unset, this defaults to 180s.
+spec.policies.promptGuard.response[].policies.tcp.keepalive.retries <integer> format=int32 min=1 max=64	# Maximum number of keepalive probes to send before dropping the connection. If unset, this defaults to 9.
+spec.policies.promptGuard.response[].policies.tcp.keepalive.time <string> pattern="^([0-9]{1,5}(h|m|s|ms)){1,4}$" max=32	# Time a connection needs to be idle before keepalive probes start being sent. If unset, this defaults to 180s.
+spec.policies.promptGuard.response[].policies.tls <object>	# Settings for managing TLS connections to the backend When set, TLS is originated to the backend using the system trusted CA certificates, and SNI is inferred from the destination.
+spec.policies.promptGuard.response[].policies.tls.alpnProtocols <[]string> min=1 max=16	# Application-Layer Protocol Negotiation (`ALPN`) value to use in the TLS handshake. If not present, defaults to `["h2", "http/1.1"]`.
+spec.policies.promptGuard.response[].policies.tls.caCertificateRefs <[]object> max=1	# CA certificate source to use to verify the server certificate. Omitted kind and `ConfigMap` select a ConfigMap; `Secret` selects a Secret. The bundle is read from the `ca.crt` key unless `key` names a different one. If unset, the system's trusted certificates are used.
+spec.policies.promptGuard.response[].policies.tls.caCertificateRefs[].key <string> pattern="^[A-Za-z0-9]([A-Za-z0-9._-]*[A-Za-z0-9])?$" min=1 max=253	# Key within the referenced source holding the PEM-encoded CA bundle. Omitted defaults to `ca.crt`.
+spec.policies.promptGuard.response[].policies.tls.caCertificateRefs[].kind <string> enum=ConfigMap|Secret	# Kind of the referenced CA certificate source. Omitted defaults to ConfigMap.
+spec.policies.promptGuard.response[].policies.tls.caCertificateRefs[].name <string> (required) min=1 max=253	# Name of the referenced CA certificate source.
+spec.policies.promptGuard.response[].policies.tls.certificateSource <string> enum=Inline|SPIFFE	# Source for the gateway's client identity and trust roots (`Inline` default, or `SPIFFE`).
+spec.policies.promptGuard.response[].policies.tls.insecureSkipVerify <string> enum=All|Hostname	# Originates TLS but skips verification of the backend's certificate WARNING: insecure; only use if the risks are understood Modes: * `All` disables all TLS verification * `Hostname` trusts the CA certificate but ignores hostname/SAN mismatches. Still insecure; prefer `verifySubjectAltNames` where possible.
+spec.policies.promptGuard.response[].policies.tls.keyExchangeGroups <[]string>	# Ordered list of key exchange groups for a TLS connection. For example: `X25519_MLKEM768,X25519`.
+spec.policies.promptGuard.response[].policies.tls.mtlsCertificateRef <[]object> max=1	# Enables mutual TLS to the backend using `tls.key` and `tls.crt` from the referenced credential source (defaulting to a Kubernetes `Secret`), or from files on the agentgateway pod (kind `File`). An optional `ca.cert`, if present, verifies the server certificate, but `caCertificateRefs` takes priority. If unspecified, no client certificate is used.
+spec.policies.promptGuard.response[].policies.tls.mtlsCertificateRef[].file <object>	# Paths on the agentgateway pod's local filesystem, which must be allowed by the gateway's `fileAccess` config. Required when `kind` is `File`.
+spec.policies.promptGuard.response[].policies.tls.mtlsCertificateRef[].file.cert <string> (required) min=1 max=1024	# Path to the client certificate file.
+spec.policies.promptGuard.response[].policies.tls.mtlsCertificateRef[].file.key <string> (required) min=1 max=1024	# Path to the client certificate's private key file.
+spec.policies.promptGuard.response[].policies.tls.mtlsCertificateRef[].file.root <string> min=1 max=1024	# Path to a CA bundle file used to verify the backend's certificate. If unset, the system's trusted certificates are used.
+spec.policies.promptGuard.response[].policies.tls.mtlsCertificateRef[].group <string>	# API group of the referenced credential; empty selects the core API group.
+spec.policies.promptGuard.response[].policies.tls.mtlsCertificateRef[].kind <string>	# Kind of the referenced credential; empty defaults to `Secret`. `File` reads from `file`.
+spec.policies.promptGuard.response[].policies.tls.mtlsCertificateRef[].name <string> min=1 max=253	# Name of the referenced credential. Required unless `kind` is `File`.
+spec.policies.promptGuard.response[].policies.tls.sni <string> pattern="^[a-z0-9]([-a-z0-9]*[a-z0-9])?(\\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*$" min=1 max=253	# Server Name Indicator (`SNI`) to use in the TLS handshake. If unset, the `SNI` is automatically set based on the destination hostname.
+spec.policies.promptGuard.response[].policies.tls.verifySubjectAltNames <[]string> min=1 max=16	# Subject Alternative Names (`SAN`) to verify in the server certificate. If not present, the destination hostname is automatically used.
+spec.policies.promptGuard.response[].policies.tunnel <object>	# Settings for managing tunnel connections to the backend, like `HTTPS_PROXY`
+spec.policies.promptGuard.response[].policies.tunnel.backendRef <object>	# `backendRef` selects a backend for this policy. Mutually exclusive with `url`.
+spec.policies.promptGuard.response[].policies.tunnel.backendRef.group <string> default="" pattern="^$|^[a-z0-9]([-a-z0-9]*[a-z0-9])?(\\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*$" max=253	# Group of the referent, for example `gateway.networking.k8s.io`. Empty selects the core API group
+spec.policies.promptGuard.response[].policies.tunnel.backendRef.kind <string> default="Service" pattern="^[a-zA-Z]([-a-zA-Z0-9]*[a-zA-Z0-9])?$" min=1 max=63	# Kubernetes resource kind of the referent, for example `Service`. Defaults to `Service`
+spec.policies.promptGuard.response[].policies.tunnel.backendRef.name <string> (required) min=1 max=253	# Name is the name of the referent.
+spec.policies.promptGuard.response[].policies.tunnel.backendRef.namespace <string> pattern="^[a-z0-9]([-a-z0-9]*[a-z0-9])?$" min=1 max=63	# Namespace of the referent. Defaults to the local namespace. A cross-namespace reference requires a ReferenceGrant in the referent namespace
+spec.policies.promptGuard.response[].policies.tunnel.backendRef.port <integer> format=int32 min=1 max=65535	# Destination port number. Required when the referent is a Kubernetes `Service`
+spec.policies.promptGuard.response[].policies.tunnel.mode <string> enum=Auto|Connect	# How requests are sent through the proxy. Defaults to `Auto`.
+spec.policies.promptGuard.response[].policies.tunnel.url <string> pattern="^https?://[^/?#@]+(/[^?#]*)?$" min=1 max=1024	# `url` directly specifies the HTTP(S) endpoint for this policy. When the scheme is `https`, backend TLS is enabled automatically. Mutually exclusive with `backendRef`. URLs are opaque; referencing a Kubernetes service hostname like `hello.ns.svc.cluster.local` will not apply Service policies or load balancing.
 spec.policies.promptGuard.response[].regex <object>	# Regular expression (regex) matching for prompt guards and data masking.
 spec.policies.promptGuard.response[].regex.action <string> enum=Audit|Mask|Reject	# The action to take if a regex pattern is matched in a request or response. The action applies to request and response matches alike. Note that `Mask` is not applied to streamed responses: matched content in a streamed response is passed through unmodified. Defaults to `Mask`.
 spec.policies.promptGuard.response[].regex.builtins <[]string>	# Built-in regex patterns to match against the request or response. Matches and built-ins are additive.
@@ -561,10 +787,14 @@ spec.policies.tls.caCertificateRefs[].name <string> (required) min=1 max=253	# N
 spec.policies.tls.certificateSource <string> enum=Inline|SPIFFE	# Source for the gateway's client identity and trust roots (`Inline` default, or `SPIFFE`).
 spec.policies.tls.insecureSkipVerify <string> enum=All|Hostname	# Originates TLS but skips verification of the backend's certificate WARNING: insecure; only use if the risks are understood Modes: * `All` disables all TLS verification * `Hostname` trusts the CA certificate but ignores hostname/SAN mismatches. Still insecure; prefer `verifySubjectAltNames` where possible.
 spec.policies.tls.keyExchangeGroups <[]string>	# Ordered list of key exchange groups for a TLS connection. For example: `X25519_MLKEM768,X25519`.
-spec.policies.tls.mtlsCertificateRef <[]object> max=1	# Enables mutual TLS to the backend using `tls.key` and `tls.crt` from the referenced credential source (defaulting to a Kubernetes `Secret`). An optional `ca.cert`, if present, verifies the server certificate, but `caCertificateRefs` takes priority. If unspecified, no client certificate is used.
-spec.policies.tls.mtlsCertificateRef[].group <string>	# API group of the referenced credential; empty selects the core API group
-spec.policies.tls.mtlsCertificateRef[].kind <string>	# Kind of the referenced credential; empty defaults to `Secret`
-spec.policies.tls.mtlsCertificateRef[].name <string> (required) min=1 max=253	# Name of the referenced credential
+spec.policies.tls.mtlsCertificateRef <[]object> max=1	# Enables mutual TLS to the backend using `tls.key` and `tls.crt` from the referenced credential source (defaulting to a Kubernetes `Secret`), or from files on the agentgateway pod (kind `File`). An optional `ca.cert`, if present, verifies the server certificate, but `caCertificateRefs` takes priority. If unspecified, no client certificate is used.
+spec.policies.tls.mtlsCertificateRef[].file <object>	# Paths on the agentgateway pod's local filesystem, which must be allowed by the gateway's `fileAccess` config. Required when `kind` is `File`.
+spec.policies.tls.mtlsCertificateRef[].file.cert <string> (required) min=1 max=1024	# Path to the client certificate file.
+spec.policies.tls.mtlsCertificateRef[].file.key <string> (required) min=1 max=1024	# Path to the client certificate's private key file.
+spec.policies.tls.mtlsCertificateRef[].file.root <string> min=1 max=1024	# Path to a CA bundle file used to verify the backend's certificate. If unset, the system's trusted certificates are used.
+spec.policies.tls.mtlsCertificateRef[].group <string>	# API group of the referenced credential; empty selects the core API group.
+spec.policies.tls.mtlsCertificateRef[].kind <string>	# Kind of the referenced credential; empty defaults to `Secret`. `File` reads from `file`.
+spec.policies.tls.mtlsCertificateRef[].name <string> min=1 max=253	# Name of the referenced credential. Required unless `kind` is `File`.
 spec.policies.tls.sni <string> pattern="^[a-z0-9]([-a-z0-9]*[a-z0-9])?(\\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*$" min=1 max=253	# Server Name Indicator (`SNI`) to use in the TLS handshake. If unset, the `SNI` is automatically set based on the destination hostname.
 spec.policies.tls.verifySubjectAltNames <[]string> min=1 max=16	# Subject Alternative Names (`SAN`) to verify in the server certificate. If not present, the destination hostname is automatically used.
 spec.policies.transformations <[]object> min=1 max=64	# CEL transformations applied to fields in the provider request body.
@@ -579,7 +809,7 @@ spec.policies.tunnel.backendRef.namespace <string> pattern="^[a-z0-9]([-a-z0-9]*
 spec.policies.tunnel.backendRef.port <integer> format=int32 min=1 max=65535	# Destination port number. Required when the referent is a Kubernetes `Service`
 spec.policies.tunnel.mode <string> enum=Auto|Connect	# How requests are sent through the proxy. Defaults to `Auto`.
 spec.policies.tunnel.url <string> pattern="^https?://[^/?#@]+(/[^?#]*)?$" min=1 max=1024	# `url` directly specifies the HTTP(S) endpoint for this policy. When the scheme is `https`, backend TLS is enabled automatically. Mutually exclusive with `backendRef`. URLs are opaque; referencing a Kubernetes service hostname like `hello.ns.svc.cluster.local` will not apply Service policies or load balancing.
-spec.provider <string> enum=Anthropic|Azure|Baseten|Bedrock|Cerebras|Cohere|Copilot|Custom|Deepinfra|Deepseek|Fireworks|Gemini|Groq|Huggingface|Meta|Mistral|Ollama|OpenAI|Openrouter|Perplexity|TogetherAI|Typesafe|VertexAI|XAI	# Provider serving this concrete model. Provider-specific configuration is set by the corresponding field below when needed.
+spec.provider <string> enum=Anthropic|Azure|Baseten|Bedrock|Cerebras|Cohere|Copilot|CoreWeave|Custom|Deepinfra|Deepseek|Fireworks|Gemini|Groq|Huggingface|Meta|Mistral|Nebius|Ollama|OpenAI|Openrouter|Perplexity|TogetherAI|Typesafe|VertexAI|XAI	# Provider serving this concrete model. Provider-specific configuration is set by the corresponding field below when needed.
 spec.vertexai <object>	# Provider-specific settings for Vertex AI.
 spec.vertexai.projectId <string> (required) min=1 max=64	# The ID of the Google Cloud Project that you use for the Vertex AI.
 spec.vertexai.region <string> min=1 max=64	# The location of the Google Cloud Project that you use for the Vertex AI. Special values: `global` uses the global endpoint, while `us` and `eu` use restricted multi-region endpoints. Other values are treated as regional locations. Defaults to `global` if not specified.
@@ -598,28 +828,36 @@ spec.virtualModel.callout.cache.maxEntries <integer> format=int32 min=1	# Maximu
 spec.virtualModel.callout.cache.ttl <string> (required) min=1 max=16384	# Duration string, such as `5m`, or a CEL expression that returns the duration that a cached callout response may be reused, or a timestamp when it expires. The expression is evaluated with `callout` available, before `transformation` is applied.
 spec.virtualModel.callout.fallback <object>	# Model used when the callout fails, returns a non-2xx or non-JSON response, or selects an unknown model. `transformation` is not applied to the fallback. If unset, the request is rejected.
 spec.virtualModel.callout.fallback.model <string> min=1 max=1024	# Concrete model name selected through the referenced model. It is required when modelRef points to a wildcard match.model. When omitted, the referenced model's exact effective match.model is used.
-spec.virtualModel.callout.fallback.modelRef <object> (required)	# Same-namespace AgentgatewayModel resource selected by this target.
-spec.virtualModel.callout.fallback.modelRef.name <string> default=""	# Name of the referent
+spec.virtualModel.callout.fallback.modelRef <object> (required)	# Same-namespace model resource selected by this target.
+spec.virtualModel.callout.fallback.modelRef.group <string> pattern="^$|^[a-z0-9]([-a-z0-9]*[a-z0-9])?(\\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*$" max=253	# API group of the referenced model, such as `agentgateway.dev`.
+spec.virtualModel.callout.fallback.modelRef.kind <string> pattern="^[a-zA-Z]([-a-zA-Z0-9]*[a-zA-Z0-9])?$" min=1 max=63	# Kind of the referenced model, such as `AgentgatewayModel`.
+spec.virtualModel.callout.fallback.modelRef.name <string> (required) min=1 max=253	# Name of the referenced model.
 spec.virtualModel.callout.headers <map[string]string>	# Headers to set on the callout request, computed from CEL expressions. Keys may be header names or the `:path`, `:method`, and `:authority` pseudo-headers.
 spec.virtualModel.callout.transformation <map[string]string> (required)	# CEL expressions that compute request payload fields from the callout response, overriding existing values. `callout.headers` holds the response headers and `callout.body` the decoded JSON response body. `model` is required and selects the concrete model name, which is matched against the effective match.model of models attached to the same listener.
 spec.virtualModel.callout.url <string> pattern="^https?://[^/?#@]+(/[^?#]*)?$" min=1 max=1024	# `url` directly specifies the HTTP(S) endpoint for this policy. When the scheme is `https`, backend TLS is enabled automatically. Mutually exclusive with `backendRef`. URLs are opaque; referencing a Kubernetes service hostname like `hello.ns.svc.cluster.local` will not apply Service policies or load balancing.
 spec.virtualModel.conditional <object>	# Ordered condition-based model selection.
-spec.virtualModel.conditional.targets <[]object> (required) min=1 max=64	# Concrete model targets evaluated in order. The first matching condition is selected. One final target may omit when to act as the fallback.
+spec.virtualModel.conditional.targets <[]object> (required) min=1 max=64	# Model targets evaluated in order. The first matching condition is selected. One final target may omit when to act as the fallback. Targets may be concrete or virtual models.
 spec.virtualModel.conditional.targets[].model <string> min=1 max=1024	# Concrete model name selected through the referenced model. It is required when modelRef points to a wildcard match.model. When omitted, the referenced model's exact effective match.model is used.
-spec.virtualModel.conditional.targets[].modelRef <object> (required)	# Same-namespace AgentgatewayModel resource selected by this target.
-spec.virtualModel.conditional.targets[].modelRef.name <string> default=""	# Name of the referent
+spec.virtualModel.conditional.targets[].modelRef <object> (required)	# Same-namespace model resource selected by this target.
+spec.virtualModel.conditional.targets[].modelRef.group <string> pattern="^$|^[a-z0-9]([-a-z0-9]*[a-z0-9])?(\\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*$" max=253	# API group of the referenced model, such as `agentgateway.dev`.
+spec.virtualModel.conditional.targets[].modelRef.kind <string> pattern="^[a-zA-Z]([-a-zA-Z0-9]*[a-zA-Z0-9])?$" min=1 max=63	# Kind of the referenced model, such as `AgentgatewayModel`.
+spec.virtualModel.conditional.targets[].modelRef.name <string> (required) min=1 max=253	# Name of the referenced model.
 spec.virtualModel.conditional.targets[].when <string> min=1 max=16384	# CEL expression that must evaluate to true for this target to be selected. Omit only on the final fallback target.
 spec.virtualModel.failover <object>	# Priority-based model selection with failover between priority groups.
 spec.virtualModel.failover.targets <[]object> (required) min=1 max=64	# Concrete model targets grouped by priority. Lower values are preferred.
 spec.virtualModel.failover.targets[].model <string> min=1 max=1024	# Concrete model name selected through the referenced model. It is required when modelRef points to a wildcard match.model. When omitted, the referenced model's exact effective match.model is used.
-spec.virtualModel.failover.targets[].modelRef <object> (required)	# Same-namespace AgentgatewayModel resource selected by this target.
-spec.virtualModel.failover.targets[].modelRef.name <string> default=""	# Name of the referent
+spec.virtualModel.failover.targets[].modelRef <object> (required)	# Same-namespace model resource selected by this target.
+spec.virtualModel.failover.targets[].modelRef.group <string> pattern="^$|^[a-z0-9]([-a-z0-9]*[a-z0-9])?(\\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*$" max=253	# API group of the referenced model, such as `agentgateway.dev`.
+spec.virtualModel.failover.targets[].modelRef.kind <string> pattern="^[a-zA-Z]([-a-zA-Z0-9]*[a-zA-Z0-9])?$" min=1 max=63	# Kind of the referenced model, such as `AgentgatewayModel`.
+spec.virtualModel.failover.targets[].modelRef.name <string> (required) min=1 max=253	# Name of the referenced model.
 spec.virtualModel.failover.targets[].priority <integer> (required) format=int32 min=0 max=1000000	# Priority of this target. Lower values are preferred. Targets at the same priority are selected using a score that considers health and latency. The next priority is used only when every target at this priority is degraded. Configure policies.health on concrete target models to customize degradation and eviction behavior.
 spec.virtualModel.weighted <object>	# Weight-based model selection.
-spec.virtualModel.weighted.targets <[]object> (required) min=1 max=64	# Concrete model targets and their relative weights.
+spec.virtualModel.weighted.targets <[]object> (required) min=1 max=64	# Model targets and their relative weights. Targets may be concrete or virtual models.
 spec.virtualModel.weighted.targets[].model <string> min=1 max=1024	# Concrete model name selected through the referenced model. It is required when modelRef points to a wildcard match.model. When omitted, the referenced model's exact effective match.model is used.
-spec.virtualModel.weighted.targets[].modelRef <object> (required)	# Same-namespace AgentgatewayModel resource selected by this target.
-spec.virtualModel.weighted.targets[].modelRef.name <string> default=""	# Name of the referent
+spec.virtualModel.weighted.targets[].modelRef <object> (required)	# Same-namespace model resource selected by this target.
+spec.virtualModel.weighted.targets[].modelRef.group <string> pattern="^$|^[a-z0-9]([-a-z0-9]*[a-z0-9])?(\\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*$" max=253	# API group of the referenced model, such as `agentgateway.dev`.
+spec.virtualModel.weighted.targets[].modelRef.kind <string> pattern="^[a-zA-Z]([-a-zA-Z0-9]*[a-zA-Z0-9])?$" min=1 max=63	# Kind of the referenced model, such as `AgentgatewayModel`.
+spec.virtualModel.weighted.targets[].modelRef.name <string> (required) min=1 max=253	# Name of the referenced model.
 spec.virtualModel.weighted.targets[].weight <integer> format=int32 min=1 max=1000000	# Relative traffic weight. Defaults to 1.
 spec.visibility <string> enum=Internal|Public	# Controls whether clients can request this model directly. Internal models can only be selected by virtual models. Defaults to Public.
 status <object>	# Current model attachment status.

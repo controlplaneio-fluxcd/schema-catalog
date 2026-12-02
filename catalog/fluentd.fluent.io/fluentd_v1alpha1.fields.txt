@@ -1,4 +1,4 @@
-# schema source: Fluent Operator v3.11.0 https://github.com/fluent/fluent-operator
+# schema source: Fluent Operator v3.12.0 https://github.com/fluent/fluent-operator
 apiVersion <string> enum=fluentd.fluent.io/v1alpha1
 kind <string> enum=Fluentd
 metadata.name <string> (required)
@@ -101,7 +101,7 @@ spec.affinity.podAntiAffinity.requiredDuringSchedulingIgnoredDuringExecution[].n
 spec.affinity.podAntiAffinity.requiredDuringSchedulingIgnoredDuringExecution[].namespaceSelector.matchLabels <map[string]string>	# matchLabels is a map of {key,value} pairs. A single {key,value} in the matchLabels map is equivalent to an element of matchExpressions, whose key field is "key", the operator is "In", and the values array contains only "value". The requirements are ANDed.
 spec.affinity.podAntiAffinity.requiredDuringSchedulingIgnoredDuringExecution[].namespaces <[]string>	# namespaces specifies a static list of namespace names that the term applies to. The term is applied to the union of the namespaces listed in this field and the ones selected by namespaceSelector. null or empty namespaces list and null namespaceSelector means "this pod's namespace".
 spec.affinity.podAntiAffinity.requiredDuringSchedulingIgnoredDuringExecution[].topologyKey <string> (required)	# This pod should be co-located (affinity) or not co-located (anti-affinity) with the pods matching the labelSelector in the specified namespaces, where co-located is defined as running on a node whose value of the label with key topologyKey matches that of any node on which any of the selected pods is running. Empty topologyKey is not allowed.
-spec.annotations <map[string]string>	# Annotations to add to each Fluentd pod.
+spec.annotations <map[string]string>	# Annotations to add to the StatefulSet or DaemonSet and its pods.
 spec.args <[]string>	# Fluentd Watcher command line arguments.
 spec.buffer <object>	# Buffer definition
 spec.buffer.disableBufferVolume <boolean>	# Enabled buffer pvc by default.
@@ -381,6 +381,19 @@ spec.globalInputs[].monitorAgent.includeConfig <boolean>	# You can set this opti
 spec.globalInputs[].monitorAgent.includeRetry <boolean>	# You can set this option to false to remove the retry field from the response.
 spec.globalInputs[].monitorAgent.port <integer> format=int64	# The port to listen to.
 spec.globalInputs[].monitorAgent.tag <string>	# If you set this parameter, this plugin emits metrics as records.
+spec.globalInputs[].prometheus <object>	# prometheus plugin, serves the metrics endpoint
+spec.globalInputs[].prometheus.aggregatedMetricsPath <string>	# The HTTP path of the endpoint that aggregates the metrics of all workers. Defaults to /aggregated_metrics.
+spec.globalInputs[].prometheus.bind <string>	# The bind address to listen to. Defaults to 127.0.0.1, so set it to 0.0.0.0 to scrape from outside the pod.
+spec.globalInputs[].prometheus.contentEncoding <string> enum=identity|gzip	# The encoding of the exposed metrics.
+spec.globalInputs[].prometheus.metricsPath <string>	# The HTTP path of the metrics endpoint. Defaults to /metrics.
+spec.globalInputs[].prometheus.port <integer> format=int64	# The port to listen to. Defaults to 24231. Use 2021 to serve the metrics on the "metrics" port that the operator already exposes on the Fluentd pods.
+spec.globalInputs[].prometheusMonitor <object>	# prometheus_monitor plugin, collects buffer and retry metrics
+spec.globalInputs[].prometheusMonitor.interval <integer> format=int32	# The interval in seconds between metric updates. Defaults to 5.
+spec.globalInputs[].prometheusMonitor.labels <map[string]string>	# Additional labels added to the metrics.
+spec.globalInputs[].prometheusOutputMonitor <object>	# prometheus_output_monitor plugin, collects output plugin metrics
+spec.globalInputs[].prometheusOutputMonitor.gaugeAll <boolean>	# Whether to expose the counters as gauges. Defaults to true.
+spec.globalInputs[].prometheusOutputMonitor.interval <integer> format=int32	# The interval in seconds between metric updates. Defaults to 5.
+spec.globalInputs[].prometheusOutputMonitor.labels <map[string]string>	# Additional labels added to the metrics.
 spec.globalInputs[].sample <object>	# in_sample plugin
 spec.globalInputs[].sample.autoIncrementKey <string>	# If specified, each generated event has an auto-incremented key field.
 spec.globalInputs[].sample.rate <integer> format=int64	# It configures how many events to generate per second.
@@ -481,6 +494,15 @@ spec.livenessProbe.timeoutSeconds <integer> format=int32	# Number of seconds aft
 spec.logLevel <string> enum=fatal|error|warn|info|debug|trace default="info"	# Global logging verbosity
 spec.mode <string> enum=collector|agent default="collector"	# Mode to determine whether to run Fluentd as collector or agent.
 spec.nodeSelector <map[string]string>	# NodeSelector
+spec.podDisruptionBudget <object>	# PodDisruptionBudget for the Fluentd pods, created and kept in sync by the operator. Applicable when the mode is "collector", and will be ignored when the mode is "agent"
+spec.podDisruptionBudget.maxUnavailable <int-or-string>	# Number or percentage of Fluentd pods that can be unavailable.
+spec.podDisruptionBudget.minAvailable <int-or-string>	# Number or percentage of Fluentd pods that must stay available.
+spec.ports <[]object>	# Ports represents additional ports of the fluentd container, also exposed by the fluentd service. Use it for inputs whose ports the operator doesn't know about, such as customPlugin sources. Every port needs a name, because a service with several ports requires named ports. Don't repeat the port and protocol of a forward or http input, which the service already exposes.
+spec.ports[].containerPort <integer> (required) format=int32	# Number of port to expose on the pod's IP address. This must be a valid port number, 0 < x < 65536.
+spec.ports[].hostIP <string>	# What host IP to bind the external port to.
+spec.ports[].hostPort <integer> format=int32	# Number of port to expose on the host. If specified, this must be a valid port number, 0 < x < 65536. If HostNetwork is specified, this must match ContainerPort. Most containers do not need this.
+spec.ports[].name <string>	# If specified, this must be an IANA_SVC_NAME and unique within the pod. Each named port in a pod must have a unique name. Name for the port that can be referred to by services.
+spec.ports[].protocol <string> default="TCP"	# Protocol for port. Must be UDP, TCP, or SCTP. Defaults to "TCP".
 spec.positionDB <object>	# Storage for position db. You will use it if tail input is enabled. Applicable when the mode is "agent", and will be ignored when the mode is "collector"
 spec.positionDB.awsElasticBlockStore <object>	# awsElasticBlockStore represents an AWS Disk resource that is attached to a kubelet's host machine and then exposed to the pod. Deprecated: AWSElasticBlockStore is deprecated. All operations for the in-tree awsElasticBlockStore type are redirected to the ebs.csi.aws.com CSI driver. More info: https://kubernetes.io/docs/concepts/storage/volumes#awselasticblockstore
 spec.positionDB.awsElasticBlockStore.fsType <string>	# fsType is the filesystem type of the volume that you want to mount. Tip: Ensure that the filesystem type is supported by the host operating system. Examples: "ext4", "xfs", "ntfs". Implicitly inferred to be "ext4" if unspecified. More info: https://kubernetes.io/docs/concepts/storage/volumes#awselasticblockstore
