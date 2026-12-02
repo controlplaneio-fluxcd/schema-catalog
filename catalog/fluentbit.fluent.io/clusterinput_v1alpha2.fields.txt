@@ -1,4 +1,4 @@
-# schema source: Fluent Operator v3.11.0 https://github.com/fluent/fluent-operator
+# schema source: Fluent Operator v3.12.0 https://github.com/fluent/fluent-operator
 apiVersion <string> enum=fluentbit.fluent.io/v1alpha2
 kind <string> enum=ClusterInput (cluster-scoped)
 metadata.name <string> (required)
@@ -62,6 +62,28 @@ spec.http.tls.keyPassword.valueFrom.secretKeyRef.name <string> default=""	# Name
 spec.http.tls.keyPassword.valueFrom.secretKeyRef.optional <boolean>	# Specify whether the Secret or its key must be defined
 spec.http.tls.verify <boolean>	# Force certificate validation
 spec.http.tls.vhost <string>	# Hostname to be used for TLS SNI extension
+spec.kafka <object>	# Kafka defines the Kafka input plugin configuration
+spec.kafka.brokers <string> (required) min=1	# Single entry or list of comma-separated Kafka brokers, e.g: 192.168.1.3:9092,192.168.1.4:9092.
+spec.kafka.bufferMaxSize <string> pattern="^\\d+(k|K|KB|kb|m|M|MB|mb|g|G|GB|gb)?$"	# Maximum amount of data fetched from Kafka and ingested in one poll, defaults to 4M. Set it to 0 for no limit.
+spec.kafka.clientId <string>	# Kafka client ID, defaults to fluent-bit.
+spec.kafka.enableAutoCommit <boolean>	# Rely on Kafka auto-commit and commit messages in batches instead of committing each message, defaults to false.
+spec.kafka.format <string> enum=none|json	# Format of the message payload. none stores the payload as a string, json parses it into a map and falls back to a string if it is not valid JSON. Defaults to none.
+spec.kafka.groupId <string>	# Kafka consumer group ID, defaults to fluent-bit.
+spec.kafka.memBufLimit <string> pattern="^\\d+(k|K|KB|kb|m|M|MB|mb|g|G|GB|gb)?$"	# Limit of memory the input can use for records that are not flushed yet, e.g. 50M. When the limit is reached, the input stops polling Kafka until the records are flushed. Only applies to memory buffering.
+spec.kafka.pauseOnChunksOverlimit <string> enum=on|off	# Pause the input, so it stops polling Kafka, when the number of chunks loaded in memory reaches storage.max_chunks_up of the service. Only applies to filesystem buffering, defaults to off.
+spec.kafka.pollMs <integer> format=int32 min=1	# Time in milliseconds between checks for new messages, defaults to 500.
+spec.kafka.pollTimeoutMs <integer> format=int32 min=0	# Timeout in milliseconds for each Kafka consumer poll, defaults to 1. Only takes effect when threaded is enabled. A higher value, such as 1.5x to 2x rdkafka.fetch.wait.max.ms, lets the consumer benefit from Kafka's batching.
+spec.kafka.rdkafka <map[string]string>	# Librdkafka properties of the consumer, for example auto.offset.reset or security.protocol.
+spec.kafka.rdkafkaSecrets <map[string]object>	# Librdkafka properties whose values are read from a Secret, for example sasl.username or sasl.password. A property set in both rdkafka and rdkafkaSecrets takes its value from rdkafkaSecrets.
+spec.kafka.rdkafkaSecrets.<key>.valueFrom <object>	# ValueSource defines how to find a value's key.
+spec.kafka.rdkafkaSecrets.<key>.valueFrom.secretKeyRef <object>	# Selects a key of a secret in the pod's namespace
+spec.kafka.rdkafkaSecrets.<key>.valueFrom.secretKeyRef.key <string> (required)	# The key of the secret to select from. Must be a valid secret key.
+spec.kafka.rdkafkaSecrets.<key>.valueFrom.secretKeyRef.name <string> default=""	# Name of the referent. This field is effectively required, but due to backwards compatibility is allowed to be empty. Instances of this type with an empty value here are almost certainly wrong. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
+spec.kafka.rdkafkaSecrets.<key>.valueFrom.secretKeyRef.optional <boolean>	# Specify whether the Secret or its key must be defined
+spec.kafka.storageType <string> enum=filesystem|memory	# Buffering mechanism of the input, memory or filesystem, defaults to memory. Filesystem buffering requires storage.path to be set in the service.
+spec.kafka.tag <string>	# Tag name associated to all records coming from this plugin.
+spec.kafka.threaded <boolean>	# Run the input in its own thread instead of the main event loop, see pollTimeoutMs.
+spec.kafka.topics <string> (required) min=1	# Single entry or list of comma-separated topics that Fluent Bit will subscribe to.
 spec.kubernetesEvents <object>	# KubernetesEvents defines the KubernetesEvents input plugin configuration
 spec.kubernetesEvents.db <string>	# Set a database file to keep track of recorded Kubernetes events
 spec.kubernetesEvents.dbSync <string>	# Set a database sync method. values: extra, full, normal and off
@@ -107,6 +129,29 @@ spec.openTelemetry.tag <string>	# opentelemetry uses the tag value for incoming 
 spec.openTelemetry.tagFromURI <boolean>	# If true, tag will be created from uri. e.g. v1_metrics from /v1/metrics
 spec.openTelemetry.tagKey <string>	# Specify the key name to overwrite a tag. If set, the tag will be overwritten by a value of the key.
 spec.processors <object (free-form)>	# Processors defines the processors configuration
+spec.prometheusRemoteWrite <object>	# PrometheusRemoteWrite defines the Prometheus Remote Write input plugin configuration
+spec.prometheusRemoteWrite.bufferChunkSize <string> pattern="^\\d+(k|K|KB|kb|m|M|MB|mb|g|G|GB|gb)?$"	# Size of the chunks allocated to read a request, up to bufferMaxSize, defaults to 512K.
+spec.prometheusRemoteWrite.bufferMaxSize <string> pattern="^\\d+(k|K|KB|kb|m|M|MB|mb|g|G|GB|gb)?$"	# Maximum size of a remote write request, defaults to 4M.
+spec.prometheusRemoteWrite.listen <string>	# The address to listen on, defaults to 0.0.0.0.
+spec.prometheusRemoteWrite.port <integer> format=int32 min=1 max=65535	# The port for Fluent Bit to listen on, defaults to 8080. Also add it to the ports of the FluentBit resource so that the Fluent Bit Service exposes it.
+spec.prometheusRemoteWrite.successfulResponseCode <integer> enum=200|201|204 format=int32	# HTTP status code returned for a successfully ingested request, defaults to 201.
+spec.prometheusRemoteWrite.tag <string>	# Tag name associated to all metrics coming from this plugin.
+spec.prometheusRemoteWrite.threaded <boolean>	# Run the input in its own thread instead of the main event loop.
+spec.prometheusRemoteWrite.tls <object>	# TLS settings of the listener. Set crtFile and keyFile to accept remote write requests over HTTPS.
+spec.prometheusRemoteWrite.tls.caFile <string>	# Absolute path to CA certificate file
+spec.prometheusRemoteWrite.tls.caPath <string>	# Absolute path to scan for certificate files
+spec.prometheusRemoteWrite.tls.crtFile <string>	# Absolute path to Certificate file
+spec.prometheusRemoteWrite.tls.debug <integer> enum=0|1|2|3|4 format=int32	# Set TLS debug verbosity level. It accept the following values: 0 (No debug), 1 (Error), 2 (State change), 3 (Informational) and 4 Verbose
+spec.prometheusRemoteWrite.tls.keyFile <string>	# Absolute path to private Key file
+spec.prometheusRemoteWrite.tls.keyPassword <object>	# Optional password for tls.key_file file
+spec.prometheusRemoteWrite.tls.keyPassword.valueFrom <object>	# ValueSource defines how to find a value's key.
+spec.prometheusRemoteWrite.tls.keyPassword.valueFrom.secretKeyRef <object>	# Selects a key of a secret in the pod's namespace
+spec.prometheusRemoteWrite.tls.keyPassword.valueFrom.secretKeyRef.key <string> (required)	# The key of the secret to select from. Must be a valid secret key.
+spec.prometheusRemoteWrite.tls.keyPassword.valueFrom.secretKeyRef.name <string> default=""	# Name of the referent. This field is effectively required, but due to backwards compatibility is allowed to be empty. Instances of this type with an empty value here are almost certainly wrong. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
+spec.prometheusRemoteWrite.tls.keyPassword.valueFrom.secretKeyRef.optional <boolean>	# Specify whether the Secret or its key must be defined
+spec.prometheusRemoteWrite.tls.verify <boolean>	# Force certificate validation
+spec.prometheusRemoteWrite.tls.vhost <string>	# Hostname to be used for TLS SNI extension
+spec.prometheusRemoteWrite.uri <string> pattern="^/\\S*$"	# The HTTP path that accepts remote write requests, e.g. /api/prom/push. If not set, requests are accepted on any path.
 spec.prometheusScrapeMetrics <object>	# PrometheusScrapeMetrics defines Prometheus Scrape Metrics Input configuration.
 spec.prometheusScrapeMetrics.host <string>	# The host of the prometheus metric endpoint that you want to scrape
 spec.prometheusScrapeMetrics.metricsPath <string>	# The metrics URI endpoint, that must start with a forward slash, deflaut: /metrics

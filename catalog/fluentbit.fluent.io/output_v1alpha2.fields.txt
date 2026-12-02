@@ -1,4 +1,4 @@
-# schema source: Fluent Operator v3.11.0 https://github.com/fluent/fluent-operator
+# schema source: Fluent Operator v3.12.0 https://github.com/fluent/fluent-operator
 apiVersion <string> enum=fluentbit.fluent.io/v1alpha2
 kind <string> enum=Output
 metadata.name <string> (required)
@@ -72,6 +72,21 @@ spec.azureLogAnalytics.sharedKey.valueFrom.secretKeyRef.name <string> default=""
 spec.azureLogAnalytics.sharedKey.valueFrom.secretKeyRef.optional <boolean>	# Specify whether the Secret or its key must be defined
 spec.azureLogAnalytics.timeGenerated <boolean>	# If set, overrides the timeKey value with the `time-generated-field` HTTP header value.
 spec.azureLogAnalytics.timeKey <string>	# Specify the name of the key where the timestamp is stored.
+spec.azureLogsIngestion <object>	# AzureLogsIngestion defines AzureLogsIngestion Output Configuration
+spec.azureLogsIngestion.clientID <string> (required)	# Azure Active Directory application (client) ID
+spec.azureLogsIngestion.clientSecret <object> (required)	# Azure Active Directory application client secret
+spec.azureLogsIngestion.clientSecret.valueFrom <object>	# ValueSource defines how to find a value's key.
+spec.azureLogsIngestion.clientSecret.valueFrom.secretKeyRef <object>	# Selects a key of a secret in the pod's namespace
+spec.azureLogsIngestion.clientSecret.valueFrom.secretKeyRef.key <string> (required)	# The key of the secret to select from. Must be a valid secret key.
+spec.azureLogsIngestion.clientSecret.valueFrom.secretKeyRef.name <string> default=""	# Name of the referent. This field is effectively required, but due to backwards compatibility is allowed to be empty. Instances of this type with an empty value here are almost certainly wrong. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
+spec.azureLogsIngestion.clientSecret.valueFrom.secretKeyRef.optional <boolean>	# Specify whether the Secret or its key must be defined
+spec.azureLogsIngestion.compress <boolean>	# Enable gzip compression of the request body.
+spec.azureLogsIngestion.dceURL <string> (required)	# Data Collection Endpoint (DCE) URL
+spec.azureLogsIngestion.dcrID <string> (required)	# Data Collection Rule (DCR) immutable ID
+spec.azureLogsIngestion.tableName <string> (required)	# Name of the destination table the records are ingested into
+spec.azureLogsIngestion.tenantID <string> (required)	# Azure Active Directory tenant ID
+spec.azureLogsIngestion.timeGenerated <boolean>	# If set, overrides the timeKey value with the `time-generated-field` HTTP header value.
+spec.azureLogsIngestion.timeKey <string>	# Specify the name of the key where the timestamp is stored.
 spec.cloudWatch <object>	# CloudWatch defines CloudWatch Output Configuration
 spec.cloudWatch.autoCreateGroup <boolean>	# Automatically create the log group. Defaults to False.
 spec.cloudWatch.autoRetryRequests <boolean>	# Automatically retry failed requests to CloudWatch once. Defaults to True.
@@ -207,6 +222,7 @@ spec.file.delimiter <string>	# The character to separate each pair. Applicable o
 spec.file.file <string>	# Set file name to store the records. If not set, the file name will be the tag associated with the records.
 spec.file.format <string> enum=out_file|plain|csv|ltsv|template	# The format of the file content. See also Format section. Default: out_file.
 spec.file.labelDelimiter <string>	# The character to separate each pair. Applicable only if format is ltsv.
+spec.file.mkdir <boolean>	# Recursively create the output directory if it does not exist. The directories are created with permissions 0755.
 spec.file.path <string>	# Absolute directory path to store files. If not set, Fluent Bit will write the files on it's own positioned directory.
 spec.file.template <string>	# The format string. Applicable only if format is template.
 spec.firehose <object>	# Firehose defines Firehose Output configuration.
@@ -226,6 +242,7 @@ spec.firehose.timeKey <string>	# Add the timestamp to the record under this key.
 spec.firehose.timeKeyFormat <string>	# strftime compliant format string for the timestamp; for example, %Y-%m-%dT%H *string This option is used with time_key. You can also use %L for milliseconds and %f for microseconds. If you are using ECS FireLens, make sure you are running Amazon ECS Container Agent v1.42.0 or later, otherwise the timestamps associated with your container logs will only have second precision.
 spec.firehose.workers <integer> format=int32	# Specify number of worker threads to use to output to Firehose
 spec.forward <object>	# Forward defines Forward Output configuration.
+spec.forward.compress <string> enum=gzip	# Set to gzip to enable gzip compression. Incompatible with timeAsInteger set to true and with tags set dynamically using the Rewrite Tag filter. Requires Fluentd server v0.14.7 or later.
 spec.forward.emptySharedKey <boolean>	# Use this option to connect to Fluentd with a zero-length secret.
 spec.forward.host <string>	# Target host where Fluent-Bit or Fluentd are listening for Forward messages.
 spec.forward.networking <object>	# Include fluentbit networking options for this output-plugin
@@ -274,6 +291,7 @@ spec.forward.tls.keyPassword.valueFrom.secretKeyRef.name <string> default=""	# N
 spec.forward.tls.keyPassword.valueFrom.secretKeyRef.optional <boolean>	# Specify whether the Secret or its key must be defined
 spec.forward.tls.verify <boolean>	# Force certificate validation
 spec.forward.tls.vhost <string>	# Hostname to be used for TLS SNI extension
+spec.forward.totalLimitSize <string>	# Limit the maximum number of Chunks in the filesystem for the current output logical destination.
 spec.forward.username <object>	# Specify the username to present to a Fluentd server that enables user_auth.
 spec.forward.username.valueFrom <object>	# ValueSource defines how to find a value's key.
 spec.forward.username.valueFrom.secretKeyRef <object>	# Selects a key of a secret in the pod's namespace
@@ -457,6 +475,12 @@ spec.kafka.messageKeyField <string>	# If set, the value of Message_Key_Field in 
 spec.kafka.queueFullRetries <integer> format=int64	# Fluent Bit queues data into rdkafka library, if for some reason the underlying library cannot flush the records the queue might fills up blocking new addition of records. The queue_full_retries option set the number of local retries to enqueue the data. The default value is 10 times, the interval between each retry is 1 second. Setting the queue_full_retries value to 0 set's an unlimited number of retries.
 spec.kafka.rawLogKey <string>	# When using format: raw, the value of the record field specified by rawLogKey (Fluent Bit option: Raw_Log_Key) is sent to Kafka as the payload.
 spec.kafka.rdkafka <map[string]string>	# {property} can be any librdkafka properties
+spec.kafka.rdkafkaSecrets <map[string]object>	# Librdkafka properties whose values are read from a Secret, for example sasl.username or sasl.password. A property set in both rdkafka and rdkafkaSecrets takes its value from rdkafkaSecrets.
+spec.kafka.rdkafkaSecrets.<key>.valueFrom <object>	# ValueSource defines how to find a value's key.
+spec.kafka.rdkafkaSecrets.<key>.valueFrom.secretKeyRef <object>	# Selects a key of a secret in the pod's namespace
+spec.kafka.rdkafkaSecrets.<key>.valueFrom.secretKeyRef.key <string> (required)	# The key of the secret to select from. Must be a valid secret key.
+spec.kafka.rdkafkaSecrets.<key>.valueFrom.secretKeyRef.name <string> default=""	# Name of the referent. This field is effectively required, but due to backwards compatibility is allowed to be empty. Instances of this type with an empty value here are almost certainly wrong. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
+spec.kafka.rdkafkaSecrets.<key>.valueFrom.secretKeyRef.optional <boolean>	# Specify whether the Secret or its key must be defined
 spec.kafka.timestampFormat <string>	# iso8601 or double
 spec.kafka.timestampKey <string>	# Set the key to store the record timestamp
 spec.kafka.topicKey <string>	# If multiple Topics exists, the value of Topic_Key in the record will indicate the topic to use. E.g: if Topic_Key is router and the record is {"key1": 123, "router": "route_2"}, Fluent Bit will use topic route_2. Note that if the value of Topic_Key is not present in Topics, then by default the first topic in the Topics list will indicate the topic to be used.
@@ -522,7 +546,7 @@ spec.loki.networking.tcpKeepaliveTime <integer> format=int32	# Interval between 
 spec.loki.port <integer> format=int32 min=1 max=65535	# Loki TCP port
 spec.loki.removeKeys <[]string>	# Optional list of keys to remove.
 spec.loki.structuredMetadata <map[string]string>	# Stream structured metadata for API request. It can be multiple comma separated key=value pairs. This is used for high cardinality data that isn't suited for using labels. Only supported in Loki 3.0+ with schema v13 and TSDB storage.
-spec.loki.structuredMetadataKeys <[]string>	# Optional list of record keys that will be placed as structured metadata. This allows using record accessor patterns (e.g. $kubernetes['pod_name']) to reference record keys.
+spec.loki.structuredMetadataKeys <[]string>	# Optional list of record keys whose values are maps, written as structured_metadata_map_keys. Every key/value pair of those maps is added as structured metadata (e.g. $kubernetes['labels']). Requires Fluent Bit 4.0+.
 spec.loki.tenantID <object>	# Tenant ID used by default to push logs to Loki. If omitted or empty it assumes Loki is running in single-tenant mode and no X-Scope-OrgID header is sent.
 spec.loki.tenantID.valueFrom <object>	# ValueSource defines how to find a value's key.
 spec.loki.tenantID.valueFrom.secretKeyRef <object>	# Selects a key of a secret in the pod's namespace

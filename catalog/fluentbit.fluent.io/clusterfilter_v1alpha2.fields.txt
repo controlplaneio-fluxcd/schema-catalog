@@ -1,8 +1,9 @@
-# schema source: Fluent Operator v3.11.0 https://github.com/fluent/fluent-operator
+# schema source: Fluent Operator v3.12.0 https://github.com/fluent/fluent-operator
 apiVersion <string> enum=fluentbit.fluent.io/v1alpha2
 kind <string> enum=ClusterFilter (cluster-scoped)
 metadata.name <string> (required)
 spec <object>	# Specification of desired Filter configuration.
+spec.afterNamespaceFilters <boolean>	# AfterNamespaceFilters places a ClusterFilter after the namespaced Filters in the pipeline, so it processes records after they have been through them. ClusterFilters run before the namespaced Filters by default. Only applies to ClusterFilters, a namespaced Filter that sets it is rejected.
 spec.filters <[]object>	# A set of filter plugins in order.
 spec.filters[].aws <object>	# Aws defines a Aws configuration.
 spec.filters[].aws.accountID <boolean>	# The account ID for current EC2 instance.Default is false.
@@ -19,6 +20,15 @@ spec.filters[].aws.vpcID <boolean>	# The VPC ID for current EC2 instance.Default
 spec.filters[].customPlugin <object>	# CustomPlugin defines a Custom plugin configuration.
 spec.filters[].customPlugin.config <string>	# Config holds any unsupported plugins classic configurations, if ConfigFileFormat is set to yaml, this filed will be ignored
 spec.filters[].customPlugin.yamlConfig <object (free-form)>	# YamlConfig holds the unsupported plugins yaml configurations, it only works when the ConfigFileFormat is yaml
+spec.filters[].geoip2 <object>	# GeoIP2 defines a GeoIP2 Filter configuration.
+spec.filters[].geoip2.alias <string>	# Alias for the plugin
+spec.filters[].geoip2.database <string> (required) min=1	# Path to the MMDB database file (.mmdb), e.g. /fluent-bit/geoip/GeoLite2-City.mmdb. The file can be mounted into the Fluent Bit pod with the volumes and volumeMounts of the FluentBit resource.
+spec.filters[].geoip2.lookupKeys <[]string> (required) min=1	# Keys of the record whose value is an IP address to look up.
+spec.filters[].geoip2.records <[]object> (required) min=1	# Keys to append to the record, with the value looked up in the database.
+spec.filters[].geoip2.records[].key <string> (required) pattern="^\\S+$"	# Key appended to the record.
+spec.filters[].geoip2.records[].lookupKey <string> (required) pattern="^\\S+$"	# Lookup key holding the IP address to look up. It must be one of lookupKeys, otherwise the value is null.
+spec.filters[].geoip2.records[].value <string> (required) pattern="^%\\{[!-|~]{1,63}\\}$"	# Path of the value in the database, written as %{path}, e.g. %{country.names.en} or %{location.latitude}. The path is 1 to 63 printable ASCII characters long, without spaces. Fluent Bit splits it on dots into at most 9 segments, so any further dots stay in the last segment.
+spec.filters[].geoip2.retryLimit <string> pattern="^(((f|F)alse)|(no_limits)|(no_retries)|([1-9]+[0-9]*))$"	# RetryLimit describes how many times fluent-bit should retry to send data to a specific output. If set to false fluent-bit will try indefinitely. If set to any integer N>0 it will try at most N+1 times. Leading zeros are not allowed (values such as 007, 0150, 01 do not work). If this property is not defined fluent-bit will use the default value: 1.
 spec.filters[].grep <object>	# Grep defines Grep Filter configuration.
 spec.filters[].grep.alias <string>	# Alias for the plugin
 spec.filters[].grep.exclude <string>	# Exclude records which field matches the regular expression. Value Format: FIELD REGEX
@@ -72,6 +82,8 @@ spec.filters[].logToMetrics.discardLogs <boolean>	# Flag that defines if logs sh
 spec.filters[].logToMetrics.emitterMemBufLimit <string>	# set a buffer limit to restrict memory usage of metrics emitter
 spec.filters[].logToMetrics.emitterName <string>	# Name of the emitter (advanced users)
 spec.filters[].logToMetrics.exclude <[]string>	# Optional filter for records in which the content of KEY does not matches the regular expression. Value Format: FIELD REGEX
+spec.filters[].logToMetrics.flushIntervalNsec <integer> format=int32 min=0 max=999999999	# The interval for metrics emission, in nanoseconds. Works together with flushIntervalSec.
+spec.filters[].logToMetrics.flushIntervalSec <integer> format=int32 min=0	# The interval for metrics emission, in seconds. If flushIntervalSec and flushIntervalNsec are both unset or 0, metrics are emitted right after each filter match. Otherwise they are emitted at this interval, which lowers resource usage under high load.
 spec.filters[].logToMetrics.kubernetesMode <boolean>	# If enabled, it will automatically put pod_id, pod_name, namespace_name, docker_id and container_name into the metric as labels. This option is intended to be used in combination with the kubernetes filter plugin.
 spec.filters[].logToMetrics.labelField <[]string>	# Includes a record field as label dimension in the metric.
 spec.filters[].logToMetrics.metricDescription <string>	# Sets a help text for the metric.
@@ -94,6 +106,7 @@ spec.filters[].lua.script <object>	# Path to the Lua script that will be used.
 spec.filters[].lua.script.key <string> (required)	# The key to select from the ConfigMap's Data field. Keys in the BinaryData field are not currently propagated to container env vars.
 spec.filters[].lua.script.name <string> default=""	# Name of the referent. This field is effectively required, but due to backwards compatibility is allowed to be empty. Instances of this type with an empty value here are almost certainly wrong. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
 spec.filters[].lua.script.optional <boolean>	# Specify whether the ConfigMap or its key must be defined
+spec.filters[].lua.scriptNamespace <string>	# Namespace of the ConfigMap that holds the script. Only used by a ClusterFilter, where it defaults to the namespace of the ClusterFluentBitConfig. A namespaced Filter always reads the ConfigMap from its own namespace and ignores this field. When the operator only watches some namespaces, this must be one of them.
 spec.filters[].lua.timeAsTable <boolean>	# By default when the Lua script is invoked, the record timestamp is passed as a Floating number which might lead to loss precision when the data is converted back. If you desire timestamp precision enabling this option will pass the timestamp as a Lua table with keys sec for seconds since epoch and nsec for nanoseconds.
 spec.filters[].lua.typeArrayKey <[]string>	# If these keys are matched, the fields are handled as array. If more than one key, delimit by space. It is useful the array can be empty.
 spec.filters[].lua.typeIntKey <[]string>	# If these keys are matched, the fields are converted to integer. If more than one key, delimit by space. Note that starting from Fluent Bit v1.6 integer data types are preserved and not converted to double as in previous versions.
@@ -101,8 +114,9 @@ spec.filters[].modify <object>	# Modify defines Modify Filter configuration.
 spec.filters[].modify.alias <string>	# Alias for the plugin
 spec.filters[].modify.conditions <[]object>	# All conditions have to be true for the rules to be applied.
 spec.filters[].modify.conditions[].aKeyMatches <string>	# Is true if a key matches regex KEY
-spec.filters[].modify.conditions[].keyDoesNotExist <map[string]string>	# Is true if KEY does not exist
+spec.filters[].modify.conditions[].keyDoesNotExist <map[string]string>	# Is true if KEY does not exist. Deprecated: Fluent Bit only reads the key, so the value of each entry is ignored. Use KeyNotExists instead.
 spec.filters[].modify.conditions[].keyExists <string>	# Is true if KEY exists
+spec.filters[].modify.conditions[].keyNotExists <string>	# Is true if KEY does not exist. Same as KeyDoesNotExist, but takes only the key.
 spec.filters[].modify.conditions[].keyValueDoesNotEqual <map[string]string>	# Is true if KEY exists and its value is not VALUE
 spec.filters[].modify.conditions[].keyValueDoesNotMatch <map[string]string>	# Is true if key KEY exists and its value does not match VALUE
 spec.filters[].modify.conditions[].keyValueEquals <map[string]string>	# Is true if KEY exists and its value is VALUE
@@ -164,6 +178,14 @@ spec.filters[].rewriteTag.emitterName <string>	# When the filter emits a record 
 spec.filters[].rewriteTag.emitterStorageType <string>
 spec.filters[].rewriteTag.retryLimit <string> pattern="^(((f|F)alse)|(no_limits)|(no_retries)|([1-9]+[0-9]*))$"	# RetryLimit describes how many times fluent-bit should retry to send data to a specific output. If set to false fluent-bit will try indefinitely. If set to any integer N>0 it will try at most N+1 times. Leading zeros are not allowed (values such as 007, 0150, 01 do not work). If this property is not defined fluent-bit will use the default value: 1.
 spec.filters[].rewriteTag.rules <[]string>	# Defines the matching criteria and the format of the Tag for the matching record. The Rule format have four components: KEY REGEX NEW_TAG KEEP.
+spec.filters[].sysinfo <object>	# Sysinfo defines a Sysinfo Filter configuration.
+spec.filters[].sysinfo.alias <string>	# Alias for the plugin
+spec.filters[].sysinfo.fluentBitVersionKey <string>	# Key to append the Fluent Bit version under.
+spec.filters[].sysinfo.hostnameKey <string>	# Key to append the hostname under. In Kubernetes this is the hostname of the Fluent Bit pod, which is the pod name unless hostNetwork is enabled, in which case it is the node hostname.
+spec.filters[].sysinfo.kernelVersionKey <string>	# Key to append the kernel version under. Only supported on Linux.
+spec.filters[].sysinfo.osNameKey <string>	# Key to append the operating system name under, e.g. linux.
+spec.filters[].sysinfo.osVersionKey <string>	# Key to append the operating system version under. Only supported on Linux.
+spec.filters[].sysinfo.retryLimit <string> pattern="^(((f|F)alse)|(no_limits)|(no_retries)|([1-9]+[0-9]*))$"	# RetryLimit describes how many times fluent-bit should retry to send data to a specific output. If set to false fluent-bit will try indefinitely. If set to any integer N>0 it will try at most N+1 times. Leading zeros are not allowed (values such as 007, 0150, 01 do not work). If this property is not defined fluent-bit will use the default value: 1.
 spec.filters[].throttle <object>	# Throttle defines a Throttle configuration.
 spec.filters[].throttle.alias <string>	# Alias for the plugin
 spec.filters[].throttle.interval <string> pattern="^\\d+(\\.[0-9]{0,2})?(s|m|h|d)?$"	# Interval is the time interval expressed in "sleep" format. e.g. 3s, 1.5m, 0.5h, etc.
@@ -171,6 +193,25 @@ spec.filters[].throttle.printStatus <boolean>	# PrintStatus represents whether t
 spec.filters[].throttle.rate <integer> format=int64	# Rate is the amount of messages for the time.
 spec.filters[].throttle.retryLimit <string> pattern="^(((f|F)alse)|(no_limits)|(no_retries)|([1-9]+[0-9]*))$"	# RetryLimit describes how many times fluent-bit should retry to send data to a specific output. If set to false fluent-bit will try indefinitely. If set to any integer N>0 it will try at most N+1 times. Leading zeros are not allowed (values such as 007, 0150, 01 do not work). If this property is not defined fluent-bit will use the default value: 1.
 spec.filters[].throttle.window <integer> format=int64	# Window is the amount of intervals to calculate average over.
+spec.filters[].typeConverter <object>	# TypeConverter defines a Type Converter Filter configuration.
+spec.filters[].typeConverter.alias <string>	# Alias for the plugin
+spec.filters[].typeConverter.floatKeys <[]object> min=1	# Conversions of keys whose value is a float.
+spec.filters[].typeConverter.floatKeys[].fromKey <string> (required) pattern="^\\S+$"	# Key whose value is converted.
+spec.filters[].typeConverter.floatKeys[].toKey <string> (required) pattern="^\\S+$"	# Key the converted value is appended under.
+spec.filters[].typeConverter.floatKeys[].type <string> (required) enum=int|uint|float|string	# Data type the value is converted to.
+spec.filters[].typeConverter.intKeys <[]object> min=1	# Conversions of keys whose value is an integer.
+spec.filters[].typeConverter.intKeys[].fromKey <string> (required) pattern="^\\S+$"	# Key whose value is converted.
+spec.filters[].typeConverter.intKeys[].toKey <string> (required) pattern="^\\S+$"	# Key the converted value is appended under.
+spec.filters[].typeConverter.intKeys[].type <string> (required) enum=int|uint|float|string	# Data type the value is converted to.
+spec.filters[].typeConverter.retryLimit <string> pattern="^(((f|F)alse)|(no_limits)|(no_retries)|([1-9]+[0-9]*))$"	# RetryLimit describes how many times fluent-bit should retry to send data to a specific output. If set to false fluent-bit will try indefinitely. If set to any integer N>0 it will try at most N+1 times. Leading zeros are not allowed (values such as 007, 0150, 01 do not work). If this property is not defined fluent-bit will use the default value: 1.
+spec.filters[].typeConverter.strKeys <[]object> min=1	# Conversions of keys whose value is a string.
+spec.filters[].typeConverter.strKeys[].fromKey <string> (required) pattern="^\\S+$"	# Key whose value is converted.
+spec.filters[].typeConverter.strKeys[].toKey <string> (required) pattern="^\\S+$"	# Key the converted value is appended under.
+spec.filters[].typeConverter.strKeys[].type <string> (required) enum=int|uint|float|string	# Data type the value is converted to.
+spec.filters[].typeConverter.uintKeys <[]object> min=1	# Conversions of keys whose value is an unsigned integer.
+spec.filters[].typeConverter.uintKeys[].fromKey <string> (required) pattern="^\\S+$"	# Key whose value is converted.
+spec.filters[].typeConverter.uintKeys[].toKey <string> (required) pattern="^\\S+$"	# Key the converted value is appended under.
+spec.filters[].typeConverter.uintKeys[].type <string> (required) enum=int|uint|float|string	# Data type the value is converted to.
 spec.filters[].wasm <object>	# Wasm defines a Wasm configuration.
 spec.filters[].wasm.accessiblePaths <[]string>	# Specify the whitelist of paths to be able to access paths from WASM programs.
 spec.filters[].wasm.alias <string>	# Alias for the plugin
@@ -183,4 +224,4 @@ spec.filters[].wasm.wasmStackSize <string> pattern="^\\d+(k|K|KB|kb|m|M|MB|mb|g|
 spec.logLevel <string> enum=off|error|warning|info|debug|trace
 spec.match <string>	# A pattern to match against the tags of incoming records. It's case-sensitive and support the star (*) character as a wildcard.
 spec.matchRegex <string>	# A regular expression to match against the tags of incoming records. Use this option if you want to use the full regex syntax.
-spec.ordinal <integer> format=int32	# An ordinal to influence filter ordering
+spec.ordinal <integer> format=int32	# An ordinal to influence filter ordering. ClusterFilters are ordered within their group, the ones that run before the namespaced Filters and the ones that run after them
