@@ -27,7 +27,7 @@
             },
             "serviceMonitor": {
               "additionalProperties": false,
-              "description": "Enable to create a Prometheus ServiceMonitor for scraping the proxy's Tailscale metrics.\nThe ServiceMonitor will select the metrics Service that gets created when metrics are enabled.\nThe ingested metrics for each Service monitor will have labels to identify the proxy:\nts_proxy_type: ingress_service|ingress_resource|connector|proxygroup\nts_proxy_parent_name: name of the parent resource (i.e name of the Connector, Tailscale Ingress, Tailscale Service or ProxyGroup)\nts_proxy_parent_namespace: namespace of the parent resource (if the parent resource is not cluster scoped)\njob: ts_<proxy type>_[<parent namespace>]_<parent_name>",
+              "description": "Enable to create a Prometheus ServiceMonitor for scraping the proxy's Tailscale metrics.\nThe ServiceMonitor will select the metrics Service that gets created when metrics are enabled.\nThe ingested metrics for each Service monitor will have labels to identify the proxy:\nts_proxy_type: ingress_service|ingress_resource|connector|proxygroup|peerrelay\nts_proxy_parent_name: name of the parent resource (i.e name of the Connector, Tailscale Ingress, Tailscale Service, ProxyGroup or PeerRelay)\nts_proxy_parent_namespace: namespace of the parent resource (if the parent resource is not cluster scoped)\njob: ts_<proxy type>_[<parent namespace>]_<parent_name>",
               "properties": {
                 "enable": {
                   "description": "If Enable is set to true, a Prometheus ServiceMonitor will be created. Enable can only be set to true if metrics are enabled.",
@@ -1177,6 +1177,72 @@
                       ],
                       "type": "string"
                     },
+                    "livenessProbe": {
+                      "additionalProperties": false,
+                      "description": "Liveness probe against the proxy's /livez endpoint, which fails only when\ntailscaled stops responding, not when the tailnet is unreachable. Off\nunless set; {} runs it with the default timing. Older proxy images don't\nserve /livez and fail the probe. Only used by ProxyGroups.",
+                      "properties": {
+                        "failureThreshold": {
+                          "default": 3,
+                          "description": "Minimum consecutive failures for the probe to be considered failed after\nhaving succeeded.",
+                          "format": "int32",
+                          "minimum": 1,
+                          "type": "integer"
+                        },
+                        "initialDelaySeconds": {
+                          "description": "Number of seconds after the container has started before the probe is\ninitiated.",
+                          "format": "int32",
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        "periodSeconds": {
+                          "default": 10,
+                          "description": "How often, in seconds, to perform the probe.",
+                          "format": "int32",
+                          "minimum": 1,
+                          "type": "integer"
+                        },
+                        "timeoutSeconds": {
+                          "description": "Number of seconds after which the probe times out. Defaults to 5 for\nlivenessProbe and 1 for readinessProbe.",
+                          "format": "int32",
+                          "minimum": 1,
+                          "type": "integer"
+                        }
+                      },
+                      "type": "object"
+                    },
+                    "readinessProbe": {
+                      "additionalProperties": false,
+                      "description": "Readiness probe against the proxy's /readyz endpoint, which passes once\nthe proxy has a tailnet IP address and, for proxies that serve Tailscale\nServices, has applied its serve config and has a TLS cert for each\nHTTPS-only Tailscale Service. Off unless set; {} runs it with the default\ntiming. Older proxy images don't serve /readyz and fail the probe.\nOnly used by ProxyGroups. On kube-apiserver ProxyGroups it only waits\nfor the tailnet IP address.",
+                      "properties": {
+                        "failureThreshold": {
+                          "default": 3,
+                          "description": "Minimum consecutive failures for the probe to be considered failed after\nhaving succeeded.",
+                          "format": "int32",
+                          "minimum": 1,
+                          "type": "integer"
+                        },
+                        "initialDelaySeconds": {
+                          "description": "Number of seconds after the container has started before the probe is\ninitiated.",
+                          "format": "int32",
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        "periodSeconds": {
+                          "default": 10,
+                          "description": "How often, in seconds, to perform the probe.",
+                          "format": "int32",
+                          "minimum": 1,
+                          "type": "integer"
+                        },
+                        "timeoutSeconds": {
+                          "description": "Number of seconds after which the probe times out. Defaults to 5 for\nlivenessProbe and 1 for readinessProbe.",
+                          "format": "int32",
+                          "minimum": 1,
+                          "type": "integer"
+                        }
+                      },
+                      "type": "object"
+                    },
                     "resources": {
                       "additionalProperties": false,
                       "description": "Container resource requirements.\nBy default Tailscale Kubernetes operator does not apply any resource\nrequirements. The amount of resources required wil depend on the\namount of resources the operator needs to parse, usage patterns and\ncluster size.\nhttps://kubernetes.io/docs/reference/kubernetes-api/workload-resources/pod-v1/#resources",
@@ -1434,6 +1500,72 @@
                         "IfNotPresent"
                       ],
                       "type": "string"
+                    },
+                    "livenessProbe": {
+                      "additionalProperties": false,
+                      "description": "Liveness probe against the proxy's /livez endpoint, which fails only when\ntailscaled stops responding, not when the tailnet is unreachable. Off\nunless set; {} runs it with the default timing. Older proxy images don't\nserve /livez and fail the probe. Only used by ProxyGroups.",
+                      "properties": {
+                        "failureThreshold": {
+                          "default": 3,
+                          "description": "Minimum consecutive failures for the probe to be considered failed after\nhaving succeeded.",
+                          "format": "int32",
+                          "minimum": 1,
+                          "type": "integer"
+                        },
+                        "initialDelaySeconds": {
+                          "description": "Number of seconds after the container has started before the probe is\ninitiated.",
+                          "format": "int32",
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        "periodSeconds": {
+                          "default": 10,
+                          "description": "How often, in seconds, to perform the probe.",
+                          "format": "int32",
+                          "minimum": 1,
+                          "type": "integer"
+                        },
+                        "timeoutSeconds": {
+                          "description": "Number of seconds after which the probe times out. Defaults to 5 for\nlivenessProbe and 1 for readinessProbe.",
+                          "format": "int32",
+                          "minimum": 1,
+                          "type": "integer"
+                        }
+                      },
+                      "type": "object"
+                    },
+                    "readinessProbe": {
+                      "additionalProperties": false,
+                      "description": "Readiness probe against the proxy's /readyz endpoint, which passes once\nthe proxy has a tailnet IP address and, for proxies that serve Tailscale\nServices, has applied its serve config and has a TLS cert for each\nHTTPS-only Tailscale Service. Off unless set; {} runs it with the default\ntiming. Older proxy images don't serve /readyz and fail the probe.\nOnly used by ProxyGroups. On kube-apiserver ProxyGroups it only waits\nfor the tailnet IP address.",
+                      "properties": {
+                        "failureThreshold": {
+                          "default": 3,
+                          "description": "Minimum consecutive failures for the probe to be considered failed after\nhaving succeeded.",
+                          "format": "int32",
+                          "minimum": 1,
+                          "type": "integer"
+                        },
+                        "initialDelaySeconds": {
+                          "description": "Number of seconds after the container has started before the probe is\ninitiated.",
+                          "format": "int32",
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        "periodSeconds": {
+                          "default": 10,
+                          "description": "How often, in seconds, to perform the probe.",
+                          "format": "int32",
+                          "minimum": 1,
+                          "type": "integer"
+                        },
+                        "timeoutSeconds": {
+                          "description": "Number of seconds after which the probe times out. Defaults to 5 for\nlivenessProbe and 1 for readinessProbe.",
+                          "format": "int32",
+                          "minimum": 1,
+                          "type": "integer"
+                        }
+                      },
+                      "type": "object"
                     },
                     "resources": {
                       "additionalProperties": false,
@@ -1812,7 +1944,7 @@
                   "additionalProperties": {
                     "type": "string"
                   },
-                  "description": "A selector which will be used to select the node's that will have their `ExternalIP`'s advertised\nby the ProxyGroup as Static Endpoints.",
+                  "description": "A selector which will be used to select the node's that will have their `ExternalIP`'s advertised\nby the ProxyGroup or Connector as Static Endpoints.",
                   "type": "object"
                 }
               },
