@@ -1,4 +1,4 @@
-# schema source: Banlieue v0.6.1 https://github.com/firestoned/banlieue
+# schema source: Banlieue v0.7.1 https://github.com/firestoned/banlieue
 apiVersion <string> enum=banlieue.io/v1alpha1
 kind <string> enum=VMImage (cluster-scoped)
 metadata.name <string> (required)
@@ -79,6 +79,12 @@ status.conditions[].type <string> (required)	# type of condition in CamelCase or
 status.firstBootSealing <string> enum=Built|Asserted	# How banlieue knows an image seals itself on first boot (ADR-0088).
 status.observedGeneration <integer> format=int64
 status.perProvider <[]object>	# Per-Provider readiness. One entry per Provider that supports this image's providerClass and has reconciled at least once. **Merge-keyed, and it must stay that way (ADR-0015).** Several providers write this list concurrently, each applying only its own entry. Without `x-kubernetes-list-type: map` server-side apply treats the array as atomic — one manager owns the whole thing and `force()` hands it over wholesale, silently discarding every other provider's row. That was a real, reproduced bug, not a theoretical one.
+status.perProvider[].ec2 <object>	# `ec2` `Provider`s only: what EC2's `DescribeImages` reports of the AMI in `resolvedRef`, read by the provider so the controller and the scheduler can decide without calling EC2 (roadmap 24 phase E). Unset on every other backend, and until the provider has read the AMI.
+status.perProvider[].ec2.architecture <string> (required) enum=amd64|arm64	# The AMI's architecture: EC2's `x86_64` is `amd64`, `arm64` is `arm64`. An AMI of any other architecture is not made ready.
+status.perProvider[].ec2.bootMode <string> max=32	# `bootMode` (`uefi`, `legacy-bios`, `uefi-preferred`); unset when the AMI leaves it to the instance type.
+status.perProvider[].ec2.enaSupport <boolean>	# `enaSupport`.
+status.perProvider[].ec2.rootDeviceName <string> (required) pattern="^/dev/[a-z0-9]+$" min=1 max=64	# The AMI's root device name (`/dev/xvda`, `/dev/sda1`): the device the `EC2Machine`'s root volume mapping must name, or EC2 adds the volume beside the AMI's own instead of resizing it.
+status.perProvider[].ec2.tpmSupport <string> max=32	# `tpmSupport`: `v2.0` for an AMI registered for NitroTPM.
 status.perProvider[].message <string>	# Long human-readable detail.
 status.perProvider[].minOsDiskSizeGiB <integer> min=0	# Cloud `Provider`s only (ADR-0162 Decision 4, ADR-0160 Decision 4): the smallest OS disk, in GiB, a VM booting the published image may have. Unset until the publish reports it.
 status.perProvider[].providerName <string> (required)	# Name of the Provider.
