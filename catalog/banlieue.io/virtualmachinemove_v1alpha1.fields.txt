@@ -1,4 +1,4 @@
-# schema source: Banlieue v0.6.1 https://github.com/firestoned/banlieue
+# schema source: Banlieue v0.7.2 https://github.com/firestoned/banlieue
 apiVersion <string> enum=banlieue.io/v1alpha1
 kind <string> enum=VirtualMachineMove
 metadata.name <string> (required)
@@ -26,6 +26,17 @@ status.conditions[].reason <string> (required)	# reason contains a programmatic 
 status.conditions[].status <string> (required)	# status of the condition, one of True, False, Unknown.
 status.conditions[].type <string> (required)	# type of condition in CamelCase or in foo.example.com/CamelCase.
 status.destination <string>	# The Provider chosen to receive it.
+status.destinationPlacement <object>	# The placement admission chose on the destination, as the scheduler resolved it. At commit the VM's `status.scheduled` becomes exactly this (Decision 11), so the next scheduling pass, which keeps a placement that still fits, finds no drift.
+status.destinationPlacement.failureDomain <string> (required)	# Failure domain name (one of the Provider's `status.failureDomains[].name`).
+status.destinationPlacement.providerClass <string> (required)	# Provider's ProviderClass (denormalized for convenience in printer columns).
+status.destinationPlacement.providerName <string> (required)	# Provider name (in the VM's namespace).
+status.destinationPlacement.resolvedNetworks <[]object>	# Resolved network class → concrete backend identifier mappings.
+status.destinationPlacement.resolvedNetworks[].backendId <string> (required)	# Backend identifier the provider resolved to (e.g. "ds-fast-01", "vmnet-prod").
+status.destinationPlacement.resolvedNetworks[].className <string> (required)	# Class name as referenced in the VMClass (e.g. "gold", "prod").
+status.destinationPlacement.resolvedStorage <[]object>	# Resolved storage class → concrete backend identifier mappings.
+status.destinationPlacement.resolvedStorage[].backendId <string> (required)	# Backend identifier the provider resolved to (e.g. "ds-fast-01", "vmnet-prod").
+status.destinationPlacement.resolvedStorage[].className <string> (required)	# Class name as referenced in the VMClass (e.g. "gold", "prod").
+status.destinationPlacement.scheduledAt <string> format=date-time	# Time the placement decision was made.
 status.downtimeMilliseconds <integer> min=0	# How long the guest was paused, cutover to resume. Set on `Succeeded`.
 status.observedGeneration <integer> format=int64
 status.phase <string> enum=Pending|Preparing|Copying|HandingOver|Succeeded|Failed|Rejected default="Pending"	# Where a move is. One way: nothing returns to an earlier phase.
