@@ -1,0 +1,48 @@
+# schema source: Banlieue v0.7.2 https://github.com/firestoned/banlieue
+apiVersion <string> enum=infrastructure.banlieue.io/v1alpha1
+kind <string> enum=EC2Machine
+metadata.name <string> (required)
+metadata.namespace <string> (required)
+spec <object> (required)	# EC2Machine: the concrete, scheduled instance request for Amazon EC2. You normally do not create this by hand: banlieue's controller does, owned by the `VirtualMachine` it was scheduled from, and the EC2 provider launches the instance and reports CAPI-shaped status.
+spec.desiredPowerState <string> enum=PoweredOn|PoweredOff|Suspended default="PoweredOn"	# Desired power state, resolved from the parent `VirtualMachine`. `PoweredOff` stops the instance, which stops compute billing (volumes are still billed). `Suspended` is refused.
+spec.failureDomain <string> (immutable)	# CAPI contract (optional): failure domain placement, the name of one of the `Provider`'s failure domains (one per availability zone). Immutable: a machine is placed once.
+spec.imageId <string> (required) pattern="^ami-([0-9a-f]{8}|[0-9a-f]{17})$"	# The AMI to launch (`ami-` and 8 or 17 hex digits), from the `VMImage`'s `ec2` source: published by banlieue (ADR-0162 Decision 9) or a hand-published `Template`. When `tpmEnabled` is set, the AMI must be registered with `TpmSupport=v2.0` and `BootMode=uefi` (ADR-0167 Decision 5).
+spec.instanceType <string> (required) pattern="^[a-z0-9-]+[.][a-z0-9-]+$"	# Instance type (`m7i.large`), resolved from the `Provider`'s `instanceSizes` mapping for the `VMClass` (ADR-0160).
+spec.iops <integer> min=1	# Provisioned IOPS: required for `io1` and `io2`, optional for `gp3` (above its baseline), refused for `gp2`. From the storage class's `iops` target. EC2 refuses a value outside the type's range.
+spec.kmsKeyId <string> pattern="^((arn:aws(-cn|-us-gov)?:kms:[a-z0-9-]+:[0-9]{12}:key/)?([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|mrk-[0-9a-f]{32})|(arn:aws(-cn|-us-gov)?:kms:[a-z0-9-]+:[0-9]{12}:)?alias/[A-Za-z0-9/_-]{1,250})$"	# KMS key that encrypts the root volume: a key ID, key ARN, alias name or alias ARN, from the `Provider`'s `connection.ec2.kmsKeyId`. Unset: the account's default EBS key. Volumes are encrypted either way.
+spec.providerID <string>	# CAPI contract: Provider ID for the resulting Node. Format: `aws:///<zone-name>/<instance-id>`, the form the AWS cloud controller manager writes. Set by the provider once the instance exists.
+spec.providerRef <object> (required)	# The `Provider` whose connection names the region and the role to assume (ADR-0133: a shared provider serves tenant namespaces).
+spec.providerRef.name <string> (required)	# Name of the `Provider`.
+spec.providerRef.namespace <string>	# Namespace of the `Provider`. Defaults to the referrer's namespace. Only `banlieue-controller` may set this: a machine naming a provider in another namespace is a placement that skipped scheduling, so an admission policy reserves the field to the controller's identity.
+spec.rootDeviceName <string> default="/dev/xvda" pattern="^/dev/[a-z0-9]+$"	# The AMI's root device name, which the root volume's block device mapping names. Defaults to `/dev/xvda`, the name banlieue registers its AMIs with.
+spec.rootVolumeGiB <integer> (required) min=1 max=65536	# Root volume size in GiB, from the `VMClass` (ADR-0160 Decision 4). At least the AMI's snapshot size, which EC2 enforces.
+spec.securityGroupIds <[]string> (required) min=1	# Security groups of the primary network interface, from the network class's `securityGroupIds` target. At least one.
+spec.subnetId <string> (required) pattern="^subnet-([0-9a-f]{8}|[0-9a-f]{17})$"	# Subnet the primary network interface is created in, from the network class's `subnetId` target for this zone. No public IP is assigned.
+spec.throughput <integer> min=1	# Throughput in MiB/s, `gp3` only, from the storage class's `throughput` target. EC2 refuses a value outside the type's range.
+spec.tpmEnabled <boolean>	# NitroTPM: the instance gets a TPM 2.0 (ADR-0167). Set from the `VMClass`'s `tpmEnabled`; the AMI must be registered with `TpmSupport=v2.0` and the instance type must support NitroTPM.
+spec.userData <string> max=16384	# Guest bootstrap payload, already resolved and placeholder-substituted by `banlieue-controller` (ADR-0025, ADR-0038). Sent as instance user data; at most 16,384 bytes before encoding. The provider reads no Secret or ConfigMap. IMDS is disabled once the guest is ready, so the guest reads it only during its first boot (ADR-0174 Decision 3).
+spec.volumeType <string> enum=gp3|gp2|io1|io2 default="gp3"	# EBS volume type of the root volume, from the storage class's `volumeType` target. Defaults to `gp3`.
+spec.zone <string> (required) pattern="^[a-z0-9-]+$" min=1 (immutable)	# Availability zone **name** the instance is launched in, as the account names it (`ca-central-1a`). Resolved from the failure domain's `labels.zone`; the zone ID is reported in status (ADR-0158 Decision 3). Immutable: EC2 cannot move an instance to another zone.
+status <object>	# Observed state of an EC2Machine, shaped to the CAPI v1beta2 InfraMachine status contract. The non-contract fields mean what they mean on the siblings, so the controller's status mirror treats backends alike.
+status.addresses <[]object>	# CAPI contract field (optional): the primary private IPv4 address (`InternalIP`) and the instance's private DNS name (`InternalDNS`). No public or Elastic IP in v1.
+status.addresses[].address <string> (required)	# The address itself.
+status.addresses[].type <string> (required) enum=Hostname|ExternalIP|InternalIP|ExternalDNS|InternalDNS	# Address type. Accepted: Hostname, ExternalIP, InternalIP, ExternalDNS, InternalDNS.
+status.conditions <[]object>	# Standard Kubernetes conditions.
+status.conditions[].lastTransitionTime <string> (required) format=date-time	# lastTransitionTime is the last time the condition transitioned from one status to another. This should be when the underlying condition changed. If that is not known, then using the time when the API field changed is acceptable.
+status.conditions[].message <string> (required)	# message is a human readable message indicating details about the transition. This may be an empty string.
+status.conditions[].observedGeneration <integer> format=int64	# observedGeneration represents the .metadata.generation that the condition was set based upon. For instance, if .metadata.generation is currently 12, but the .status.conditions[x].observedGeneration is 9, the condition is out of date with respect to the current state of the instance.
+status.conditions[].reason <string> (required)	# reason contains a programmatic identifier indicating the reason for the condition's last transition. Producers of specific condition types may define expected values and meanings for this field, and whether the values are considered a guaranteed API. The value should be a CamelCase string. This field may not be empty.
+status.conditions[].status <string> (required)	# status of the condition, one of True, False, Unknown.
+status.conditions[].type <string> (required)	# type of condition in CamelCase or in foo.example.com/CamelCase.
+status.createFailures <integer> min=0	# Consecutive failed creates of this generation: the provider waits `min(5 min * 2^(n - 1), 1 h)` before creating again (ADR-0173 Decision 5). Reset when the instance exists.
+status.failureDomain <string>	# CAPI contract field (optional): observed failure domain.
+status.guestInstalled <boolean>	# Sticky: the guest reported ready once on the serial console (ADR-0175, ADR-0043 Decision 5).
+status.imdsDisabled <boolean>	# Sticky: the provider turned the instance metadata endpoint off after the guest reported ready (ADR-0174 Decision 3). Never turned back on automatically.
+status.initialization <object> default={}	# CAPI contract field.
+status.initialization.provisioned <boolean>	# True when the infrastructure provider reports that the resource's infrastructure is fully provisioned.
+status.instanceId <string>	# The instance ID (`i-...`), once `RunInstances` returned it or the provider adopted the instance by its ownership tag.
+status.instanceState <string>	# The instance's EC2 state name (`pending`, `running`, `stopping`, `stopped`, `shutting-down`, `terminated`).
+status.observedGeneration <integer> format=int64	# The `metadata.generation` this status was computed from.
+status.observedPowerState <string> enum=PoweredOn|PoweredOff|Suspended|null	# The instance's last observed run state (`stopped` reads `PoweredOff`).
+status.tpmEndorsementPublicKeys <[]string>	# The NitroTPM's endorsement key public keys, PEM `SubjectPublicKeyInfo` (RSA-2048 and ECC P-384), read host-side by the provider with `GetInstanceTpmEkPub` once the instance runs (ADR-0167 Decision 1). Never read from the guest. Empty unless `tpmEnabled`. banlieue publishes these and vouches for nothing: the source is the EC2 API its own identity called.
+status.zoneId <string>	# The zone **ID** (`cac1-az1`) of `spec.zone` in this account: zone names differ per account, IDs do not, so two accounts compare by ID (ADR-0158 Decision 3).

@@ -81,6 +81,40 @@
                   ],
                   "type": "string"
                 },
+                "devices": {
+                  "description": "Whole host PCI devices passed through to the guest (ADR-0136), each\nnaming a **host** device class the host declares in its local config,\nresolved by `banlieue-controller` from the `VMClass`'s abstract class.\nNever an address: the host provider picks a free device of the class\nand records it in `status.devices`. At most one for now. Immutable,\nand set when the machine is created or never.",
+                  "items": {
+                    "additionalProperties": false,
+                    "description": "One passed-through device a machine asks for (ADR-0136 Decision 4).",
+                    "properties": {
+                      "deviceClass": {
+                        "description": "Host device class, a name in the host's `[device_classes]`.",
+                        "maxLength": 63,
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      "name": {
+                        "description": "Stable name within the machine; the VMM's device id.",
+                        "maxLength": 63,
+                        "minLength": 1,
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "deviceClass",
+                      "name"
+                    ],
+                    "type": "object"
+                  },
+                  "maxItems": 1,
+                  "type": "array",
+                  "x-kubernetes-validations": [
+                    {
+                      "message": "devices are immutable",
+                      "rule": "self == oldSelf"
+                    }
+                  ]
+                },
                 "failureDomain": {
                   "description": "CAPI contract (optional): failure domain placement. One host is one\nfailure domain on this backend, as on libvirt.",
                   "nullable": true,
@@ -167,6 +201,18 @@
                     "commit": {
                       "description": "Resume the received guest. Written only after the source reported\n`Sent` and its VMM exited (Decision 5); never written with the source's\n`abort`. One way.",
                       "type": "boolean"
+                    },
+                    "hostUid": {
+                      "description": "The guest uid the destination must run the guest as: the source's\n(ADR-0127 Decision 6, amended 2026-12-04). The migrated VM config names\npaths in the source's run directory, which is keyed by that uid, so the\ndestination allocates exactly it, or fails before anything moves.\nImmutable.",
+                      "minimum": 0,
+                      "nullable": true,
+                      "type": "integer",
+                      "x-kubernetes-validations": [
+                        {
+                          "message": "moveIn.hostUid is immutable",
+                          "rule": "self == oldSelf"
+                        }
+                      ]
                     },
                     "moveId": {
                       "description": "The `VirtualMachineMove` this machine receives. Immutable.",
@@ -420,6 +466,10 @@
                 {
                   "message": "identity is set when the machine is created, or never",
                   "rule": "has(self.identity) == has(oldSelf.identity)"
+                },
+                {
+                  "message": "devices are set when the machine is created, or never",
+                  "rule": "has(self.devices) == has(oldSelf.devices)"
                 }
               ]
             }

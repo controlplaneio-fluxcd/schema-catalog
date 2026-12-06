@@ -1,4 +1,4 @@
-# schema source: Banlieue v0.6.1 https://github.com/firestoned/banlieue
+# schema source: Banlieue v0.7.2 https://github.com/firestoned/banlieue
 apiVersion <string> enum=banlieue.io/v1alpha1
 kind <string> enum=VMClass (cluster-scoped)
 metadata.name <string> (required)
@@ -7,6 +7,9 @@ spec.features <[]string>	# Required feature flags. The scheduler will only selec
 spec.firmware <string> enum=bios|efi|efi-secure default="efi"	# Firmware. Providers / failure domains that lack support for the requested firmware are filtered out by the scheduler.
 spec.hardware <object> (required)	# Virtual hardware shape — CPU, memory, and disks — every VM of this class is given.
 spec.hardware.cpus <integer> (required) min=1 max=256	# Number of virtual CPUs.
+spec.hardware.devices <[]object> max=1	# Whole host PCI devices, typically a GPU, passed through to every VM of this class (ADR-0136). Each names an abstract device class that the chosen Provider maps in `spec.capabilities.deviceClasses`; a VM never names a device or address. At most one for now. A VM with a device has all of its memory pinned on the host, and cannot be moved.
+spec.hardware.devices[].deviceClass <string> (required) min=1 max=63	# Abstract device class name. MUST be advertised in the chosen Provider's `spec.capabilities.deviceClasses`.
+spec.hardware.devices[].name <string> (required) min=1 max=63	# Stable name within the VM; used in status.
 spec.hardware.disks <[]object> (required) min=1 max=32	# Disks in attachment order. The first disk is the OS disk and is backed by the VMImage resolved for the VirtualMachine; subsequent disks are blank and created with the requested size and storage class.
 spec.hardware.disks[].name <string> (required)	# Stable name within the VM; used in status to report resolved backend identifiers.
 spec.hardware.disks[].provisioning <string> enum=thin|thick|eagerZeroed default="thin"	# Disk provisioning hint. Providers honor on a best-effort basis.
