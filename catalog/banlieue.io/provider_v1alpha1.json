@@ -820,12 +820,127 @@
               "type": "object"
             },
             "endpoint": {
-              "description": "Endpoint URL or URI. Format depends on provider class:\n  vsphere:  https://vcenter.example.com/sdk\n  proxmox:  https://pve.example.com:8006\n  libvirt:  qemu+ssh://kvm-host.example.com/system\n  azure:    https://management.azure.com\n  ec2:      https://ec2.<region>.amazonaws.com (or a VPC endpoint of it)",
+              "description": "Endpoint URL or URI. Format depends on provider class:\n  vsphere:  https://vcenter.example.com/sdk\n  proxmox:  https://pve.example.com:8006\n  libvirt:  qemu+ssh://kvm-host.example.com/system\n  azure:    https://management.azure.com\n  ec2:      https://ec2.<region>.amazonaws.com (or a VPC endpoint of it)\n  lambda-microvms: https://lambda.<region>.amazonaws.com (or a VPC endpoint of it)",
               "type": "string"
             },
             "insecureSkipTLSVerify": {
               "description": "Skip TLS verification. Applies to vsphere and proxmox.\n\nSerialized as `insecureSkipTLSVerify` (matching CAPI convention with\nuppercase `TLS`), not the auto-derived `insecureSkipTlsVerify`.",
               "type": "boolean"
+            },
+            "lambdaMicrovms": {
+              "additionalProperties": false,
+              "description": "`lambda-microvms` only: the region this `Provider` runs MicroVMs in,\nthe IAM role it assumes by web identity, the architecture of every\nimage it publishes and MicroVM it runs, and what each launch carries\n(ADR-0169 Decision 1). `endpoint` is the region's Lambda endpoint\n(`https://lambda.<region>.amazonaws.com`, or the DNS name of an\ninterface VPC endpoint for it) and `credentialsRef` is not set: the\nprovider's ServiceAccount token is its only credential.",
+              "nullable": true,
+              "properties": {
+                "architecture": {
+                  "description": "The architecture of every image this `Provider` publishes and every\nMicroVM it runs: `arm64` or `amd64`. A `VMImage` of another\narchitecture is not made ready here.",
+                  "enum": [
+                    "amd64",
+                    "arm64"
+                  ],
+                  "type": "string"
+                },
+                "executionRoleArn": {
+                  "description": "ARN of the role passed to each MicroVM, in the `Provider`'s account.\nUnset (the default): the guest has no AWS credentials at all.",
+                  "nullable": true,
+                  "pattern": "^arn:aws(-cn|-us-gov)?:iam::[0-9]{12}:role/([!-~]{0,510}/)?[A-Za-z0-9+=,.@_-]{1,64}$",
+                  "type": "string"
+                },
+                "extraTags": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "description": "Extra tags put on every MicroVM image this `Provider`'s publisher\ncreates, for an account whose service control or tag policies require\nthem. MicroVMs themselves cannot be tagged.\n\nbanlieue's own tags always win: a key starting with `banlieue-` or\n`aws:` (in any case) is refused, as is `Name`. At most 44; keys 1 to\n128 and values up to 256 characters of ASCII letters, digits, space\nand `+ - = . _ : / @`.",
+                  "maxProperties": 44,
+                  "type": "object"
+                },
+                "idlePolicy": {
+                  "additionalProperties": false,
+                  "description": "When a MicroVM suspends itself. Unset: a MicroVM never suspends on its\nown.",
+                  "nullable": true,
+                  "properties": {
+                    "autoResume": {
+                      "description": "Resume a suspended MicroVM on its first request; the service holds\nthe request through the resume. With it, a pool's warm members may\nsit suspended and still count as available.",
+                      "type": "boolean"
+                    },
+                    "maxIdleSeconds": {
+                      "description": "Seconds without traffic before the MicroVM suspends itself. At least\n60.",
+                      "minimum": 60,
+                      "type": "integer"
+                    },
+                    "suspendedSeconds": {
+                      "description": "Seconds a MicroVM may stay suspended before the service terminates\nit. Unset: until its maximum duration. Suspended time counts toward\nthe maximum duration either way.",
+                      "minimum": 1,
+                      "nullable": true,
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "maxIdleSeconds"
+                  ],
+                  "type": "object"
+                },
+                "kmsKeyArn": {
+                  "description": "ARN of a customer-managed KMS key that encrypts this `Provider`'s\nimages and run payloads. Unset: the service's own key.",
+                  "nullable": true,
+                  "pattern": "^arn:aws(-cn|-us-gov)?:kms:[a-z0-9-]+:[0-9]{12}:key/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|mrk-[0-9a-f]{32})$",
+                  "type": "string"
+                },
+                "publisher": {
+                  "additionalProperties": false,
+                  "description": "The image publisher's own identity and staging (ADR-0162 Decision 1),\nseparate from `roleArn`. Unset: no build context is published to this\n`Provider` (`PublisherNotConfigured`); `Template` images need none.",
+                  "nullable": true,
+                  "properties": {
+                    "buildRoleArn": {
+                      "description": "ARN of the role the service builds images as: trusted by\n`lambda.amazonaws.com`, it may read the staging prefix and write its\nown build logs. In the `Provider`'s account, and neither the\nprovider's nor the publisher's role.",
+                      "pattern": "^arn:aws(-cn|-us-gov)?:iam::[0-9]{12}:role/([!-~]{0,510}/)?[A-Za-z0-9+=,.@_-]{1,64}$",
+                      "type": "string"
+                    },
+                    "roleArn": {
+                      "description": "ARN of the publisher's IAM role, in the `Provider`'s account and not\nthe provider's own role. It may create, update and delete this\n`Provider`'s images, write its staging prefix and pass `buildRoleArn`.",
+                      "pattern": "^arn:aws(-cn|-us-gov)?:iam::[0-9]{12}:role/([!-~]{0,510}/)?[A-Za-z0-9+=,.@_-]{1,64}$",
+                      "type": "string"
+                    },
+                    "stagingBucket": {
+                      "description": "The admin-owned S3 bucket a build context is staged in, under its\ndigest, in the `Provider`'s region. banlieue never creates or deletes\nit. Dots are refused: they break virtual-hosted-style HTTPS.",
+                      "pattern": "^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "buildRoleArn",
+                    "roleArn",
+                    "stagingBucket"
+                  ],
+                  "type": "object"
+                },
+                "region": {
+                  "description": "The region, such as `ca-central-1`: the `Provider`'s only failure\ndomain. Only the `aws`, `aws-cn` and `aws-us-gov` partitions.",
+                  "pattern": "^[a-z]{2}(-gov)?-[a-z]+-[0-9]{1,2}$",
+                  "type": "string"
+                },
+                "roleArn": {
+                  "description": "ARN of the IAM role the provider assumes with\n`AssumeRoleWithWebIdentity`, whose trust policy names this provider's\nServiceAccount as the subject (ADR-0159). Its partition must be the\nregion's. It may run, read, suspend, resume and terminate MicroVMs of\nthis `Provider`'s own images only, and never mint a MicroVM token.",
+                  "pattern": "^arn:aws(-cn|-us-gov)?:iam::[0-9]{12}:role/([!-~]{0,510}/)?[A-Za-z0-9+=,.@_-]{1,64}$",
+                  "type": "string"
+                },
+                "serviceQuotasEndpoint": {
+                  "description": "Service Quotas endpoint the baseline-memory quota is read from.\nUnset: the region's own (`https://servicequotas.<region>.amazonaws.com`).\nPinned as `stsEndpoint` is.",
+                  "nullable": true,
+                  "type": "string"
+                },
+                "stsEndpoint": {
+                  "description": "STS endpoint the ServiceAccount token is exchanged at. Unset: the\nregion's own (`https://sts.<region>.amazonaws.com`). Set only to the\nregional name or the DNS name of an interface VPC endpoint for STS in\nthe same region; admission refuses any other host.",
+                  "nullable": true,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "architecture",
+                "region",
+                "roleArn"
+              ],
+              "type": "object"
             }
           },
           "required": [
@@ -923,7 +1038,7 @@
         },
         "providerClassRef": {
           "additionalProperties": false,
-          "description": "Reference to a ProviderClass that identifies the backend type.\n\nFor v1alpha1 the ProviderClass CRD is deferred; treat this as a name\ndrawn from a well-known set: `vsphere`, `proxmox`, `libvirt`,\n`cloud-hypervisor`, `azure`, `ec2`. A future\nProviderClass CRD will provide install metadata (image, RBAC) without\nchanging this reference.",
+          "description": "Reference to a ProviderClass that identifies the backend type.\n\nFor v1alpha1 the ProviderClass CRD is deferred; treat this as a name\ndrawn from a well-known set: `vsphere`, `proxmox`, `libvirt`,\n`cloud-hypervisor`, `firecracker`, `azure`, `ec2`, `lambda-microvms`. A future\nProviderClass CRD will provide install metadata (image, RBAC) without\nchanging this reference.",
           "properties": {
             "name": {
               "type": "string"
@@ -1258,7 +1373,7 @@
           "type": "object"
         },
         "zoneSkips": {
-          "description": "Zones that refused a size lately, skipped for every new placement of\nthat size on this `Provider` until each entry's back-off ends\n(ADR-0178 Decision 2). A preference: the scheduler still places in a\nskipped zone when nothing else fits.\n\nWritten **only** by the provider's machine reconciler, by a merge\npatch under its own field manager (`banlieue.io/provider-azure-zone-skips`)\nat the moment a create is refused; the `Provider` reconciler's\nserver-side apply never names it, so neither writer removes the\nother's fields.",
+          "description": "Zones that refused a size lately, skipped for every new placement of\nthat size on this `Provider` until each entry's back-off ends\n(ADR-0178 Decision 2). A preference: the scheduler still places in a\nskipped zone when nothing else fits.\n\nWritten **only** by the provider's machine reconciler, by a merge\npatch under its own field manager (`banlieue.io/provider-azure-zone-skips`\non `azure`, `banlieue.io/provider-ec2-zone-skips` on `ec2`) at the\nmoment a create is refused; the `Provider` reconciler's\nserver-side apply never names it, so neither writer removes the\nother's fields.",
           "items": {
             "additionalProperties": false,
             "description": "One zone that refused one size on this `Provider` lately (ADR-0178).",

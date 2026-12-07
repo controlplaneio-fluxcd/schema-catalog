@@ -198,16 +198,80 @@
                   "Template",
                   "BackingFile",
                   "Url",
-                  "OciArtifact"
+                  "OciArtifact",
+                  "BuildContext"
                 ],
                 "type": "string"
+              },
+              "microvm": {
+                "additionalProperties": false,
+                "description": "`BuildContext` sources only, and required there: the managed base\nimage the MicroVM image is built on, the port its runtime hooks\nlisten on, which hooks it enables, and how long the build waits for\nit to be ready (ADR-0169 Decision 5).",
+                "nullable": true,
+                "properties": {
+                  "baseImage": {
+                    "description": "The managed base image name, such as `al2023-1`.",
+                    "maxLength": 64,
+                    "minLength": 1,
+                    "pattern": "^[a-z0-9][a-z0-9.-]*$",
+                    "type": "string"
+                  },
+                  "baseImageVersion": {
+                    "description": "The base image's version, pinned: never `latest`. A version carries\nat least one digit, which keeps `latest` out without a CEL rule (one\nper source would exceed the API server's cost budget). A pinned base\nthat the service deprecates sets `BaseImageDeprecated` on the\n`VMImage`, and one that is recalled or gone sets\n`BaseImageUnavailable`.",
+                    "maxLength": 64,
+                    "minLength": 1,
+                    "pattern": "^[A-Za-z._-]*[0-9][A-Za-z0-9._-]*$",
+                    "type": "string"
+                  },
+                  "hooks": {
+                    "additionalProperties": false,
+                    "default": {},
+                    "description": "Which runtime hooks the guest serves.",
+                    "properties": {
+                      "resume": {
+                        "description": "`/resume`: called after the MicroVM is resumed.",
+                        "type": "boolean"
+                      },
+                      "run": {
+                        "description": "`/run`: called once per MicroVM with its run hook payload; the\nMicroVM is `RUNNING` only after it answers 200.",
+                        "type": "boolean"
+                      },
+                      "suspend": {
+                        "description": "`/suspend`: called before the MicroVM is suspended.",
+                        "type": "boolean"
+                      },
+                      "terminate": {
+                        "description": "`/terminate`: called before the MicroVM is terminated.",
+                        "type": "boolean"
+                      }
+                    },
+                    "type": "object"
+                  },
+                  "port": {
+                    "description": "The port the guest's runtime hooks (`/ready`, `/run` and those\nenabled below) listen on.",
+                    "maximum": 65535,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "readyTimeoutSeconds": {
+                    "description": "Seconds the build waits for the guest's `/ready` hook before failing.\nUnset: the service's default.",
+                    "minimum": 1,
+                    "nullable": true,
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "baseImage",
+                  "baseImageVersion",
+                  "port"
+                ],
+                "type": "object"
               },
               "providerClass": {
                 "description": "Name of the ProviderClass this source applies to. Conventional\nvalues: `vsphere`, `proxmox`, `libvirt`.",
                 "type": "string"
               },
               "ref": {
-                "description": "Provider-interpreted reference:\n  vsphere + Template:     template name e.g. \"ubuntu-22.04-cloudinit\"\n  proxmox + Template:     template VMID e.g. \"9000\"\n  libvirt + BackingFile:  path e.g. \"/var/lib/libvirt/images/ubuntu.qcow2\"\n  firecracker + OciArtifact: `<repository>@sha256:<manifest digest>`\n  * + Url:                ignored; uses `importFrom`",
+                "description": "Provider-interpreted reference:\n  vsphere + Template:     template name e.g. \"ubuntu-22.04-cloudinit\"\n  proxmox + Template:     template VMID e.g. \"9000\"\n  libvirt + BackingFile:  path e.g. \"/var/lib/libvirt/images/ubuntu.qcow2\"\n  firecracker + OciArtifact: `<repository>@sha256:<manifest digest>`\n  lambda-microvms + BuildContext: `<repository>@sha256:<digest>`, or an\n                          `https://` URL with `checksum`\n  lambda-microvms + Template: a MicroVM image ARN\n  * + Url:                ignored; uses `importFrom`",
                 "type": "string"
               }
             },
@@ -216,7 +280,17 @@
               "providerClass",
               "ref"
             ],
-            "type": "object"
+            "type": "object",
+            "x-kubernetes-validations": [
+              {
+                "message": "a BuildContext source needs microvm (baseImage, baseImageVersion, port)",
+                "rule": "self.kind != 'BuildContext' || has(self.microvm)"
+              },
+              {
+                "message": "microvm is only valid on a BuildContext source",
+                "rule": "!has(self.microvm) || self.kind == 'BuildContext'"
+              }
+            ]
           },
           "type": "array",
           "x-kubernetes-list-map-keys": [
@@ -623,6 +697,58 @@
                   "architecture",
                   "rootDeviceName"
                 ],
+                "type": "object"
+              },
+              "lambdaMicrovms": {
+                "additionalProperties": false,
+                "description": "`lambda-microvms` `Provider`s only: the MicroVM image published (or,\nfor a `Template` source, named) for each size this `Provider` maps,\none entry per size (ADR-0169 Decision 5). Unset on every other\nbackend, and until the first image exists.",
+                "nullable": true,
+                "properties": {
+                  "images": {
+                    "description": "One entry per size, keyed by `size`.",
+                    "items": {
+                      "additionalProperties": false,
+                      "description": "One MicroVM image of one size.",
+                      "properties": {
+                        "baseVersion": {
+                          "description": "The base image version this version was built on.",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "imageArn": {
+                          "description": "The image's ARN, unqualified.",
+                          "pattern": "^arn:aws(-cn|-us-gov)?:lambda:[a-z]{2}(-gov)?-[a-z]+-[0-9]{1,2}:[0-9]{12}:microvm-image:[A-Za-z0-9._-]+$",
+                          "type": "string"
+                        },
+                        "size": {
+                          "description": "The size, baseline memory in MiB, the image was built for.",
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        "sourceDigest": {
+                          "description": "`sha256:<hex>` of the build context this version was built from.\nUnset for a `Template` source, which banlieue did not build.",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "version": {
+                          "description": "The image version machines launch: a rebuilt context is a new\nversion of the same image.",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "imageArn",
+                        "size",
+                        "version"
+                      ],
+                      "type": "object"
+                    },
+                    "type": "array",
+                    "x-kubernetes-list-map-keys": [
+                      "size"
+                    ],
+                    "x-kubernetes-list-type": "map"
+                  }
+                },
                 "type": "object"
               },
               "message": {

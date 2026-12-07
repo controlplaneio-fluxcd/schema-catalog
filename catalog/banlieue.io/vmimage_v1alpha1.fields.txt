@@ -1,4 +1,4 @@
-# schema source: Banlieue v0.7.2 https://github.com/firestoned/banlieue
+# schema source: Banlieue v0.7.3 https://github.com/firestoned/banlieue
 apiVersion <string> enum=banlieue.io/v1alpha1
 kind <string> enum=VMImage (cluster-scoped)
 metadata.name <string> (required)
@@ -26,9 +26,19 @@ spec.prelay.diskSizeGiB <integer> (required) min=10 max=65536	# The clones' OS d
 spec.sources <[]object> (required)	# Per-provider source mappings — one backend binding for this catalog entry per `providerClass` you intend to schedule VMs onto ("one name, many backends", see the type-level doc comment above). `x-kubernetes-list-type: map` keyed on `providerClass`: the API server rejects a second entry for a `providerClass` that already has one, rather than leaving it to `find_url_source` / `find_vsphere_source` to silently pick whichever came first.
 spec.sources[].checksum <string>	# Optional checksum for imported images. Format: `<alg>:<hex>`, e.g. `sha256:9f86d081884c7d659a2feaa0c55ad015a3bf4f1b...`. Supported algorithms: `sha256`, `sha512`. For a `Url` source, `banlieue-imagebuilder` verifies the built artifact against this value once the build finishes and fails the build closed on mismatch or an unsupported algorithm (ADR-0010, amendment 2026-11-26); it is optional because the build measures the artifact itself.
 spec.sources[].importFrom <string>	# Optional source URL. When set, providers that support image import will pull from here if the image isn't already present locally.
-spec.sources[].kind <string> (required) enum=Template|BackingFile|Url|OciArtifact	# What kind of backend artifact `ref` refers to.
+spec.sources[].kind <string> (required) enum=Template|BackingFile|Url|OciArtifact|BuildContext	# What kind of backend artifact `ref` refers to.
+spec.sources[].microvm <object>	# `BuildContext` sources only, and required there: the managed base image the MicroVM image is built on, the port its runtime hooks listen on, which hooks it enables, and how long the build waits for it to be ready (ADR-0169 Decision 5).
+spec.sources[].microvm.baseImage <string> (required) pattern="^[a-z0-9][a-z0-9.-]*$" min=1 max=64	# The managed base image name, such as `al2023-1`.
+spec.sources[].microvm.baseImageVersion <string> (required) pattern="^[A-Za-z._-]*[0-9][A-Za-z0-9._-]*$" min=1 max=64	# The base image's version, pinned: never `latest`. A version carries at least one digit, which keeps `latest` out without a CEL rule (one per source would exceed the API server's cost budget). A pinned base that the service deprecates sets `BaseImageDeprecated` on the `VMImage`, and one that is recalled or gone sets `BaseImageUnavailable`.
+spec.sources[].microvm.hooks <object> default={}	# Which runtime hooks the guest serves.
+spec.sources[].microvm.hooks.resume <boolean>	# `/resume`: called after the MicroVM is resumed.
+spec.sources[].microvm.hooks.run <boolean>	# `/run`: called once per MicroVM with its run hook payload; the MicroVM is `RUNNING` only after it answers 200.
+spec.sources[].microvm.hooks.suspend <boolean>	# `/suspend`: called before the MicroVM is suspended.
+spec.sources[].microvm.hooks.terminate <boolean>	# `/terminate`: called before the MicroVM is terminated.
+spec.sources[].microvm.port <integer> (required) min=1 max=65535	# The port the guest's runtime hooks (`/ready`, `/run` and those enabled below) listen on.
+spec.sources[].microvm.readyTimeoutSeconds <integer> min=1	# Seconds the build waits for the guest's `/ready` hook before failing. Unset: the service's default.
 spec.sources[].providerClass <string> (required)	# Name of the ProviderClass this source applies to. Conventional values: `vsphere`, `proxmox`, `libvirt`.
-spec.sources[].ref <string> (required)	# Provider-interpreted reference: vsphere + Template: template name e.g. "ubuntu-22.04-cloudinit" proxmox + Template: template VMID e.g. "9000" libvirt + BackingFile: path e.g. "/var/lib/libvirt/images/ubuntu.qcow2" firecracker + OciArtifact: `<repository>@sha256:<manifest digest>` * + Url: ignored; uses `importFrom`
+spec.sources[].ref <string> (required)	# Provider-interpreted reference: vsphere + Template: template name e.g. "ubuntu-22.04-cloudinit" proxmox + Template: template VMID e.g. "9000" libvirt + BackingFile: path e.g. "/var/lib/libvirt/images/ubuntu.qcow2" firecracker + OciArtifact: `<repository>@sha256:<manifest digest>` lambda-microvms + BuildContext: `<repository>@sha256:<digest>`, or an `https://` URL with `checksum` lambda-microvms + Template: a MicroVM image ARN * + Url: ignored; uses `importFrom`
 spec.template <object>	# How the backend **template** is built from a `Url` source (root folder, network, disk, CPU / memory / firmware / NIC, force knobs). Every field is optional and falls back to a built-in default. Only meaningful for `Url` sources, with one exception: for a vSphere `Template` source (an existing template banlieue adopts and never builds) only `rootFolder` is read, to find the template in `<rootFolder>/<failure-domain>`; every other field is ignored. Ignored for `BackingFile`. See `VMImageTemplate`, ADR-0020 and ADR-0104.
 spec.template.cpus <integer> format=int32	# Virtual CPU count of the template (`govc vm.create -c`). When unset, defaults to 2. vSphere-only.
 spec.template.disk <object>	# Install disk of the template (the clone source's disk). When unset, a thin 100 GiB disk on a pvscsi controller is used.
@@ -85,6 +95,13 @@ status.perProvider[].ec2.bootMode <string> max=32	# `bootMode` (`uefi`, `legacy-
 status.perProvider[].ec2.enaSupport <boolean>	# `enaSupport`.
 status.perProvider[].ec2.rootDeviceName <string> (required) pattern="^/dev/[a-z0-9]+$" min=1 max=64	# The AMI's root device name (`/dev/xvda`, `/dev/sda1`): the device the `EC2Machine`'s root volume mapping must name, or EC2 adds the volume beside the AMI's own instead of resizing it.
 status.perProvider[].ec2.tpmSupport <string> max=32	# `tpmSupport`: `v2.0` for an AMI registered for NitroTPM.
+status.perProvider[].lambdaMicrovms <object>	# `lambda-microvms` `Provider`s only: the MicroVM image published (or, for a `Template` source, named) for each size this `Provider` maps, one entry per size (ADR-0169 Decision 5). Unset on every other backend, and until the first image exists.
+status.perProvider[].lambdaMicrovms.images <[]object>	# One entry per size, keyed by `size`.
+status.perProvider[].lambdaMicrovms.images[].baseVersion <string>	# The base image version this version was built on.
+status.perProvider[].lambdaMicrovms.images[].imageArn <string> (required) pattern="^arn:aws(-cn|-us-gov)?:lambda:[a-z]{2}(-gov)?-[a-z]+-[0-9]{1,2}:[0-9]{12}:microvm-image:[A-Za-z0-9._-]+$"	# The image's ARN, unqualified.
+status.perProvider[].lambdaMicrovms.images[].size <integer> (required) min=0	# The size, baseline memory in MiB, the image was built for.
+status.perProvider[].lambdaMicrovms.images[].sourceDigest <string>	# `sha256:<hex>` of the build context this version was built from. Unset for a `Template` source, which banlieue did not build.
+status.perProvider[].lambdaMicrovms.images[].version <string> (required)	# The image version machines launch: a rebuilt context is a new version of the same image.
 status.perProvider[].message <string>	# Long human-readable detail.
 status.perProvider[].minOsDiskSizeGiB <integer> min=0	# Cloud `Provider`s only (ADR-0162 Decision 4, ADR-0160 Decision 4): the smallest OS disk, in GiB, a VM booting the published image may have. Unset until the publish reports it.
 status.perProvider[].providerName <string> (required)	# Name of the Provider.
