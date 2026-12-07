@@ -1,0 +1,22 @@
+# schema source: Banlieue v0.7.3 https://github.com/firestoned/banlieue
+apiVersion <string> enum=infrastructure.banlieue.io/v1alpha1
+kind <string> enum=LambdaMicrovmMachineTemplate
+metadata.name <string> (required)
+metadata.namespace <string> (required)
+spec <object> (required)	# LambdaMicrovmMachineTemplate: a stamped-out LambdaMicrovmMachine spec. CAPI requires an InfraMachineTemplate for every InfraMachine kind. banlieue ships it for contract completeness; a MicroVM is a sandbox pool member, not a Kubernetes node, and standalone VirtualMachine users do not need it.
+spec.template <object> (required)	# The spec stamped into every machine created from this template.
+spec.template.spec <object> (required)	# The LambdaMicrovmMachine spec for machines created from this template.
+spec.template.spec.desiredPowerState <string> enum=PoweredOn|PoweredOff|Suspended default="PoweredOn"	# Desired power state, resolved from the parent `VirtualMachine`: `PoweredOn` or `Suspended`. `Suspended` suspends a running MicroVM (memory kept; storage billed, not compute) and `PoweredOn` resumes a suspended one. `PoweredOff` is refused: a MicroVM cannot be stopped, only suspended or terminated.
+spec.template.spec.egressNetworkConnectors <[]object> max=16	# VPC egress network connectors, from the `Provider`'s network class mapping. Empty: the service's default egress (the internet). At most one is the default route.
+spec.template.spec.egressNetworkConnectors[].arn <string> (required) pattern="^arn:aws(-cn|-us-gov)?:[a-z0-9-]+:[a-z0-9-]+:[0-9]{12}:[!-~]+$"	# The connector's ARN, from the network class's `target`.
+spec.template.spec.egressNetworkConnectors[].defaultRoute <boolean>	# Whether this connector carries the MicroVM's default route.
+spec.template.spec.failureDomain <string> (immutable)	# CAPI contract (optional): failure domain placement, the `Provider`'s one failure domain, its region. Immutable: a machine is placed once.
+spec.template.spec.imageArn <string> (required) pattern="^arn:aws(-cn|-us-gov)?:lambda:[a-z]{2}(-gov)?-[a-z]+-[0-9]{1,2}:[0-9]{12}:microvm-image:[A-Za-z0-9._-]+$"	# The MicroVM image to launch, from the `VMImage` row's entry for this machine's size: published by banlieue, or a hand-published `Template`. Unqualified; the version is `imageVersion`.
+spec.template.spec.imageVersion <string> (required) min=1 max=64	# The image version to launch, from the same row entry. A rebuilt context is a new version of the same image, never an overwrite.
+spec.template.spec.maximumDurationSeconds <integer> default=28800 min=1 max=28800	# How long the MicroVM may live, seconds, 1 to 28800: the class's lifetime when it sets one, else 28800 (eight hours, the service's ceiling). The service terminates it then, and the machine reports `Expired`. Suspended time counts.
+spec.template.spec.providerID <string>	# CAPI contract: Provider ID. Format: `lambda-microvms:///<region>/<microvmId>`. Set once by the provider when `RunMicrovm` returned the MicroVM's ID.
+spec.template.spec.providerRef <object> (required)	# The `Provider` whose connection names the region, the role to assume, and the execution role, key and idle policy every launch carries.
+spec.template.spec.providerRef.name <string> (required)	# Name of the `Provider`.
+spec.template.spec.providerRef.namespace <string>	# Namespace of the `Provider`. Defaults to the referrer's namespace. Only `banlieue-controller` may set this: a machine naming a provider in another namespace is a placement that skipped scheduling, so an admission policy reserves the field to the controller's identity.
+spec.template.spec.runHookPayload <string> max=4096	# The payload the guest's `/run` hook receives: the `VirtualMachine`'s `userData`, resolved by `banlieue-controller`. At most 4096 characters. The provider reads no Secret or ConfigMap.
+spec.template.spec.size <integer> (required) enum=512|1024|2048|4096|8192 min=0	# The size, baseline memory in MiB, mapped from the `VMClass` by the `Provider`'s `instanceSizes`: 512, 1024, 2048, 4096 or 8192. A property of the image, not of the launch: it says which of the image's per-size entries `imageArn` is.

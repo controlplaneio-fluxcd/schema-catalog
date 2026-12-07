@@ -1,0 +1,42 @@
+# schema source: Banlieue v0.7.3 https://github.com/firestoned/banlieue
+apiVersion <string> enum=infrastructure.banlieue.io/v1alpha1
+kind <string> enum=LambdaMicrovmMachine
+metadata.name <string> (required)
+metadata.namespace <string> (required)
+spec <object> (required)	# LambdaMicrovmMachine: the concrete, scheduled request for one AWS Lambda MicroVM. You normally do not create this by hand: banlieue's controller does, owned by the `VirtualMachine` it was scheduled from, and the `lambda-microvms` provider launches the MicroVM and reports CAPI-shaped status.
+spec.desiredPowerState <string> enum=PoweredOn|PoweredOff|Suspended default="PoweredOn"	# Desired power state, resolved from the parent `VirtualMachine`: `PoweredOn` or `Suspended`. `Suspended` suspends a running MicroVM (memory kept; storage billed, not compute) and `PoweredOn` resumes a suspended one. `PoweredOff` is refused: a MicroVM cannot be stopped, only suspended or terminated.
+spec.egressNetworkConnectors <[]object> max=16	# VPC egress network connectors, from the `Provider`'s network class mapping. Empty: the service's default egress (the internet). At most one is the default route.
+spec.egressNetworkConnectors[].arn <string> (required) pattern="^arn:aws(-cn|-us-gov)?:[a-z0-9-]+:[a-z0-9-]+:[0-9]{12}:[!-~]+$"	# The connector's ARN, from the network class's `target`.
+spec.egressNetworkConnectors[].defaultRoute <boolean>	# Whether this connector carries the MicroVM's default route.
+spec.failureDomain <string> (immutable)	# CAPI contract (optional): failure domain placement, the `Provider`'s one failure domain, its region. Immutable: a machine is placed once.
+spec.imageArn <string> (required) pattern="^arn:aws(-cn|-us-gov)?:lambda:[a-z]{2}(-gov)?-[a-z]+-[0-9]{1,2}:[0-9]{12}:microvm-image:[A-Za-z0-9._-]+$"	# The MicroVM image to launch, from the `VMImage` row's entry for this machine's size: published by banlieue, or a hand-published `Template`. Unqualified; the version is `imageVersion`.
+spec.imageVersion <string> (required) min=1 max=64	# The image version to launch, from the same row entry. A rebuilt context is a new version of the same image, never an overwrite.
+spec.maximumDurationSeconds <integer> default=28800 min=1 max=28800	# How long the MicroVM may live, seconds, 1 to 28800: the class's lifetime when it sets one, else 28800 (eight hours, the service's ceiling). The service terminates it then, and the machine reports `Expired`. Suspended time counts.
+spec.providerID <string>	# CAPI contract: Provider ID. Format: `lambda-microvms:///<region>/<microvmId>`. Set once by the provider when `RunMicrovm` returned the MicroVM's ID.
+spec.providerRef <object> (required)	# The `Provider` whose connection names the region, the role to assume, and the execution role, key and idle policy every launch carries.
+spec.providerRef.name <string> (required)	# Name of the `Provider`.
+spec.providerRef.namespace <string>	# Namespace of the `Provider`. Defaults to the referrer's namespace. Only `banlieue-controller` may set this: a machine naming a provider in another namespace is a placement that skipped scheduling, so an admission policy reserves the field to the controller's identity.
+spec.runHookPayload <string> max=4096	# The payload the guest's `/run` hook receives: the `VirtualMachine`'s `userData`, resolved by `banlieue-controller`. At most 4096 characters. The provider reads no Secret or ConfigMap.
+spec.size <integer> (required) enum=512|1024|2048|4096|8192 min=0	# The size, baseline memory in MiB, mapped from the `VMClass` by the `Provider`'s `instanceSizes`: 512, 1024, 2048, 4096 or 8192. A property of the image, not of the launch: it says which of the image's per-size entries `imageArn` is.
+status <object>	# Observed state of a LambdaMicrovmMachine, shaped to the CAPI v1beta2 InfraMachine status contract. The non-contract fields mean what they mean on the siblings, so the controller's status mirror treats backends alike.
+status.addresses <[]object>	# CAPI contract field (optional): one `ExternalDNS` address, the MicroVM's endpoint host. Reaching it needs a token banlieue does not mint (ADR-0168 Decision 3).
+status.addresses[].address <string> (required)	# The address itself.
+status.addresses[].type <string> (required) enum=Hostname|ExternalIP|InternalIP|ExternalDNS|InternalDNS	# Address type. Accepted: Hostname, ExternalIP, InternalIP, ExternalDNS, InternalDNS.
+status.conditions <[]object>	# Standard Kubernetes conditions.
+status.conditions[].lastTransitionTime <string> (required) format=date-time	# lastTransitionTime is the last time the condition transitioned from one status to another. This should be when the underlying condition changed. If that is not known, then using the time when the API field changed is acceptable.
+status.conditions[].message <string> (required)	# message is a human readable message indicating details about the transition. This may be an empty string.
+status.conditions[].observedGeneration <integer> format=int64	# observedGeneration represents the .metadata.generation that the condition was set based upon. For instance, if .metadata.generation is currently 12, but the .status.conditions[x].observedGeneration is 9, the condition is out of date with respect to the current state of the instance.
+status.conditions[].reason <string> (required)	# reason contains a programmatic identifier indicating the reason for the condition's last transition. Producers of specific condition types may define expected values and meanings for this field, and whether the values are considered a guaranteed API. The value should be a CamelCase string. This field may not be empty.
+status.conditions[].status <string> (required)	# status of the condition, one of True, False, Unknown.
+status.conditions[].type <string> (required)	# type of condition in CamelCase or in foo.example.com/CamelCase.
+status.createFailures <integer> min=0	# Consecutive failed launches of this generation (quota or capacity), with the shared back-off (ADR-0158 Decision 7). Reset when the MicroVM exists.
+status.expiresAt <string> format=date-time	# When the service will terminate it: `startedAt` plus `spec.maximumDurationSeconds`. Mirrored onto the `VirtualMachine`.
+status.initialization <object> default={}	# CAPI contract field.
+status.initialization.provisioned <boolean>	# True when the infrastructure provider reports that the resource's infrastructure is fully provisioned.
+status.microvmId <string>	# The MicroVM's ID, recorded as soon as `RunMicrovm` returned it. A MicroVM cannot be tagged, so this is how the provider finds it again.
+status.observedGeneration <integer> format=int64	# The `metadata.generation` this status was computed from.
+status.observedPowerState <string> enum=PoweredOn|PoweredOff|Suspended|null	# The MicroVM's last observed power state: `PoweredOn` while `RUNNING`, `Suspended` while `SUSPENDED`. A suspended machine stays `GuestReady`.
+status.startedAt <string> format=date-time	# When the MicroVM started, as the service reports it.
+status.state <string>	# The service's state, as last read (`PENDING`, `RUNNING`, `SUSPENDING`, `SUSPENDED`, `TERMINATING`, `TERMINATED`).
+status.stateReason <string>	# The service's reason for `state`, when it gives one.
+status.terminationReason <string> enum=Expired|Deleted|RunHookFailed|Failed	# Why a MicroVM ended (ADR-0169 Decision 2). A terminated machine is never relaunched in place: its owner (a pool, or a person) decides what next.

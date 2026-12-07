@@ -1,4 +1,4 @@
-# schema source: Banlieue v0.7.2 https://github.com/firestoned/banlieue
+# schema source: Banlieue v0.7.3 https://github.com/firestoned/banlieue
 apiVersion <string> enum=banlieue.io/v1alpha1
 kind <string> enum=VirtualMachinePool
 metadata.name <string> (required)
@@ -14,6 +14,7 @@ spec.addressing.prefix <integer> (required) min=0 max=255
 spec.maxIdleSeconds <integer> min=0	# Replace a Ready member that has sat unclaimed this long. Bounds how stale an unpatched warm VM can get between image rebuilds.
 spec.maxReplicas <integer> (required) min=0	# Hard ceiling on members of any phase, claimed ones included. Leave headroom above `warmReplicas` plus expected concurrent claims, or image rollouts have to trade warm capacity for replacements.
 spec.maxSurge <integer> default=2 min=0	# Most members allowed to be provisioning at once. Bounds the install load a refill puts on the hosts that claimed members are running on.
+spec.minRemainingLifetimeSeconds <integer> min=1	# For members whose machines have a lifetime (a Lambda MicroVM lives at most eight hours): recycle an unclaimed member once its remaining life (`status.expiresAt` less now) is under this many seconds. Unset: 3600 when members have a lifetime; ignored when they have none (ADR-0169 Decision 8).
 spec.provisioningTimeoutSeconds <integer> default=1800 min=0	# A member still provisioning after this long is treated as poisoned and deleted, never repaired.
 spec.readiness <string> (required) enum=GuestReady|InfrastructureReady	# Which member condition makes it claimable. See `PoolReadiness`. **Required, with no default** (ADR-0046 Decision 2). `GuestReady` is the correct answer for a Deferred-mode image and would be the natural default — but nothing publishes that condition until ADR-0043 lands, so defaulting to it would leave every pool at zero warm members forever, with no error. A field whose wrong value produces silence rather than a failure is one the operator has to state out loud.
 spec.recycleOnImageChange <boolean> default=true	# Replace warm members when the referenced `VMImage`'s build changes.
