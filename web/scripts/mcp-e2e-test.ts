@@ -104,6 +104,23 @@ async function legacyRpc(method: string, params: Record<string, unknown> = {}): 
   return { res, body: await parseRpc(res, id) };
 }
 
+// Names of tools missing the read-only hints, or the whole list when it is absent.
+function nonReadOnly(tools: any): string[] {
+  if (!Array.isArray(tools) || tools.length === 0) return ["<no tools>"];
+  return tools
+    .filter(
+      (tool: any) =>
+        tool.annotations?.readOnlyHint !== true ||
+        tool.annotations?.idempotentHint !== true ||
+        tool.annotations?.openWorldHint !== false,
+    )
+    .map((tool: any) => String(tool.name));
+}
+
+function allReadOnly(tools: any): boolean {
+  return nonReadOnly(tools).length === 0;
+}
+
 function resultText(body: any): string {
   return (
     body?.result?.content
@@ -165,6 +182,11 @@ ok(
   actualTools.length === expectedTools.length && actualTools.every((name: string, index: number) => name === expectedTools[index]),
   "tools/list returns the exact tool set",
   show(actualTools),
+);
+ok(
+  allReadOnly(toolsList.body?.result?.tools),
+  "tools/list marks every tool read-only",
+  show(nonReadOnly(toolsList.body?.result?.tools)),
 );
 ok(
   toolsList.body?.result?.ttlMs === 3_600_000 && toolsList.body?.result?.cacheScope === "public",
@@ -268,6 +290,11 @@ ok(
   legacyContentType.includes("text/event-stream") && legacyTools.body?.result?.tools?.length === 5,
   "tools/list works without initialize",
   `content-type=${legacyContentType}, tools=${show(legacyTools.body?.result?.tools?.length)}`,
+);
+ok(
+  allReadOnly(legacyTools.body?.result?.tools),
+  "legacy tools/list marks every tool read-only",
+  show(nonReadOnly(legacyTools.body?.result?.tools)),
 );
 
 const initialize = await legacyRpc("initialize", {

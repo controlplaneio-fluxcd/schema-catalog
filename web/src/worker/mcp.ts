@@ -9,7 +9,7 @@
  * fallback has no JSON mode, legacy GET returns 405, and an unknown tool is a
  * -32602 protocol error.
  */
-import { McpServer } from "@modelcontextprotocol/server";
+import { McpServer, type ToolAnnotations } from "@modelcontextprotocol/server";
 import { createMcpHandler } from "agents/mcp/server";
 import { z } from "zod";
 import { SERVER_INFO } from "./server-card.ts";
@@ -30,6 +30,10 @@ import { loadIndex } from "./index-data.ts";
 // Catalog content changes only at deploy and is public, so 2026-era clients
 // can cache list results and the discover probe for one hour in shared caches.
 const CACHE_HINT = { ttlMs: 3_600_000, cacheScope: "public" } as const;
+
+// Every tool only reads the deployed catalog, so clients that honour the hints
+// can run them without a write prompt. Idempotent for a given catalog version.
+const READ_ONLY: ToolAnnotations = { readOnlyHint: true, idempotentHint: true, openWorldHint: false };
 
 /**
  * System instructions sent to MCP clients. They position the catalog as the
@@ -142,6 +146,7 @@ function createCatalogMcpServer(env: Env): McpServer {
       description:
         "Grep the catalog of kinds with JavaScript RegExp syntax; returns one line per apiVersion: `<apiVersion> <Kind> (aliases)  # project`, where aliases are kubectl short names and irregular resource names. Start here to resolve what a manifest needs.",
       inputSchema: GrepCatalogInput,
+      annotations: READ_ONLY,
     },
     async (args) =>
       textResultFrom(async () => {
@@ -157,6 +162,7 @@ function createCatalogMcpServer(env: Env): McpServer {
       description:
         "Grep an apiVersion/kind flattened field index with JavaScript RegExp syntax; matches are case-insensitive and evaluated per field line. Constraints are part of each line, so a query like `\\(required\\)` lists every required field. Prefer it over get_schema for targeted field lookup.",
       inputSchema: GrepSchemaInput,
+      annotations: READ_ONLY,
     },
     async (args) =>
       textResultFrom(async () => {
@@ -172,6 +178,7 @@ function createCatalogMcpServer(env: Env): McpServer {
       description:
         "Enumerate every project in catalog order as plain-text lines with project name, version, GitHub repo, and kind count. Grouped projects report their source count in place of a version.",
       inputSchema: ListProjectsInput,
+      annotations: READ_ONLY,
     },
     async () =>
       textResultFrom(async () => {
@@ -187,6 +194,7 @@ function createCatalogMcpServer(env: Env): McpServer {
       description:
         "Fetch one project's TypeMeta lines by name, alias, or member source name (e.g. ack-s3 resolves to the AWS Controllers for Kubernetes project), including every apiVersion/Kind pair and field-index coverage.",
       inputSchema: GetProjectInput,
+      annotations: READ_ONLY,
     },
     async (args) =>
       textResultFrom(async () => {
@@ -205,6 +213,7 @@ function createCatalogMcpServer(env: Env): McpServer {
       description:
         "Fetch the complete JSON Schema for an apiVersion and kind when you need every field; oversized schemas return a direct URL and a pointer to grep_schema.",
       inputSchema: GetSchemaInput,
+      annotations: READ_ONLY,
     },
     async (args) =>
       textResultFrom(async () => {

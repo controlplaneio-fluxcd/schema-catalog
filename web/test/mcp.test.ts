@@ -429,3 +429,26 @@ describe("summarizeMcpBody", () => {
     expect(summarizeMcpBody({ jsonrpc: "2.0", id: 1, result: {} })).toEqual([]);
   });
 });
+
+describe("handleMcp tools/list", () => {
+  test("declares every tool read-only, idempotent and closed-world", async () => {
+    const { handleMcp } = await import("../src/worker/mcp.ts");
+    const req = new Request("https://schemas.example/mcp", {
+      method: "POST",
+      headers: { "content-type": "application/json", accept: "application/json, text/event-stream" },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list", params: {} }),
+    });
+    const ctx = { waitUntil: () => {}, passThroughOnException: () => {}, props: {} } as unknown as ExecutionContext;
+    const res = await handleMcp(req, {} as Env, ctx);
+    const raw = await res.text();
+    const data = raw.includes("data:")
+      ? raw.split("\n").filter((line) => line.startsWith("data:")).map((line) => line.slice(5)).join("")
+      : raw;
+    const tools: Array<{ name: string; annotations?: unknown }> = JSON.parse(data).result.tools;
+
+    expect(tools.map((tool) => tool.name).sort()).toEqual(["get_project", "get_schema", "grep_catalog", "grep_schema", "list_projects"]);
+    for (const tool of tools) {
+      expect(tool.annotations).toEqual({ readOnlyHint: true, idempotentHint: true, openWorldHint: false });
+    }
+  });
+});

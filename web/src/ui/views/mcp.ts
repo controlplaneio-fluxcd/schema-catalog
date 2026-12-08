@@ -203,7 +203,7 @@ function createConfigSection(): HTMLElement {
 
 function createToolsSection(): HTMLElement {
   const section = createSection("Tools", "tools");
-  section.append(text("p", "mcp-lead", "The agent starts broad and narrows down. It finds the right kind, searches its fields, and fetches the full JSON Schema only when it needs everything."));
+  section.append(text("p", "mcp-lead", "The agent starts broad and narrows down. It finds the right kind, searches its fields, and fetches the full JSON Schema only when it needs everything. Every tool is declared read-only, so clients can run lookups without asking for write permission."));
 
   const scroller = document.createElement("div");
   scroller.className = "table-scroll";
