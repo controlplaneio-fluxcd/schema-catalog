@@ -1,0 +1,100 @@
+# schema source: Altinity ClickHouse Operator 0.28.0 https://github.com/Altinity/clickhouse-operator
+apiVersion <string> enum=clickhouse.altinity.com/v1
+kind <string> enum=ClickHouseRestore
+metadata.name <string> (required)
+metadata.namespace <string> (required)
+spec <object> (required)
+spec.activeDeadlineSeconds <integer> format=int64 min=1 max=2147483647	# Maximum run time in seconds on a cluster. After it, the restore fails. Default 24 hours.
+spec.backupName <string> (required) pattern="^[A-Za-z0-9](\\.?[A-Za-z0-9_-])*\\.?$" max=128	# Backup to restore
+spec.clickHouseInstallation <string> (required) min=1 max=253	# Name of the target ClickHouseInstallation in the same namespace. A new, empty installation is recommended. Immutable.
+spec.cluster <string> pattern="^[a-zA-Z0-9-]{0,15}$" max=15	# Cluster to restore into. Empty restores all backup-enabled clusters, each with its own run. Immutable.
+spec.configOverrides <[]string> max=16	# clickhouse-backup settings for this restore that replace the sidecar settings. Each item is KEY=VALUE, where KEY is the env var of the setting, e.g. DOWNLOAD_CONCURRENCY=8. A leading --env= is removed. You cannot override the settings that the operator sets: storage location, API and secrets. 
+spec.databaseMapping <map[string]string>	# Map from a backup database (key) to a target database (value) (clickhouse-backup --restore-database-mapping). 
+spec.overwrite <any>	# Without tables: recreate the databases of the backup (clickhouse-backup restore --rm) and drop their tables that are not in the backup. With tables, or when false (default): recreate only the tables of the backup and keep all other tables. 
+spec.partitions <[]string>	# Partition IDs to restore (clickhouse-backup --partitions). Their data replaces these partitions in the existing tables. The schema is not restored, as in the Altinity usual backup workflow. Not allowed with schemaOnly or rbac. 
+spec.rbac <any>	# Also restore users, roles, grants and other access entities from the backup. Allowed only when cluster is empty, because these belong to the whole installation. Needs ClickHouse 23.3 or later. 
+spec.replicatedCopyToDetached <any>	# If true (default), all replicas download the data. The replicas other than the first copy it to the detached directories of their Replicated*MergeTree tables (--replicated-copy-to-detached). Replication then uses these local parts, not the network. If false, the other replicas download only the schema and fetch the data by replication: less disk and download, more replication traffic. See docs/backup.md. 
+spec.resumeDownload <any>	# If true (default), a rerun by spec.taskID resumes the downloads of earlier runs on each host (--hardlink-exists-files). If false, a rerun deletes the local copies (delete local) and downloads the backup again. The first run is the same either way. 
+spec.schemaOnly <any>	# Restore only table and database definitions, no data.
+spec.skipTableEngines <[]string> max=64	# Table engines to skip, e.g. Kafka (CLICKHOUSE_SKIP_TABLE_ENGINES).
+spec.skipTables <[]string> max=64	# Patterns of tables to skip, one per item, e.g. db.tmp* or logs.* (CLICKHOUSE_SKIP_TABLES). System databases are always skipped. Joined with commas, at most 1024 characters.
+spec.sourceInstallation <string> pattern="^([a-z0-9]([-a-z0-9]*[a-z0-9])?)?$" max=253	# ClickHouseInstallation that made the backup, if it is not the target installation. The restore reads the backup from its storage paths ({installation} macro). Empty means the target installation. Immutable. 
+spec.sourceNamespace <string> pattern="^([a-z0-9]([-a-z0-9]*[a-z0-9])?)?$" max=63	# Namespace of the ClickHouseInstallation that made the backup, if it is not the target namespace. The restore reads the backup from its storage paths ({namespace} macro). Empty means the target namespace. Immutable. 
+spec.tables <[]string> max=64	# clickhouse-backup --tables patterns, one per item, e.g. db.table or db.*. Joined with commas, at most 1024 characters. They limit both schema and data. Empty restores all tables.
+spec.taskID <string>	# Set a new value to rerun a failed or aborted restore. A new value is one that is not in status.taskID, taskIDsStarted or taskIDsCompleted. The restore runs again on the clusters where it did not complete, and resumes their downloads (status.previousRuns). A completed or running restore is not rerun. 
+spec.timeouts <object>	# Wait limits for the clickhouse-backup commands of this restore. All fields are optional. An unset field comes from backup.timeouts of the operator configuration, then from the built-in default. 
+spec.timeouts.actionTimeout <string> format=duration	# Maximum wait for one command on one host, a Go duration, e.g. 12h or 90m. Default 12h. Maximum 720h.
+spec.timeouts.errorResponsesMax <integer> format=int32 min=1 max=1000	# Number of polls in a row that can find no status row for a command before the operator treats the command as lost, e.g. after a sidecar restart. Default 5.
+spec.timeouts.httpReceiveTimeout <string> format=duration	# http_receive_timeout and http_send_timeout of the inserts into system.backup_actions, a Go duration. It must cover a synchronous delete local or delete remote. Default 4h. Maximum 168h.
+spec.timeouts.unreachableTimeout <string> format=duration	# How long the operator retries a host after its first error before the host fails. An error is: ClickHouse does not answer, or the sidecar returns an error. Go duration. Default 10m. Maximum 168h.
+spec.validateTopology <any>	# If true (default), the operator refuses the restore unless every target shard has the backup. This prevents a partial restore from a different layout.
+status <object>
+status.backupName <string>	# Backup that the restore restores, fixed at the first run.
+status.cluster <string>	# spec.cluster at validation. Empty means all backup-enabled clusters. It sets the restore scope and whether access entities are restored.
+status.clusters <[]object>	# Target clusters, resolved at validation, with the restore state on each. Each cluster has its own run. 
+status.clusters[].completionTime <string> format=date-time
+status.clusters[].configSecret <string>	# Secret with the clickhouse-backup configuration that the run uses. It identifies the storage that holds the backup.
+status.clusters[].hosts <[]string>	# Hosts of the cluster that the run works on.
+status.clusters[].message <string>	# Why the cluster waits, or the result of the restore on it.
+status.clusters[].name <string> (required)	# Name of the cluster
+status.clusters[].phase <string> enum=Pending|Running|Completed|Failed|Aborted	# Phase of the restore on the cluster.
+status.clusters[].reason <string>	# One-word reason why the cluster waits, or the result of the restore on it.
+status.clusters[].run <object>	# Run state on the cluster. The operator resumes the run from it after a restart.
+status.clusters[].run.actions <[]object>	# Commands the run inserted into system.backup_actions
+status.clusters[].run.actions[].command <string>
+status.clusters[].run.actions[].error <string>
+status.clusters[].run.actions[].host <string>
+status.clusters[].run.actions[].status <string>
+status.clusters[].run.actions[].step <string>
+status.clusters[].run.actions[].timeFrom <string>
+status.clusters[].run.hosts <[]object>
+status.clusters[].run.hosts[].backup <string>
+status.clusters[].run.hosts[].base <string>
+status.clusters[].run.hosts[].host <string>
+status.clusters[].run.mutated <boolean>
+status.clusters[].run.operation <string>
+status.clusters[].run.plan <object>
+status.clusters[].run.plan.actionEnv <string>
+status.clusters[].run.plan.backupName <string>
+status.clusters[].run.plan.copyHosts <[]string>
+status.clusters[].run.plan.copyToDetached <boolean>
+status.clusters[].run.plan.dataHosts <[]string>
+status.clusters[].run.plan.giveUp <boolean>
+status.clusters[].run.plan.hadLocal <[]string>
+status.clusters[].run.plan.holdsRBAC <boolean>
+status.clusters[].run.plan.key <string>
+status.clusters[].run.plan.listed <boolean>
+status.clusters[].run.plan.namingPrefix <string>
+status.clusters[].run.plan.replaced <[]string>
+status.clusters[].run.plan.resumed <[]string>
+status.clusters[].run.plan.schemaCopies <[]string>
+status.clusters[].run.plan.sourceEnv <string>
+status.clusters[].run.step <string>
+status.clusters[].startTime <string> format=date-time
+status.completionTime <string> format=date-time
+status.conditions <[]object>
+status.conditions[].lastTransitionTime <string> format=date-time
+status.conditions[].message <string>
+status.conditions[].observedGeneration <integer> format=int64
+status.conditions[].reason <string>
+status.conditions[].status <string> (required)
+status.conditions[].type <string> (required)
+status.durationSeconds <integer> format=int64
+status.phase <string> enum=Pending|Running|Completed|Failed|Aborted	# Phase of the restore.
+status.previousRuns <[]object>	# What earlier runs did on the clusters that spec.taskID reran. The rerun resumes their downloads. Without this record, a restore from another installation refuses local copies that it did not download. 
+status.previousRuns[].actions <[]object>	# Commands of the earlier runs that changed data on the hosts.
+status.previousRuns[].actions[].command <string>
+status.previousRuns[].actions[].error <string>
+status.previousRuns[].actions[].host <string>
+status.previousRuns[].actions[].status <string>
+status.previousRuns[].actions[].step <string>
+status.previousRuns[].actions[].timeFrom <string>
+status.previousRuns[].cluster <string> (required)	# Name of the cluster
+status.previousRuns[].hosts <[]object>	# Hosts of the earlier runs, with the backup name on each.
+status.previousRuns[].hosts[].backup <string>
+status.previousRuns[].hosts[].base <string>
+status.previousRuns[].hosts[].host <string>
+status.startTime <string> format=date-time
+status.taskID <string>	# The spec.taskID that the resource processes.
+status.taskIDsCompleted <[]string>	# Task IDs that the resource finished, newest first, at most 10. This includes IDs that arrived during a run and reran nothing.
+status.taskIDsStarted <[]string>	# Task IDs that the resource started, newest first, at most 10.

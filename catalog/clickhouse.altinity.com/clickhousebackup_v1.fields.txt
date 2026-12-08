@@ -1,0 +1,148 @@
+# schema source: Altinity ClickHouse Operator 0.28.0 https://github.com/Altinity/clickhouse-operator
+apiVersion <string> enum=clickhouse.altinity.com/v1
+kind <string> enum=ClickHouseBackup
+metadata.name <string> (required)
+metadata.namespace <string> (required)
+spec <object> (required)
+spec.activeDeadlineSeconds <integer> format=int64 min=1 max=2147483647	# Maximum run time in seconds on a cluster. After it, the backup fails. Default 24 hours.
+spec.backupName <string> pattern="^[A-Za-z0-9](\\.?[A-Za-z0-9_-])*\\.?$" max=128	# Backup name. Empty generates a name from the resource name and the scheduled time. The name must not end like a schedule backup name (-YYYYMMDDHHMMSS). Not allowed with scheduleRef. 
+spec.clickHouseInstallation <string> min=1 max=253	# Name of the target ClickHouseInstallation in the same namespace. Set this or scheduleRef, not both. Immutable.
+spec.cluster <string> pattern="^[a-zA-Z0-9-]{0,15}$" max=15	# Cluster to back up. Empty backs up all backup-enabled clusters under one backup name. With scheduleRef, empty means all clusters of the schedule. Immutable.
+spec.configOverrides <[]string> max=16	# clickhouse-backup settings for this backup that replace the sidecar settings. Each item is KEY=VALUE, where KEY is the env var of the setting, e.g. S3_STORAGE_CLASS=STANDARD_IA. A leading --env= is removed. You cannot override the settings that the operator sets: storage location, API and secrets. Not allowed with scheduleRef. 
+spec.diffFromRemote <string> pattern="^[A-Za-z0-9](\\.?[A-Za-z0-9_-])*\\.?$" max=128	# Existing backup to use as the base of an incremental backup (clickhouse-backup --diff-from-remote). Keep the base backup in storage while you keep this backup.
+spec.partitions <[]string>	# Partition IDs to back up (clickhouse-backup --partitions).
+spec.replicaSelection <string> enum=FirstPerShard|AllReplicas	# Which replicas to back up: - FirstPerShard (default): one replica per shard. This is enough for Replicated* tables. - AllReplicas: every replica. Use it for non-replicated tables. A shard is backed up when one of its replicas completes the backup. With AllReplicas, each replica needs its own storage path and object disk path, e.g. with {replica}. The operator aborts a backup or schedule whose replicas share a path (StoragePathConflict). 
+spec.scheduleRef <object>	# ClickHouseBackupSchedule in the same namespace to run once, now or at scheduledTime. The backup copies the installation, clusters, options and backupNamePrefix from the schedule when it is validated. Schedule retention deletes this backup once it is older than the oldest backup the schedule keeps. Set this or clickHouseInstallation, not both. Immutable. 
+spec.scheduleRef.name <string> (required) min=1 max=253	# Name of the ClickHouseBackupSchedule
+spec.scheduledTime <string> pattern="^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](\\.[0-9]+)?(Z|[+-]([01][0-9]|2[0-3]):[0-5][0-9])$"	# Time when the backup starts, RFC 3339 with offset, e.g. 2026-10-20T02:00:00+02:00. Empty starts the backup at creation. You can change it until the backup is validated. 
+spec.schemaOnly <any>	# Back up only table and database definitions, no data.
+spec.skipTableEngines <[]string> max=64	# Table engines to skip, e.g. Kafka (CLICKHOUSE_SKIP_TABLE_ENGINES).
+spec.skipTables <[]string> max=64	# Patterns of tables to skip, one per item, e.g. db.tmp* or logs.* (CLICKHOUSE_SKIP_TABLES). System databases are always skipped. Joined with commas, at most 1024 characters.
+spec.startingDeadlineSeconds <integer> format=int64 min=0 max=2147483647	# Maximum delay in seconds after the scheduled time to start the backup. A cluster that does not start by then fails. The backup fails if it is not validated by then. Unset means no limit. 
+spec.tables <[]string> max=64	# clickhouse-backup --tables patterns, one per item, e.g. db.table or db.*. Joined with commas, at most 1024 characters. Empty backs up all tables.
+spec.taskID <string>	# Set a new value to rerun a finished backup. A new value is one that is not in status.taskID, taskIDsStarted or taskIDsCompleted. - Completed backup: makes a new backup with a new name and keeps the old one (status.previousBackupNames). If backupName is set, change it too. - Failed or aborted backup: runs again with the same name on the clusters where it did not complete. A new value during a run does nothing. 
+spec.timeouts <object>	# Wait limits for the clickhouse-backup commands of this backup. All fields are optional. An unset field comes from the schedule (scheduleRef), then from backup.timeouts of the operator configuration, then from the built-in default. 
+spec.timeouts.actionTimeout <string> format=duration	# Maximum wait for one command on one host, a Go duration, e.g. 12h or 90m. Default 12h. Maximum 720h.
+spec.timeouts.errorResponsesMax <integer> format=int32 min=1 max=1000	# Number of polls in a row that can find no status row for a command before the operator treats the command as lost, e.g. after a sidecar restart. Default 5.
+spec.timeouts.httpReceiveTimeout <string> format=duration	# http_receive_timeout and http_send_timeout of the inserts into system.backup_actions, a Go duration. It must cover a synchronous delete local or delete remote. Default 4h. Maximum 168h.
+spec.timeouts.unreachableTimeout <string> format=duration	# How long the operator retries a host after its first error before the host fails. An error is: ClickHouse does not answer, or the sidecar returns an error. Go duration. Default 10m. Maximum 168h.
+status <object>
+status.backupName <string>	# Backup name, the same on all clusters.
+status.backups <[]object>	# The backup in the storage of each cluster, as the run listed it when it completed. Not refreshed later: a delete by hand or by retention does not show here. Not listed for schemaOnly. 
+status.backups[].base <string>	# Backup that an incremental backup needs. Empty for a full backup.
+status.backups[].cluster <string> (required)	# Cluster whose storage holds the backup.
+status.backups[].created <string> format=date-time	# Earliest creation time that a shard lists.
+status.backups[].name <string> (required)	# Backup name. With a naming template, the name of the backup of the first shard.
+status.backups[].size <integer> format=int64	# Sum of the sizes that the hosts list, in bytes.
+status.backups[].state <string> enum=Complete|Incomplete|Broken	# Complete: every shard holds the backup. Incomplete: a shard does not hold it. Broken: a host reports it broken.
+status.backupsListTime <string> format=date-time	# When a run last listed status.backups.
+status.clusters <[]object>	# Target clusters, resolved at validation, with the backup state on each. Each cluster has its own run. 
+status.clusters[].completionTime <string> format=date-time
+status.clusters[].configSecret <string>	# Secret with the clickhouse-backup configuration that the run uses. It identifies the storage that holds the backup.
+status.clusters[].hosts <[]string>	# Hosts of the cluster that the run works on.
+status.clusters[].message <string>	# Why the cluster waits, or the result of the backup on it.
+status.clusters[].name <string> (required)	# Name of the cluster
+status.clusters[].phase <string> enum=Pending|Running|Completed|Failed|Aborted	# Phase of the backup on the cluster.
+status.clusters[].reason <string>	# One-word reason why the cluster waits, or the result of the backup on it.
+status.clusters[].run <object>	# Run state on the cluster. The operator resumes the run from it after a restart.
+status.clusters[].run.actions <[]object>	# Commands the run inserted into system.backup_actions
+status.clusters[].run.actions[].command <string>
+status.clusters[].run.actions[].error <string>
+status.clusters[].run.actions[].host <string>
+status.clusters[].run.actions[].status <string>
+status.clusters[].run.actions[].step <string>
+status.clusters[].run.actions[].timeFrom <string>
+status.clusters[].run.hosts <[]object>
+status.clusters[].run.hosts[].backup <string>
+status.clusters[].run.hosts[].base <string>
+status.clusters[].run.hosts[].host <string>
+status.clusters[].run.mutated <boolean>
+status.clusters[].run.operation <string>
+status.clusters[].run.plan <object>
+status.clusters[].run.plan.actionEnv <string>
+status.clusters[].run.plan.backupName <string>
+status.clusters[].run.plan.copyHosts <[]string>
+status.clusters[].run.plan.copyToDetached <boolean>
+status.clusters[].run.plan.dataHosts <[]string>
+status.clusters[].run.plan.giveUp <boolean>
+status.clusters[].run.plan.hadLocal <[]string>
+status.clusters[].run.plan.holdsRBAC <boolean>
+status.clusters[].run.plan.key <string>
+status.clusters[].run.plan.listed <boolean>
+status.clusters[].run.plan.namingPrefix <string>
+status.clusters[].run.plan.replaced <[]string>
+status.clusters[].run.plan.resumed <[]string>
+status.clusters[].run.plan.schemaCopies <[]string>
+status.clusters[].run.plan.sourceEnv <string>
+status.clusters[].run.step <string>
+status.clusters[].startTime <string> format=date-time
+status.completionTime <string> format=date-time
+status.conditions <[]object>
+status.conditions[].lastTransitionTime <string> format=date-time
+status.conditions[].message <string>
+status.conditions[].observedGeneration <integer> format=int64
+status.conditions[].reason <string>
+status.conditions[].status <string> (required)
+status.conditions[].type <string> (required)
+status.durationSeconds <integer> format=int64
+status.phase <string> enum=Pending|Running|Completed|Failed|Aborted	# Phase of the backup.
+status.previousBackupNames <[]string>	# Backups made before spec.taskID reran the completed backup, newest first, at most 10. They stay in storage until retention or a manual delete removes them.
+status.previousRuns <[]object>	# What earlier runs did on the clusters that spec.taskID reran with the same name. The rerun replaces the backup copies that they left. 
+status.previousRuns[].actions <[]object>	# Commands of the earlier runs that changed data on the hosts.
+status.previousRuns[].actions[].command <string>
+status.previousRuns[].actions[].error <string>
+status.previousRuns[].actions[].host <string>
+status.previousRuns[].actions[].status <string>
+status.previousRuns[].actions[].step <string>
+status.previousRuns[].actions[].timeFrom <string>
+status.previousRuns[].cluster <string> (required)	# Name of the cluster
+status.previousRuns[].hosts <[]object>	# Hosts of the earlier runs, with the backup name on each.
+status.previousRuns[].hosts[].backup <string>
+status.previousRuns[].hosts[].base <string>
+status.previousRuns[].hosts[].host <string>
+status.rerunTime <string> format=date-time	# Time when spec.taskID last reran the backup. The new backup name and the starting deadline count from this time.
+status.schedule <object>	# Settings copied from the schedule (scheduleRef). The operator updates them on each reconcile until the backup is validated. After that they stay fixed, and schedule changes do not affect the backup. 
+status.schedule.activeDeadlineSeconds <integer> format=int64	# activeDeadlineSeconds of the schedule.
+status.schedule.backupNamePrefix <string>	# backupNamePrefix of the schedule. It names the backup.
+status.schedule.clickHouseInstallation <string>	# ClickHouseInstallation of the schedule.
+status.schedule.cluster <string>	# Target cluster. Empty means all clusters of the schedule.
+status.schedule.generation <integer> format=int64	# Generation of the schedule when the settings were copied.
+status.schedule.keepBackups <[]object>	# retention.keepBackups of the schedule. The retention after the backup keeps these backups in addition to the entries.
+status.schedule.keepBackups[].name <string> (required)	# Name of the pinned backup.
+status.schedule.keepBackups[].until <string> format=date-time	# End of the pin, RFC 3339.
+status.schedule.name <string>	# Name of the ClickHouseBackupSchedule
+status.schedule.partitions <[]string>	# partitions of the schedule.
+status.schedule.previousSchedules <[]object>	# status.retention.previous of the schedule. The retention after the backup keeps the backups that these changes hold.
+status.schedule.previousSchedules[].changeID <string> (required)	# Time of the change, RFC 3339 in UTC. It identifies the change.
+status.schedule.previousSchedules[].expires <string>	# Time when all backups held by the change expire, RFC 3339. See docs/backup.md for how it is computed. 
+status.schedule.previousSchedules[].keepAll <boolean>	# If true, hold all backups made before the change until expires, whatever the entries. Set when the oldest changes are merged into one.
+status.schedule.previousSchedules[].schedules <[]object>	# Entries before the change.
+status.schedule.previousSchedules[].schedules[].configOverrides <[]string>
+status.schedule.previousSchedules[].schedules[].day <integer> format=int32
+status.schedule.previousSchedules[].schedules[].incremental <string>
+status.schedule.previousSchedules[].schedules[].keep <integer> format=int32
+status.schedule.previousSchedules[].schedules[].period <string>
+status.schedule.previousSchedules[].time <string>
+status.schedule.previousSchedules[].timeZone <string>	# Time zone before the change.
+status.schedule.replicaSelection <string>	# replicaSelection of the schedule.
+status.schedule.schedules <[]object>	# Entries of the schedule. They control incremental backups and the retention after the backup.
+status.schedule.schedules[].configOverrides <[]string>
+status.schedule.schedules[].day <integer> format=int32
+status.schedule.schedules[].incremental <string>
+status.schedule.schedules[].keep <integer> format=int32
+status.schedule.schedules[].period <string>
+status.schedule.schemaOnly <string>	# schemaOnly of the schedule.
+status.schedule.skipTableEngines <[]string>	# skipTableEngines of the schedule.
+status.schedule.skipTables <[]string>	# skipTables of the schedule.
+status.schedule.tables <[]string>	# tables of the schedule.
+status.schedule.time <string>
+status.schedule.timeZone <string>	# timeZone of the schedule.
+status.schedule.timeouts <object>	# timeouts of the schedule. The timeouts of the backup override them field by field. 
+status.schedule.timeouts.actionTimeout <string> format=duration	# Maximum wait for one command on one host, a Go duration, e.g. 12h or 90m. Default 12h. Maximum 720h.
+status.schedule.timeouts.errorResponsesMax <integer> format=int32	# Number of polls in a row that can find no status row for a command before the operator treats the command as lost, e.g. after a sidecar restart. Default 5.
+status.schedule.timeouts.httpReceiveTimeout <string> format=duration	# http_receive_timeout and http_send_timeout of the inserts into system.backup_actions, a Go duration. It must cover a synchronous delete local or delete remote. Default 4h. Maximum 168h.
+status.schedule.timeouts.unreachableTimeout <string> format=duration	# How long the operator retries a host after its first error before the host fails. An error is: ClickHouse does not answer, or the sidecar returns an error. Go duration. Default 10m. Maximum 168h.
+status.startTime <string> format=date-time
+status.taskID <string>	# The spec.taskID that the resource processes.
+status.taskIDsCompleted <[]string>	# Task IDs that the resource finished, newest first, at most 10. This includes IDs that arrived during a run and reran nothing.
+status.taskIDsStarted <[]string>	# Task IDs that the resource started, newest first, at most 10.

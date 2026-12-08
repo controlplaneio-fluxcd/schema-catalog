@@ -1,4 +1,4 @@
-# schema source: Altinity ClickHouse Operator 0.27.4 https://github.com/Altinity/clickhouse-operator
+# schema source: Altinity ClickHouse Operator 0.28.0 https://github.com/Altinity/clickhouse-operator
 apiVersion <string> enum=clickhouse.altinity.com/v1
 kind <string> enum=ClickHouseOperatorConfiguration
 metadata.name <string> (required)
@@ -7,6 +7,14 @@ spec <object>	# Allows to define settings of the clickhouse-operator. More info:
 spec.annotation <object>	# defines which metadata.annotations items will include or exclude during render StatefulSet, Pod, PVC resources
 spec.annotation.exclude <[]string>	# When propagating labels from the chi's `metadata.annotations` section to child objects' `metadata.annotations`, exclude annotations with names from the following list 
 spec.annotation.include <[]string>	# When propagating labels from the chi's `metadata.annotations` section to child objects' `metadata.annotations`, include annotations with names from the following list 
+spec.backup <object>	# EXPERIMENTAL. Defaults of operator-managed backup, see docs/backup.md
+spec.backup.storageObjectDiskPath <string>	# Where in its storage the clickhouse-backup sidecar of a host keeps the object disk data of its backups when the settings of that storage set no object disk path. A template like storagePath. Default: object_disks/{namespace}/{installation}/{cluster}/{shard} 
+spec.backup.storagePath <string>	# Where in its storage the clickhouse-backup sidecar of a host keeps its backups when the settings of that storage set no path. A template clickhouse-backup expands with the macros of the host: {namespace}, {installation}, {cluster}, {shard}, {replica}. Default: backup/{namespace}/{installation}/{cluster}/{shard}. Changing it rolls the pods of every backup-enabled cluster and leaves the backups made under the old path where they are 
+spec.backup.timeouts <object>	# Defaults for spec.timeouts of every ClickHouseBackup, ClickHouseRestore and ClickHouseBackupSchedule. A resource overrides them field by field. An unset field uses the built-in default. 
+spec.backup.timeouts.actionTimeout <string> format=duration	# Maximum wait for one command on one host, a Go duration, e.g. 12h or 90m. Default 12h. Maximum 720h.
+spec.backup.timeouts.errorResponsesMax <integer> min=1 max=1000	# Number of polls in a row that can find no status row for a command before the operator treats the command as lost, e.g. after a sidecar restart. Default 5.
+spec.backup.timeouts.httpReceiveTimeout <string> format=duration	# http_receive_timeout and http_send_timeout of the inserts into system.backup_actions, a Go duration. It must cover a synchronous delete local or delete remote. Default 4h. Maximum 168h.
+spec.backup.timeouts.unreachableTimeout <string> format=duration	# How long the operator retries a host after its first error before the host fails. An error is: ClickHouse does not answer, or the sidecar returns an error. Go duration. Default 10m. Maximum 168h.
 spec.clickhouse <object>	# Clickhouse related parameters used by clickhouse-operator
 spec.clickhouse.access <object>	# parameters which use for connect to clickhouse from clickhouse-operator deployment
 spec.clickhouse.access.password <string>	# ClickHouse password to be used by operator to connect to ClickHouse instances, deprecated, use chCredentialsSecretName
