@@ -12,6 +12,7 @@
  * on `src/` rebundles the UI (`src/ui/**`, `src/shared/**`, `styles.css`) so any
  * change under `src/` is reflected without restarting the dev server.
  */
+import { rmSync } from "node:fs";
 import { join, normalize } from "node:path";
 import { devVersionsResponse } from "./dev-versions.ts";
 import { watchUi } from "./watch-ui.ts";
@@ -52,6 +53,11 @@ const server = Bun.serve({
 console.log(`catalog dev origin: http://127.0.0.1:${server.port} -> ${catalogDir}`);
 
 const webRoot = join(import.meta.dir, "..");
+// A deploy build (`copy-catalog`) leaves the whole catalog in dist/assets. Local
+// dev serves it from the origin above instead, and past ~10k asset files
+// `wrangler dev` on macOS dies with `spawn EBADF` (workers-sdk#16264).
+rmSync(join(webRoot, "dist", "assets", "catalog"), { recursive: true, force: true });
+
 const wrangler = Bun.spawn(
   [
     "bunx",
