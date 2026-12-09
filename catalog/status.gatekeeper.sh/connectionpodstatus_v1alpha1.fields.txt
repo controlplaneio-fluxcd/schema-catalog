@@ -1,14 +1,21 @@
-# schema source: OPA Gatekeeper v3.23.1 https://github.com/open-policy-agent/gatekeeper
+# schema source: OPA Gatekeeper v3.24.0 https://github.com/open-policy-agent/gatekeeper
 apiVersion <string> enum=status.gatekeeper.sh/v1alpha1
 kind <string> enum=ConnectionPodStatus
 metadata.name <string> (required)
 metadata.namespace <string> (required)
-status <object>	# No spec field is defined here, as this is a status-only resource.
-status.active <boolean>	# Indicator for alive connection with at least one successful publish
-status.connectionUID <string>	# UID is a type that holds unique ID values, including UUIDs. Because we don't ONLY use UUIDs, this is an alias to string. Being a type captures intent and helps make sure that UIDs and names do not get conflated.
-status.errors <[]object>
-status.errors[].message <string> (required)
-status.errors[].type <string> (required)
-status.id <string>	# ID is the unique identifier for the pod that wrote the status
-status.observedGeneration <integer> format=int64
-status.operations <[]string>
+status <object>	# status is the observed state of the Connection for this pod.
+status.connectionErrors <[]object> max=500	# connectionErrors contains errors from creating or updating the Connection.
+status.connectionErrors[].message <string> (required)	# message is a human-readable description of the error.
+status.connectionErrors[].type <string> (required)	# type indicates a specific class of error for use by controller code. If not present, the error should be treated as not matching any known type.
+status.connectionUID <string>	# connectionUID is the UID of the Connection this status reports on. It is used to ignore statuses that belong to a previous Connection with the same name, for example after the Connection was deleted and recreated.
+status.id <string>	# id is the unique identifier for the pod that wrote the status
+status.observedGeneration <integer> format=int64	# observedGeneration is the generation of the Connection that was last processed by this pod.
+status.operations <[]string>	# operations lists the Gatekeeper operations assigned to the pod that generated this status.
+status.publishStatuses <[]object> max=2	# publishStatuses reports publishing health independently for each source.
+status.publishStatuses[].active <boolean>	# active indicates that the source completed at least one publish in its latest reporting window.
+status.publishStatuses[].errors <[]object> max=500	# errors contains publish failures reported by this source.
+status.publishStatuses[].errors[].message <string> (required)	# message is a human-readable description of the error.
+status.publishStatuses[].errors[].type <string> (required)	# type indicates a specific class of error for use by controller code. If not present, the error should be treated as not matching any known type.
+status.publishStatuses[].lastAttemptTime <string> format=date-time	# lastAttemptTime is the most recent publish attempt represented by this status.
+status.publishStatuses[].lastSuccessTime <string> format=date-time	# lastSuccessTime is the most recent successful publish by this source.
+status.publishStatuses[].source <string> (required) enum=audit|webhook	# source identifies the producer that owns this status.

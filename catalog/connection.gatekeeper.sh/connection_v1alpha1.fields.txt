@@ -1,18 +1,25 @@
-# schema source: OPA Gatekeeper v3.23.1 https://github.com/open-policy-agent/gatekeeper
+# schema source: OPA Gatekeeper v3.24.0 https://github.com/open-policy-agent/gatekeeper
 apiVersion <string> enum=connection.gatekeeper.sh/v1alpha1
 kind <string> enum=Connection
 metadata.name <string> (required)
 metadata.namespace <string> (required)
-spec <object>	# ConnectionSpec defines the desired state of Connection.
-spec.config <any> (required)
-spec.driver <string> (required)	# Driver is the name of one of the expected drivers i.e. dapr, disk
-status <object>	# ConnectionStatus defines the observed state of Connection.
-status.byPod <[]object>
-status.byPod[].active <boolean>	# Indicator for alive connection with at least one successful publish
-status.byPod[].connectionUID <string>	# UID is a type that holds unique ID values, including UUIDs. Because we don't ONLY use UUIDs, this is an alias to string. Being a type captures intent and helps make sure that UIDs and names do not get conflated.
-status.byPod[].errors <[]object>
-status.byPod[].errors[].message <string> (required)
-status.byPod[].errors[].type <string> (required)
-status.byPod[].id <string>	# ID is the unique identifier for the pod that wrote the status
-status.byPod[].observedGeneration <integer> format=int64
-status.byPod[].operations <[]string>
+spec <object>	# spec defines the desired state of Connection.
+spec.config <any> (required)	# config is the driver-specific configuration for this connection.
+spec.driver <string> (required)	# driver is the name of one of the expected drivers i.e. disk
+status <object>	# status is the observed state of Connection.
+status.byPod <[]object>	# byPod lists the observed status of this Connection for each pod.
+status.byPod[].connectionErrors <[]object> max=500	# connectionErrors contains errors from creating or updating the Connection.
+status.byPod[].connectionErrors[].message <string> (required)	# message is a human-readable description of the error.
+status.byPod[].connectionErrors[].type <string> (required)	# type indicates a specific class of error for use by controller code. If not present, the error should be treated as not matching any known type.
+status.byPod[].connectionUID <string>	# connectionUID is the UID of the Connection this status reports on. It is used to ignore statuses that belong to a previous Connection with the same name, for example after the Connection was deleted and recreated.
+status.byPod[].id <string>	# id is the unique identifier for the pod that wrote the status
+status.byPod[].observedGeneration <integer> format=int64	# observedGeneration is the generation of the Connection that was last processed by this pod.
+status.byPod[].operations <[]string>	# operations lists the Gatekeeper operations assigned to the pod that generated this status.
+status.byPod[].publishStatuses <[]object> max=2	# publishStatuses reports publishing health independently for each source.
+status.byPod[].publishStatuses[].active <boolean>	# active indicates that the source completed at least one publish in its latest reporting window.
+status.byPod[].publishStatuses[].errors <[]object> max=500	# errors contains publish failures reported by this source.
+status.byPod[].publishStatuses[].errors[].message <string> (required)	# message is a human-readable description of the error.
+status.byPod[].publishStatuses[].errors[].type <string> (required)	# type indicates a specific class of error for use by controller code. If not present, the error should be treated as not matching any known type.
+status.byPod[].publishStatuses[].lastAttemptTime <string> format=date-time	# lastAttemptTime is the most recent publish attempt represented by this status.
+status.byPod[].publishStatuses[].lastSuccessTime <string> format=date-time	# lastSuccessTime is the most recent successful publish by this source.
+status.byPod[].publishStatuses[].source <string> (required) enum=audit|webhook	# source identifies the producer that owns this status.

@@ -1,0 +1,17 @@
+# schema source: OPA Gatekeeper v3.24.0 https://github.com/open-policy-agent/gatekeeper
+apiVersion <string> enum=audit.gatekeeper.sh/v1alpha1
+kind <string> enum=AuditTrigger (cluster-scoped)
+metadata.name <string> (required)
+spec <object> (required)	# spec requests an audit by changing its nonce.
+spec.auditNonce <string> (required) min=1 max=128	# auditNonce requests an audit as soon as possible when changed. It is a change token, not an execution ID; use metadata.generation to track completion.
+status <object>	# status reports generation watermarks and the most recently reported execution.
+status.acknowledgedGeneration <integer> format=int64 min=0	# acknowledgedGeneration is the highest generation accepted by Gatekeeper.
+status.failedGeneration <integer> format=int64 min=0	# failedGeneration is the highest generation covered by a failed audit.
+status.lastRun <object>	# lastRun describes the most recently reported execution and is not authoritative for request completion.
+status.lastRun.completedAt <string> format=date-time	# completedAt is the time the audit run finished, if a terminal result was reported.
+status.lastRun.coveredGeneration <integer> (required) format=int64	# coveredGeneration is frozen when the run starts. Later requests need another run.
+status.lastRun.message <string> (required)	# message is a human-readable explanation of the reported state.
+status.lastRun.phase <string> (required) enum=Running|Succeeded|Failed|Unknown	# phase is the reported execution state; Running does not guarantee that the executing pod is still alive.
+status.lastRun.reason <string> (required)	# reason is a machine-readable explanation of the reported state.
+status.lastRun.startedAt <string> (required) format=date-time	# startedAt is the time the audit run started.
+status.successfulGeneration <integer> format=int64 min=0	# successfulGeneration is the highest generation covered by a successful audit. Check this before FailedGeneration; a later failure does not invalidate success.
