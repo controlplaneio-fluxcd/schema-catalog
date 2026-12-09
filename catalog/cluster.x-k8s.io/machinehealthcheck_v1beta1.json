@@ -152,6 +152,36 @@
           "maxItems": 100,
           "type": "array"
         },
+        "unhealthyExpressions": {
+          "description": "unhealthyExpressions contains a list of CEL expressions that determine whether a\nMachine is considered unhealthy. The expressions are combined in a\nlogical OR, i.e. if any of the expressions evaluates to true, the machine is unhealthy.",
+          "items": {
+            "additionalProperties": false,
+            "description": "UnhealthyExpression represents a CEL expression used to determine whether a\nMachine is considered unhealthy.",
+            "properties": {
+              "expression": {
+                "description": "expression is a CEL expression that is evaluated to determine whether a\nMachine is unhealthy. It must evaluate to a bool; true means unhealthy.\n\nThe following variables are available:\n- machine: the Machine, giving access to is conditions\n- node: the Node hosted on the Machine, giving access to its conditions\n  If the Machine has no Node yet, expressions referencing node evaluate to false.\n\nThe following functions are available on both machine and node:\n- has_condition(type, status): true if a condition with the given type and\n  status (\"True\", \"False\" or \"Unknown\") exists.\n- has_condition(type, status, reason): like above, additionally requiring the given reason.\n- has_condition_since(type, status, duration): true if the condition has had the given status\n  for at least the given duration (Go duration format, e.g. \"5m\", \"1h\").\n- has_condition_since(type, status, reason, duration): like above, additionally requiring the given reason.\n\nIn addition, the standard CEL functions and operators can be used, e.g. to combine checks with && and ||.\n\nExamples:\n- machine.has_condition_since(\"Ready\", \"False\", \"5m\")\n- node.has_condition_since(\"Ready\", \"False\", \"5m\") && !node.has_condition(\"MaintenanceInProgress\", \"True\")",
+                "maxLength": 1024,
+                "minLength": 1,
+                "type": "string"
+              },
+              "message": {
+                "description": "message is the message used in the HealthCheckSucceeded condition if this\nexpression determines that the Machine is unhealthy.",
+                "maxLength": 256,
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "expression",
+              "message"
+            ],
+            "type": "object"
+          },
+          "maxItems": 10,
+          "minItems": 1,
+          "type": "array",
+          "x-kubernetes-list-type": "atomic"
+        },
         "unhealthyMachineConditions": {
           "description": "unhealthyMachineConditions contains a list of the machine conditions that determine\nwhether a machine is considered unhealthy.  The conditions are combined in a\nlogical OR, i.e. if any of the conditions is met, the machine is unhealthy.",
           "items": {

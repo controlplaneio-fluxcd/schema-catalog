@@ -1,4 +1,4 @@
-# schema source: Cluster API v1.14.4 https://github.com/kubernetes-sigs/cluster-api
+# schema source: Cluster API v1.15.0 https://github.com/kubernetes-sigs/cluster-api
 apiVersion <string> enum=cluster.x-k8s.io/v1beta2
 kind <string> enum=Machine
 metadata.name <string> (required)
@@ -12,7 +12,7 @@ spec.bootstrap.configRef.name <string> (required) pattern="^[a-z0-9]([-a-z0-9]*[
 spec.bootstrap.dataSecretName <string> min=0 max=253	# dataSecretName is the name of the secret that stores the bootstrap data script. If nil, the Machine should remain in the Pending state.
 spec.clusterName <string> (required) min=1 max=63	# clusterName is the name of the Cluster this object belongs to.
 spec.deletion <object>	# deletion contains configuration options for Machine deletion.
-spec.deletion.nodeDeletionTimeoutSeconds <integer> format=int32 min=0	# nodeDeletionTimeoutSeconds defines how long the controller will attempt to delete the Node that the Machine hosts after the Machine is marked for deletion. A duration of 0 will retry deletion indefinitely. Defaults to 10 seconds.
+spec.deletion.nodeDeletionTimeoutSeconds <integer> format=int32 min=0	# nodeDeletionTimeoutSeconds defines how long the controller will attempt to delete the Node that the Machine hosts, measured from when the deletion of the Node started. A duration of 0 will retry deletion indefinitely. Defaults to 10 seconds.
 spec.deletion.nodeDrainTimeoutSeconds <integer> format=int32 min=0	# nodeDrainTimeoutSeconds is the total amount of time that the controller will spend on draining a node. The default value is 0, meaning that the node can be drained without any time limitations. NOTE: nodeDrainTimeoutSeconds is different from `kubectl drain --timeout`
 spec.deletion.nodeVolumeDetachTimeoutSeconds <integer> format=int32 min=0	# nodeVolumeDetachTimeoutSeconds is the total amount of time that the controller will spend on waiting for all volumes to be detached. The default value is 0, meaning that the volumes can be detached without any time limitations.
 spec.failureDomain <string> min=1 max=256	# failureDomain is the failure domain the machine will be created in. Must match the name of a FailureDomain from the Cluster status.
@@ -44,6 +44,7 @@ status.conditions[].reason <string> (required) pattern="^[A-Za-z]([A-Za-z0-9_,:]
 status.conditions[].status <string> (required) enum=True|False|Unknown	# status of the condition, one of True, False, Unknown.
 status.conditions[].type <string> (required) pattern="^([a-z0-9]([-a-z0-9]*[a-z0-9])?(\\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*/)?(([A-Za-z0-9][-A-Za-z0-9_.]*)?[A-Za-z0-9])$" max=316	# type of condition in CamelCase or in foo.example.com/CamelCase.
 status.deletion <object>	# deletion contains information relating to removal of the Machine. Only present when the Machine has a deletionTimestamp and drain or wait for volume detach started.
+status.deletion.nodeDeletionStartTime <string> format=date-time	# nodeDeletionStartTime is the time when the deletion of the Node started and is used to determine if the nodeDeletionTimeoutSeconds is exceeded. Only present when the Machine has a deletionTimestamp and deleting the Node had been started.
 status.deletion.nodeDrainStartTime <string> format=date-time	# nodeDrainStartTime is the time when the drain of the node started and is used to determine if the nodeDrainTimeoutSeconds is exceeded. Only present when the Machine has a deletionTimestamp and draining the node had been started.
 status.deletion.waitForNodeVolumeDetachStartTime <string> format=date-time	# waitForNodeVolumeDetachStartTime is the time when waiting for volume detachment started and is used to determine if the nodeVolumeDetachTimeoutSeconds is exceeded. Detaching volumes from nodes is usually done by CSI implementations and the current state is observed from the node's `.Status.VolumesAttached` field. Only present when the Machine has a deletionTimestamp and waiting for volume detachments had been started.
 status.deletion.waitForPreDrainHookStartTime <string> format=date-time	# waitForPreDrainHookStartTime is the time when waiting for pre-drain hooks started and is used to determine if the pre-drain hooks are taking too long. Only present when the Machine has a deletionTimestamp and waiting for pre-drain hooks had been started.
@@ -74,6 +75,7 @@ status.nodeInfo.kubeletVersion <string> (required)	# Kubelet Version reported by
 status.nodeInfo.machineID <string> (required)	# MachineID reported by the node. For unique machine identification in the cluster this field is preferred. Learn more from man(5) machine-id: http://man7.org/linux/man-pages/man5/machine-id.5.html
 status.nodeInfo.operatingSystem <string> (required)	# The Operating System reported by the node
 status.nodeInfo.osImage <string> (required)	# OS Image reported by the node from /etc/os-release (e.g. Debian GNU/Linux 7 (wheezy)).
+status.nodeInfo.runningInUserNamespace <boolean>	# Whether the node is running in a user namespace.
 status.nodeInfo.swap <object>	# Swap Info reported by the node.
 status.nodeInfo.swap.capacity <integer> format=int64	# Total amount of swap memory in bytes.
 status.nodeInfo.systemUUID <string> (required)	# SystemUUID reported by the node. For unique machine identification MachineID is preferred. This field is specific to Red Hat hosts https://access.redhat.com/documentation/en-us/red_hat_subscription_management/1/html/rhsm/uuid
@@ -81,3 +83,4 @@ status.nodeRef <object>	# nodeRef will point to the corresponding Node if it exi
 status.nodeRef.name <string> (required) pattern="^[a-z0-9]([-a-z0-9]*[a-z0-9])?(\\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*$" min=1 max=253	# name of the node. name must consist of lower case alphanumeric characters, '-' or '.', and must start and end with an alphanumeric character.
 status.observedGeneration <integer> format=int64 min=1	# observedGeneration is the latest generation observed by the controller.
 status.phase <string> enum=Pending|Provisioning|Provisioned|Running|Updating|Deleting|Deleted|Failed|Unknown	# phase represents the current phase of machine actuation.
+status.version <string> min=1 max=256	# version is the Kubernetes version of the Machine. It is identical to the Node's status.nodeInfo.kubeletVersion field.

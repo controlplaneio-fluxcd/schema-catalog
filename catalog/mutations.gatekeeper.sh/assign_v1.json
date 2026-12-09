@@ -22,10 +22,10 @@
     },
     "spec": {
       "additionalProperties": false,
-      "description": "AssignSpec defines the desired state of Assign.",
+      "description": "spec defines the desired state of Assign.",
       "properties": {
         "applyTo": {
-          "description": "ApplyTo lists the specific groups, versions and kinds a mutation will be applied to.\nThis is necessary because every mutation implies part of an object schema and object\nschemas are associated with specific GVKs.",
+          "description": "applyTo lists the specific groups, versions and kinds a mutation will be applied to.\nThis is necessary because every mutation implies part of an object schema and object\nschemas are associated with specific GVKs.",
           "items": {
             "additionalProperties": false,
             "description": "MutationApplyTo extends ApplyTo with operation filtering for mutations.\nThis type is used by mutation resources (Assign, AssignImage, ModifySet)\nto specify which GVKs and admission operations trigger the mutation.",
@@ -67,12 +67,12 @@
           "type": "array"
         },
         "location": {
-          "description": "Location describes the path to be mutated, for example: `spec.containers[name: main]`.",
+          "description": "location describes the path to be mutated, for example: `spec.containers[name: main]`.",
           "type": "string"
         },
         "match": {
           "additionalProperties": false,
-          "description": "Match allows the user to limit which resources get mutated.\nIndividual match criteria are AND-ed together. An undefined\nmatch criteria matches everything.",
+          "description": "match allows the user to limit which resources get mutated.\nIndividual match criteria are AND-ed together. An undefined\nmatch criteria matches everything.",
           "properties": {
             "excludedNamespaces": {
               "description": "ExcludedNamespaces is a list of namespace names. If defined, a\nconstraint only applies to resources not in a listed namespace.\nExcludedNamespaces also supports a prefix or suffix based glob.  For example,\n`excludedNamespaces: [kube-*]` matches both `kube-system` and\n`kube-public`, and `excludedNamespaces: [*-system]` matches both `kube-system` and\n`gatekeeper-system`.",
@@ -232,19 +232,19 @@
         },
         "parameters": {
           "additionalProperties": false,
-          "description": "Parameters define the behavior of the mutator.",
+          "description": "parameters define the behavior of the mutator.",
           "properties": {
             "assign": {
               "additionalProperties": false,
-              "description": "Assign.value holds the value to be assigned",
+              "description": "assign holds the value to be assigned via its `value` field.",
               "properties": {
                 "externalData": {
                   "additionalProperties": false,
-                  "description": "ExternalData describes the external data provider to be used for mutation.",
+                  "description": "externalData describes the external data provider to be used for mutation.",
                   "properties": {
                     "dataSource": {
                       "default": "ValueAtLocation",
-                      "description": "DataSource specifies where to extract the data that will be sent\nto the external data provider as parameters.",
+                      "description": "dataSource specifies where to extract the data that will be sent\nto the external data provider as parameters.",
                       "enum": [
                         "ValueAtLocation",
                         "Username"
@@ -252,12 +252,12 @@
                       "type": "string"
                     },
                     "default": {
-                      "description": "Default specifies the default value to use when the external data\nprovider returns an error and the failure policy is set to \"UseDefault\".",
+                      "description": "default specifies the default value to use when the external data\nprovider returns an error and the failure policy is set to \"UseDefault\".",
                       "type": "string"
                     },
                     "failurePolicy": {
                       "default": "Fail",
-                      "description": "FailurePolicy specifies the policy to apply when the external data\nprovider returns an error.",
+                      "description": "failurePolicy specifies the policy to apply when the external data\nprovider returns an error.",
                       "enum": [
                         "UseDefault",
                         "Ignore",
@@ -266,7 +266,7 @@
                       "type": "string"
                     },
                     "provider": {
-                      "description": "Provider is the name of the external data provider.",
+                      "description": "provider is the name of the external data provider.",
                       "type": "string"
                     }
                   },
@@ -277,10 +277,10 @@
                 },
                 "fromMetadata": {
                   "additionalProperties": false,
-                  "description": "FromMetadata assigns a value from the specified metadata field.",
+                  "description": "fromMetadata assigns a value from the specified metadata field.",
                   "properties": {
                     "field": {
-                      "description": "Field specifies which metadata field provides the assigned value. Valid fields are `namespace` and `name`.",
+                      "description": "field specifies which metadata field provides the assigned value. Valid fields are `namespace` and `name`.",
                       "type": "string"
                     }
                   },
@@ -294,12 +294,13 @@
               "type": "object"
             },
             "pathTests": {
+              "description": "pathTests are a series of existence tests that can be checked\nbefore a mutation is applied.",
               "items": {
                 "additionalProperties": false,
                 "description": "PathTest allows the user to customize how the mutation works if parent\npaths are missing. It traverses the list in order. All sub paths are\ntested against the provided condition, if the test fails, the mutation is\nnot applied. All `subPath` entries must be a prefix of `location`. Any\nglob characters will take on the same value as was used to\nexpand the matching glob in `location`.\n\nAvailable Tests:\n* MustExist    - the path must exist or do not mutate\n* MustNotExist - the path must not exist or do not mutate.",
                 "properties": {
                   "condition": {
-                    "description": "Condition describes whether the path either MustExist or MustNotExist in the original object",
+                    "description": "condition describes whether the path either MustExist or MustNotExist\nin the original object.",
                     "enum": [
                       "MustExist",
                       "MustNotExist"
@@ -307,6 +308,7 @@
                     "type": "string"
                   },
                   "subPath": {
+                    "description": "subPath is the path, relative to `location`, that must satisfy `condition`.",
                     "type": "string"
                   }
                 },
@@ -322,26 +324,30 @@
     },
     "status": {
       "additionalProperties": false,
-      "description": "AssignStatus defines the observed state of Assign.",
+      "description": "status is the observed state of Assign.",
       "properties": {
         "byPod": {
+          "description": "byPod lists the observed status of this Assign for each pod.",
           "items": {
             "additionalProperties": false,
             "description": "MutatorPodStatusStatus defines the observed state of MutatorPodStatus.",
             "properties": {
               "enforced": {
+                "description": "enforced indicates whether the mutator is currently enforced on this pod.",
                 "type": "boolean"
               },
               "errors": {
+                "description": "errors lists any errors encountered while adding the mutator on this pod.",
                 "items": {
                   "additionalProperties": false,
                   "description": "MutatorError represents a single error caught while adding a mutator to a system.",
                   "properties": {
                     "message": {
+                      "description": "message is a human-readable description of the error.",
                       "type": "string"
                     },
                     "type": {
-                      "description": "Type indicates a specific class of error for use by controller code.\nIf not present, the error should be treated as not matching any known type.",
+                      "description": "type indicates a specific class of error for use by controller code.\nIf not present, the error should be treated as not matching any known type.",
                       "type": "string"
                     }
                   },
@@ -353,17 +359,20 @@
                 "type": "array"
               },
               "id": {
+                "description": "id is the name of the pod that generated this status.",
                 "type": "string"
               },
               "mutatorUID": {
-                "description": "Storing the mutator UID allows us to detect drift, such as\nwhen a mutator has been recreated after its CRD was deleted\nout from under it, interrupting the watch",
+                "description": "mutatorUID is the UID of the mutator this status reports on. Storing the\nmutator UID allows us to detect drift, such as\nwhen a mutator has been recreated after its CRD was deleted\nout from under it, interrupting the watch",
                 "type": "string"
               },
               "observedGeneration": {
+                "description": "observedGeneration is the generation of the mutator that was last processed\nby this pod.",
                 "format": "int64",
                 "type": "integer"
               },
               "operations": {
+                "description": "operations lists the Gatekeeper operations assigned to the pod that generated\nthis status.",
                 "items": {
                   "type": "string"
                 },
