@@ -1,4 +1,4 @@
-# schema source: Rook v1.21.3 https://github.com/rook/rook
+# schema source: Rook v1.21.4 https://github.com/rook/rook
 apiVersion <string> enum=ceph.rook.io/v1
 kind <string> enum=CephCluster
 metadata.name <string> (required)
@@ -41,11 +41,11 @@ spec.dashboard.sslCertificateRef <string> pattern="^[a-z0-9]([-a-z0-9]*[a-z0-9])
 spec.dashboard.urlPrefix <string>	# URLPrefix is a prefix for all URLs to use the dashboard with a reverse proxy
 spec.dataDirHostPath <string> pattern="^/(\\S+)" (immutable)	# The path on the host where config and data can be persisted
 spec.disruptionManagement <object>	# A spec for configuring disruption management.
-spec.disruptionManagement.machineDisruptionBudgetNamespace <string>	# Deprecated. Namespace to look for MDBs by the machineDisruptionBudgetController
-spec.disruptionManagement.manageMachineDisruptionBudgets <boolean>	# Deprecated. This enables management of machinedisruptionbudgets.
+spec.disruptionManagement.machineDisruptionBudgetNamespace <string>	# NOT IMPLEMENTED: This setting has no effect.
+spec.disruptionManagement.manageMachineDisruptionBudgets <boolean>	# NOT IMPLEMENTED: This setting has no effect.
 spec.disruptionManagement.managePodBudgets <boolean>	# This enables management of poddisruptionbudgets
 spec.disruptionManagement.osdMaintenanceTimeout <integer> format=int64	# OSDMaintenanceTimeout sets how many additional minutes the DOWN/OUT interval is for drained failure domains it only works if managePodBudgets is true. the default is 30 minutes
-spec.disruptionManagement.pgHealthCheckTimeout <integer> format=int64	# DEPRECATED: PGHealthCheckTimeout is no longer implemented
+spec.disruptionManagement.pgHealthCheckTimeout <integer> format=int64	# NOT IMPLEMENTED: This setting has no effect.
 spec.disruptionManagement.pgHealthyRegex <string>	# PgHealthyRegex is the regular expression that is used to determine which PG states should be considered healthy. The default is `^active(\+(clean|deep|scrubbing|snaptrim|snaptrim_wait))+$`
 spec.external <object>	# Whether the Ceph Cluster is running external to this Kubernetes cluster mon, mgr, osd, mds, and discover daemons will not be created for external clusters.
 spec.external.enable <boolean>	# Enable determines whether external mode is enabled or not
@@ -264,6 +264,14 @@ spec.monitoring.externalMgrEndpoints[].targetRef.resourceVersion <string>	# Spec
 spec.monitoring.externalMgrEndpoints[].targetRef.uid <string>	# UID of the referent. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#uids
 spec.monitoring.externalMgrPrometheusPort <integer> min=0 max=65535	# ExternalMgrPrometheusPort Prometheus exporter port
 spec.monitoring.interval <string>	# Interval determines prometheus scrape interval
+spec.monitoring.metricRelabelings <[]object> min=1 max=100	# MetricRelabelings are metric relabeling rules applied to the samples scraped by the mgr and Ceph exporter ServiceMonitors. As with Relabelings, one invalid rule stops the scraping of both ServiceMonitors.
+spec.monitoring.metricRelabelings[].action <string> enum=replace|Replace|keep|Keep|drop|Drop|hashmod|HashMod|labelmap|LabelMap|labeldrop|LabelDrop|labelkeep|LabelKeep|lowercase|Lowercase|uppercase|Uppercase|keepequal|KeepEqual|dropequal|DropEqual default="replace"	# action to perform based on the regex matching. `Uppercase` and `Lowercase` actions require Prometheus >= v2.36.0. `DropEqual` and `KeepEqual` actions require Prometheus >= v2.41.0. Default: "Replace"
+spec.monitoring.metricRelabelings[].modulus <integer> format=int64 min=0	# modulus to take of the hash of the source label values. Only applicable when the action is `HashMod`.
+spec.monitoring.metricRelabelings[].regex <string>	# regex defines the regular expression against which the extracted value is matched.
+spec.monitoring.metricRelabelings[].replacement <string>	# replacement value against which a Replace action is performed if the regular expression matches. Regex capture groups are available.
+spec.monitoring.metricRelabelings[].separator <string>	# separator defines the string between concatenated SourceLabels.
+spec.monitoring.metricRelabelings[].sourceLabels <[]string>	# sourceLabels defines the source labels select values from existing labels. Their content is concatenated using the configured Separator and matched against the configured regular expression.
+spec.monitoring.metricRelabelings[].targetLabel <string>	# targetLabel defines the label to which the resulting string is written in a replacement. It is mandatory for `Replace`, `HashMod`, `Lowercase`, `Uppercase`, `KeepEqual` and `DropEqual` actions. Regex capture groups are available.
 spec.monitoring.metricsDisabled <boolean>	# Whether to disable the metrics reported by Ceph. If false, the prometheus mgr module and Ceph exporter are enabled. If true, the prometheus mgr module and Ceph exporter are both disabled. Default is false.
 spec.monitoring.metricsTLS <object>	# MetricsTLS configures native HTTPS for the MGR Prometheus metrics endpoint. Requires Ceph with prometheus module TLS support: https://github.com/ceph/ceph/pull/70989 Rook mounts a Kubernetes TLS Secret into the mgr pod and configures the module.
 spec.monitoring.metricsTLS.ca <object>	# CA is an optional trust anchor for the ServiceMonitor tlsConfig.ca. Omit when the server cert contains a public CA.
@@ -277,6 +285,15 @@ spec.monitoring.metricsTLS.ca.secret.name <string> default=""	# Name of the refe
 spec.monitoring.metricsTLS.ca.secret.optional <boolean>	# Specify whether the Secret or its key must be defined
 spec.monitoring.metricsTLS.secretName <string> (required) min=1 max=253	# SecretName is the Kubernetes Secret containing tls.crt and tls.key for the mgr HTTPS listener.
 spec.monitoring.port <integer> min=0 max=65535	# Port is the prometheus server port
+spec.monitoring.relabelings <[]object> min=1 max=100	# Relabelings are target relabeling rules for the mgr and Ceph exporter ServiceMonitors. They are appended after Rook's own relabeling rules, so they can override labels that Rook sets, such as the cluster label. When relabeling cluster, keep the value unique per CephCluster if several CephClusters share a Prometheus or its alert rules, for example by including the namespace, because Rook's alert rules use cluster to tell CephClusters apart. prometheus-operator ignores a ServiceMonitor that carries a rule it rejects, so one invalid rule stops the scraping of both ServiceMonitors.
+spec.monitoring.relabelings[].action <string> enum=replace|Replace|keep|Keep|drop|Drop|hashmod|HashMod|labelmap|LabelMap|labeldrop|LabelDrop|labelkeep|LabelKeep|lowercase|Lowercase|uppercase|Uppercase|keepequal|KeepEqual|dropequal|DropEqual default="replace"	# action to perform based on the regex matching. `Uppercase` and `Lowercase` actions require Prometheus >= v2.36.0. `DropEqual` and `KeepEqual` actions require Prometheus >= v2.41.0. Default: "Replace"
+spec.monitoring.relabelings[].modulus <integer> format=int64 min=0	# modulus to take of the hash of the source label values. Only applicable when the action is `HashMod`.
+spec.monitoring.relabelings[].regex <string>	# regex defines the regular expression against which the extracted value is matched.
+spec.monitoring.relabelings[].replacement <string>	# replacement value against which a Replace action is performed if the regular expression matches. Regex capture groups are available.
+spec.monitoring.relabelings[].separator <string>	# separator defines the string between concatenated SourceLabels.
+spec.monitoring.relabelings[].sourceLabels <[]string>	# sourceLabels defines the source labels select values from existing labels. Their content is concatenated using the configured Separator and matched against the configured regular expression.
+spec.monitoring.relabelings[].targetLabel <string>	# targetLabel defines the label to which the resulting string is written in a replacement. It is mandatory for `Replace`, `HashMod`, `Lowercase`, `Uppercase`, `KeepEqual` and `DropEqual` actions. Regex capture groups are available.
+spec.monitoring.scrapeClass <string> min=1 max=253	# ScrapeClass is the scrape class of the mgr and Ceph exporter ServiceMonitors. It must name a scrape class defined on every Prometheus resource that selects the ServiceMonitors; a Prometheus that does not define it ignores them. A scrape class's own relabeling rules run before Rook's, so they cannot change the cluster label. When unset, the Prometheus resource's default scrape class applies, if it defines one.
 spec.monitoring.scrapeTimeoutSeconds <integer> format=int64 min=1	# ScrapeTimeoutSeconds determines the timeout of a prometheus scrape, in seconds. It must not be greater than the scrape interval, which defaults to 10s when unset. Defaults to the Prometheus global scrape timeout when unset.
 spec.network <object>	# Network related configuration
 spec.network.addressRanges <object>	# AddressRanges specify a list of CIDRs that Rook will apply to Ceph's 'public_network' and/or 'cluster_network' configurations. This config section may be used for the "host" or "multus" network providers.
@@ -476,7 +493,7 @@ spec.storage.nodes[].resources.claims[].request <string>	# Request is the name c
 spec.storage.nodes[].resources.limits <object (free-form)>	# Limits describes the maximum amount of compute resources allowed. More info: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/
 spec.storage.nodes[].resources.requests <object (free-form)>	# Requests describes the minimum amount of compute resources required. If Requests is omitted for a container, it defaults to Limits if that is explicitly specified, otherwise to an implementation-defined value. Requests cannot exceed Limits. More info: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/
 spec.storage.nodes[].useAllDevices <boolean>	# Whether to consume all the storage devices found on a machine
-spec.storage.nodes[].volumeClaimTemplates <[]object>	# PersistentVolumeClaims to use as storage
+spec.storage.nodes[].volumeClaimTemplates <[]object>	# NOT IMPLEMENTED: This setting has no effect. Use storageClassDeviceSets[].volumeClaimTemplates to back OSDs with PVCs.
 spec.storage.nodes[].volumeClaimTemplates[].metadata <object>	# Standard object's metadata. More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#metadata
 spec.storage.nodes[].volumeClaimTemplates[].metadata.annotations <map[string]string>
 spec.storage.nodes[].volumeClaimTemplates[].metadata.finalizers <[]string>
@@ -512,7 +529,7 @@ spec.storage.osdMaxUpdatesInParallel <integer> format=int32 min=1	# The maximum 
 spec.storage.osdUpdateFailureDomain <string> min=1 max=63	# The CRUSH bucket type (e.g. "host" or "rack") that OSDs updated in parallel must share. Ceph may report OSDs outside the failure domain of the OSD being updated as ok-to-stop; setting this restricts each batch of updates to OSDs within a single bucket of this type. If an OSD has no bucket of this type above it in the CRUSH tree, it is updated on its own. If unset, all OSDs reported as ok-to-stop are updated together.
 spec.storage.scheduleAlways <boolean>	# Whether to always schedule OSDs on a node even if the node is not currently schedulable or ready
 spec.storage.storageClassDeviceSets <[]object>
-spec.storage.storageClassDeviceSets[].config <map[string]string>	# Provider-specific device configuration
+spec.storage.storageClassDeviceSets[].config <map[string]string>	# NOT IMPLEMENTED: This setting has no effect.
 spec.storage.storageClassDeviceSets[].count <integer> (required) min=1	# Count is the number of devices in this set
 spec.storage.storageClassDeviceSets[].encrypted <boolean>	# Whether to encrypt the deviceSet
 spec.storage.storageClassDeviceSets[].name <string> (required)	# Name is a unique identifier for the set
@@ -796,7 +813,7 @@ spec.storage.store.type <string> enum=bluestore|bluestore-rdr	# Type of backend 
 spec.storage.store.updateStore <string> pattern="^$|^yes-really-update-store$"	# UpdateStore updates the backend store for existing OSDs. It destroys each OSD one at a time, cleans up the backing disk and prepares same OSD on that disk
 spec.storage.useAllDevices <boolean>	# Whether to consume all the storage devices found on a machine
 spec.storage.useAllNodes <boolean>
-spec.storage.volumeClaimTemplates <[]object>	# PersistentVolumeClaims to use as storage
+spec.storage.volumeClaimTemplates <[]object>	# NOT IMPLEMENTED: This setting has no effect. Use storageClassDeviceSets[].volumeClaimTemplates to back OSDs with PVCs.
 spec.storage.volumeClaimTemplates[].metadata <object>	# Standard object's metadata. More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#metadata
 spec.storage.volumeClaimTemplates[].metadata.annotations <map[string]string>
 spec.storage.volumeClaimTemplates[].metadata.finalizers <[]string>

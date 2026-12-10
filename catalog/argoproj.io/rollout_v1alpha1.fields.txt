@@ -1,4 +1,4 @@
-# schema source: Argo Rollouts v1.10.2 https://github.com/argoproj/argo-rollouts
+# schema source: Argo Rollouts v1.11.0 https://github.com/argoproj/argo-rollouts
 apiVersion <string> enum=argoproj.io/v1alpha1
 kind <string> enum=Rollout
 metadata.name <string> (required)
@@ -1201,6 +1201,12 @@ status.controllerPause <boolean>	# ControllerPause indicates the controller has 
 status.currentPodHash <string>	# CurrentPodHash the hash of the current pod template
 status.currentStepHash <string>	# CurrentStepHash the hash of the current list of steps for the current strategy. This is used to detect when the list of current steps change
 status.currentStepIndex <integer> format=int32	# CurrentStepIndex defines the current step of the rollout is on. If the current step index is null, the controller will execute the rollout.
+status.duration <object>	# Duration tracks timing information for the current rollout attempt
+status.duration.completionStatus <string>	# CompletionStatus is the outcome of this rollout attempt. It is set as soon as the outcome becomes known, which may be before the attempt finishes (e.g. a rollback is classified while it is still progressing). FinishedAt, not this field, is the terminal signal.
+status.duration.finishedAt <string> format=date-time	# FinishedAt is when this rollout attempt reached its terminal state: (1) promoted and stable, (2) aborted, or (3) superseded. Nil means the attempt is still in progress.
+status.duration.manualPauseStartedAt <string> format=date-time	# ManualPauseStartedAt is when the current manual pause began (nil if not in manual pause)
+status.duration.rolloutStartedAt <string> format=date-time	# RolloutStartedAt is when the current rollout attempt started (StableRS diverged from CurrentPodHash)
+status.duration.totalManualPauseDurationSeconds <integer> format=int64	# TotalManualPauseDurationSeconds is the accumulated time spent in manual pauses, in seconds
 status.message <string>	# Message provides details on why the rollout is in its current phase
 status.observedGeneration <string>	# The generation observed by the rollout controller from metadata.generation
 status.pauseConditions <[]object>	# PauseConditions is a list of reasons why rollout became automatically paused (e.g. CanaryPauseStep, BlueGreenPause, InconclusiveAnalysis). The items in this list are populated by the controller but are cleared by the user (e.g. plugin, argo-cd resume action) when they wish to unpause. If pause conditions is empty, but controllerPause is true, it indicates the user manually unpaused the Rollout

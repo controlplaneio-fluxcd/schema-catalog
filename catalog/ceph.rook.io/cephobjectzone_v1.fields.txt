@@ -1,4 +1,4 @@
-# schema source: Rook v1.21.3 https://github.com/rook/rook
+# schema source: Rook v1.21.4 https://github.com/rook/rook
 apiVersion <string> enum=ceph.rook.io/v1
 kind <string> enum=CephObjectZone
 metadata.name <string> (required)
@@ -19,6 +19,7 @@ spec.dataPool.erasureCoded.crushNumFailureDomains <integer> format=int32 min=1	#
 spec.dataPool.erasureCoded.crushOSDsPerFailureDomain <integer> format=int32 min=1	# Number of OSDs allowed per failure domain for erasure coded chunk placement. When specified along with crushNumFailureDomains, a CRUSH MSR rule will be created that allows up to this many chunks on OSDs within each failure domain.
 spec.dataPool.erasureCoded.dataChunks <integer> (required) min=0	# Number of data chunks per object in an erasure coded storage pool (required for erasure-coded pool type). The number of chunks required to recover an object when any single OSD is lost is the same as dataChunks so be aware that the larger the number of data chunks, the higher the cost of recovery.
 spec.dataPool.erasureCoded.stripeUnit <int-or-string>	# Erasure code stripe size in bytes. Ceph default is 4096 bytes (4 KiB). Value must be a multiple of 4096 (4Ki).
+spec.dataPool.erasureCoded.technique <string> enum=reed_sol_van|cauchy|reed_sol_r6_op|cauchy_orig|cauchy_good|liberation|blaum_roth|liber8tion	# The erasure code technique. isa supports reed_sol_van and cauchy; jerasure supports the rest. If absent, the technique of the cluster's default erasure code profile is used. Ceph can't change the technique of an existing pool, so choose it when you create the pool. Changing it later leaves the pool as it is, and Rook reports an error until it's changed back.
 spec.dataPool.failureDomain <string>	# The failure domain: osd/host/(region or zone if available) - technically also any type in the crush map
 spec.dataPool.mirroring <object>	# The mirroring settings
 spec.dataPool.mirroring.enabled <boolean>	# Enabled whether this pool is mirrored or not
@@ -62,6 +63,7 @@ spec.metadataPool.erasureCoded.crushNumFailureDomains <integer> format=int32 min
 spec.metadataPool.erasureCoded.crushOSDsPerFailureDomain <integer> format=int32 min=1	# Number of OSDs allowed per failure domain for erasure coded chunk placement. When specified along with crushNumFailureDomains, a CRUSH MSR rule will be created that allows up to this many chunks on OSDs within each failure domain.
 spec.metadataPool.erasureCoded.dataChunks <integer> (required) min=0	# Number of data chunks per object in an erasure coded storage pool (required for erasure-coded pool type). The number of chunks required to recover an object when any single OSD is lost is the same as dataChunks so be aware that the larger the number of data chunks, the higher the cost of recovery.
 spec.metadataPool.erasureCoded.stripeUnit <int-or-string>	# Erasure code stripe size in bytes. Ceph default is 4096 bytes (4 KiB). Value must be a multiple of 4096 (4Ki).
+spec.metadataPool.erasureCoded.technique <string> enum=reed_sol_van|cauchy|reed_sol_r6_op|cauchy_orig|cauchy_good|liberation|blaum_roth|liber8tion	# The erasure code technique. isa supports reed_sol_van and cauchy; jerasure supports the rest. If absent, the technique of the cluster's default erasure code profile is used. Ceph can't change the technique of an existing pool, so choose it when you create the pool. Changing it later leaves the pool as it is, and Rook reports an error until it's changed back.
 spec.metadataPool.failureDomain <string>	# The failure domain: osd/host/(region or zone if available) - technically also any type in the crush map
 spec.metadataPool.mirroring <object>	# The mirroring settings
 spec.metadataPool.mirroring.enabled <boolean>	# Enabled whether this pool is mirrored or not
@@ -104,7 +106,7 @@ spec.sharedPools.poolPlacements[].name <string> (required) pattern="^[a-zA-Z0-9.
 spec.sharedPools.poolPlacements[].storageClasses <[]object> max=32	# StorageClasses can be selected by user to override dataPoolName during object creation. Each placement has default STANDARD StorageClass pointing to dataPoolName. This list allows defining additional StorageClasses on top of default STANDARD storage class.
 spec.sharedPools.poolPlacements[].storageClasses[].dataPoolName <string> (required) min=1	# DataPoolName is the data pool used to store ObjectStore objects data. WARNING: Do not change this field after creation. Pool names are used in RADOS namespaces and renaming leads to data loss.
 spec.sharedPools.poolPlacements[].storageClasses[].name <string> (required) pattern="^[a-zA-Z0-9._/-]+$" min=1	# Name is the StorageClass name. Ceph allows arbitrary name for StorageClasses, however most clients/libs insist on AWS names so it is recommended to use one of the valid x-amz-storage-class values for better compatibility: REDUCED_REDUNDANCY | STANDARD_IA | ONEZONE_IA | INTELLIGENT_TIERING | GLACIER | DEEP_ARCHIVE | OUTPOSTS | GLACIER_IR | SNOW | EXPRESS_ONEZONE | FSX_OPENZFS | FSX_ONTAP | AWS_BACKUP_WARM | AWS_BACKUP_LOW_COST_WARM See AWS docs: https://aws.amazon.com/de/s3/storage-classes/
-spec.sharedPools.preserveRadosNamespaceDataOnDelete <boolean>	# Whether the RADOS namespaces should be preserved on deletion of the object store
+spec.sharedPools.preserveRadosNamespaceDataOnDelete <boolean>	# NOT IMPLEMENTED: This setting has no effect. See https://github.com/rook/rook/issues/13921.
 spec.zoneGroup <string> (required)	# The name of the zone group the zone is a member of.
 status <object>	# Status represents the status of an object
 status.conditions <[]object>
