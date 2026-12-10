@@ -741,9 +741,17 @@
             },
             "ec2": {
               "additionalProperties": false,
-              "description": "`ec2` only: the region this `Provider` launches into and the IAM role\nit assumes by web identity (ADR-0174 Decision 5, ADR-0159). `endpoint`\nis the region's EC2 endpoint (`https://ec2.<region>.amazonaws.com`, or\nthe DNS name of an interface VPC endpoint for it) and\n`credentialsRef` is not set: the provider's ServiceAccount token is\nits only credential.",
+              "description": "`ec2` only: the region this `Provider` launches into and the IAM role\nit acts as (ADR-0174 Decision 5, ADR-0159). `endpoint` is the region's\nEC2 endpoint (`https://ec2.<region>.amazonaws.com`, or the DNS name of\nan interface VPC endpoint for it). Without `credentialsRef`,\n`ec2.roleArn` is required and assumed by web identity (the default).\nWith `credentialsRef` (a static access key, the fallback where\nfederation is unworkable, ADR-0185), `ec2.roleArn` is optional: unset,\nthe key signs directly; set, the key calls `sts:AssumeRole` on it.",
               "nullable": true,
               "properties": {
+                "externalId": {
+                  "description": "`AssumeRole` only: the external ID sent with the call, for a role\nwhose trust policy requires one. 2 to 1224 characters of letters,\ndigits and `_ + = , . @ : / -`. It is not a secret.",
+                  "maxLength": 1224,
+                  "minLength": 2,
+                  "nullable": true,
+                  "pattern": "^[A-Za-z0-9_+=,.@:/-]+$",
+                  "type": "string"
+                },
                 "kmsKeyId": {
                   "description": "KMS key that encrypts every root volume this `Provider` creates: a\nkey ID, key ARN, alias name or alias ARN. Unset: the account's default\nEBS key. Volumes are encrypted either way (ADR-0174 Decision 3). The\nprovider's role needs `kms:CreateGrant` on it.",
                   "nullable": true,
@@ -790,8 +798,15 @@
                   "type": "string"
                 },
                 "roleArn": {
-                  "description": "ARN of the IAM role the provider assumes with\n`AssumeRoleWithWebIdentity`, whose trust policy names this\nprovider's ServiceAccount as the subject (ADR-0159):\n`arn:aws:iam::<account>:role/<path/><name>`. Its partition must be the\nregion's.",
+                  "description": "ARN of the IAM role the provider acts as:\n`arn:aws:iam::<account>:role/<path/><name>`. Its partition must be the\nregion's. What it means depends on `connection.credentialsRef`\n(ADR-0185 Decision 1):\n\n- no `credentialsRef`: required. The provider assumes it with\n  `AssumeRoleWithWebIdentity`, whose trust policy names this\n  provider's ServiceAccount as the subject (ADR-0159).\n- `credentialsRef`, no `roleArn`: the access key in the Secret signs\n  requests directly and its own identity is the runtime identity;\n  `stsEndpoint`, `publisher` and the session options are refused.\n- `credentialsRef` and `roleArn`: the key calls `sts:AssumeRole` on\n  this role and the session signs requests (`roleSessionName`,\n  `externalId`, `sessionDurationSeconds` and `stsEndpoint` apply);\n  `publisher` is refused.",
+                  "nullable": true,
                   "pattern": "^arn:aws(-cn|-us-gov)?:iam::[0-9]{12}:role/([!-~]{0,510}/)?[A-Za-z0-9+=,.@_-]{1,64}$",
+                  "type": "string"
+                },
+                "roleSessionName": {
+                  "description": "`AssumeRole` only (`credentialsRef` and `roleArn` both set): the role\nsession name, which CloudTrail records as who acted. 2 to 64\ncharacters of letters, digits and `_ + = , . @ -`. Unset: the provider\nuses `<namespace>.<name>` of the `Provider`; that default is applied\nby the provider, not by the CRD. Not available with web identity,\nwhere the provider derives its own session name.",
+                  "nullable": true,
+                  "pattern": "^[A-Za-z0-9_+=,.@-]{2,64}$",
                   "type": "string"
                 },
                 "serviceQuotasEndpoint": {
@@ -799,8 +814,15 @@
                   "nullable": true,
                   "type": "string"
                 },
+                "sessionDurationSeconds": {
+                  "description": "`AssumeRole` only: the session's lifetime in seconds, 900 to 43200\n(STS's range; the role's maximum session duration applies as well).\nUnset: the provider's default (900).",
+                  "maximum": 43200,
+                  "minimum": 900,
+                  "nullable": true,
+                  "type": "integer"
+                },
                 "stsEndpoint": {
-                  "description": "STS endpoint the ServiceAccount token is exchanged at. Unset: the\nregion's own (`https://sts.<region>.amazonaws.com`). Set only to the\nDNS name of an interface VPC endpoint for STS in the same region\n(`https://vpce-<id>-<suffix>.sts.<region>.vpce.amazonaws.com`) or the\nregional name itself; admission refuses any other host, since this is\nwhere the token goes.",
+                  "description": "STS endpoint the call is made at: the ServiceAccount token is\nexchanged there (web identity), or the `AssumeRole` call is signed for\nit (`credentialsRef` and `roleArn`). Unset: the\nregion's own (`https://sts.<region>.amazonaws.com`). Set only to the\nDNS name of an interface VPC endpoint for STS in the same region\n(`https://vpce-<id>-<suffix>.sts.<region>.vpce.amazonaws.com`) or the\nregional name itself; admission refuses any other host, since this is\nwhere the token or signed request goes. Refused with `credentialsRef`\nand no `roleArn`: there is no STS call.",
                   "nullable": true,
                   "type": "string"
                 },
@@ -814,8 +836,7 @@
                 }
               },
               "required": [
-                "region",
-                "roleArn"
+                "region"
               ],
               "type": "object"
             },
