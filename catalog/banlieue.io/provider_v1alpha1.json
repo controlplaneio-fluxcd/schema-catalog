@@ -810,7 +810,7 @@
                   "type": "string"
                 },
                 "serviceQuotasEndpoint": {
-                  "description": "Service Quotas endpoint the provider reads the On-Demand vCPU quota\nfrom (`GetServiceQuota`, ADR-0161), signed with the same session as\nEC2. Unset: the region's own\n(`https://servicequotas.<region>.amazonaws.com`). Set only to the DNS\nname of an interface VPC endpoint for Service Quotas in the same\nregion (`https://vpce-<id>-<suffix>.servicequotas.<region>.vpce.amazonaws.com`)\nor the regional name itself; admission refuses any other host, since\nthe session token goes there.",
+                  "description": "Service Quotas endpoint the provider reads the On-Demand vCPU quota\nfrom (`GetServiceQuota`, ADR-0161), signed with the same session as\nEC2. Unset: the region's own\n(`https://servicequotas.<region>.amazonaws.com`). Set only to the DNS\nname of an interface VPC endpoint for Service Quotas in the same\nregion (`https://vpce-<id>-<suffix>.servicequotas.<region>.vpce.amazonaws.com`,\nor its zonal form with `-<zone>` after the suffix, the region and one\nlowercase letter) or the regional name itself; admission refuses any\nother host, since\nthe session token goes there.",
                   "nullable": true,
                   "type": "string"
                 },
@@ -822,15 +822,19 @@
                   "type": "integer"
                 },
                 "stsEndpoint": {
-                  "description": "STS endpoint the call is made at: the ServiceAccount token is\nexchanged there (web identity), or the `AssumeRole` call is signed for\nit (`credentialsRef` and `roleArn`). Unset: the\nregion's own (`https://sts.<region>.amazonaws.com`). Set only to the\nDNS name of an interface VPC endpoint for STS in the same region\n(`https://vpce-<id>-<suffix>.sts.<region>.vpce.amazonaws.com`) or the\nregional name itself; admission refuses any other host, since this is\nwhere the token or signed request goes. Refused with `credentialsRef`\nand no `roleArn`: there is no STS call.",
+                  "description": "STS endpoint the call is made at: the ServiceAccount token is\nexchanged there (web identity), or the `AssumeRole` call is signed for\nit (`credentialsRef` and `roleArn`). Unset: the\nregion's own (`https://sts.<region>.amazonaws.com`). Set only to the\nDNS name of an interface VPC endpoint for STS in the same region\n(`https://vpce-<id>-<suffix>.sts.<region>.vpce.amazonaws.com`, or its\nzonal form `https://vpce-<id>-<suffix>-<zone>.sts.<region>.vpce.amazonaws.com`,\nwhere `<zone>` is the region and one lowercase letter) or the\nregional name itself; admission refuses any other host, since this is\nwhere the token or signed request goes. Refused with `credentialsRef`\nand no `roleArn`: there is no STS call.",
                   "nullable": true,
                   "type": "string"
+                },
+                "tagSourceDigest": {
+                  "description": "Also set the tag `banlieue-source-sha256=<digest>` (the SHA-256 of the\nraw disk) on the import task, snapshot and AMI the image publisher\ncreates. Default false: the digest travels only in the resource\ndescription, which suits an account whose tag policy lists no key\nbeyond banlieue's ownership tags and `Name`. Set it when the digest\nshould be searchable as a tag; an account whose policy does not allow\nthe key then fails publishes with `UnauthorizedOperation` on\n`CreateTags`. The description always carries the digest, so changing\nthis never re-publishes an image.",
+                  "type": "boolean"
                 },
                 "tags": {
                   "additionalProperties": {
                     "type": "string"
                   },
-                  "description": "Extra tags put on every resource this `Provider` and its publisher\ncreate (instances and their volumes, import tasks, snapshots and\nAMIs), in the create call itself, for an account whose service\ncontrol or tag policies require them (the EC2 counterpart of\nADR-0172 Decision 1).\n\nbanlieue's own tags always win: a key starting with `banlieue-` or\n`aws:` (in any case) is refused, as is `Name`, which banlieue sets to\nthe machine's name. At most 44 (EC2 allows 50 per resource); keys 1\nto 128 and values up to 256 characters of ASCII letters, digits,\nspace and `+ - = . _ : / @`. Applies to resources created afterwards;\nexisting ones are not re-tagged.",
+                  "description": "Extra tags put on every resource this `Provider` and its publisher\ncreate (instances and their volumes, import tasks, snapshots and\nAMIs), in the create call itself, for an account whose service\ncontrol or tag policies require them (the EC2 counterpart of\nADR-0172 Decision 1).\n\nbanlieue's own tags always win: the five keys banlieue sets\n(`banlieue-owner-uid`, `banlieue-owner-kind`, `banlieue-owner-namespace`,\n`banlieue-provider`, `banlieue-source-sha256`) and any key starting\n`aws:` (in any case) are refused, as is `Name`, which banlieue sets to\nthe machine's name. Any other `banlieue-` key is allowed, for an\naccount whose IAM policy conditions on its own tag. At most 44 (EC2\nallows 50 per resource); keys 1 to 128 and values up to 256 characters\nof ASCII letters, digits, space and `+ - = . _ : / @`. Applies to\nresources created afterwards; existing ones are not re-tagged.",
                   "maxProperties": 44,
                   "type": "object"
                 }
