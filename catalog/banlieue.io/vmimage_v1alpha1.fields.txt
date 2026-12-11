@@ -1,4 +1,4 @@
-# schema source: Banlieue v0.7.5 https://github.com/firestoned/banlieue
+# schema source: Banlieue v0.7.6 https://github.com/firestoned/banlieue
 apiVersion <string> enum=banlieue.io/v1alpha1
 kind <string> enum=VMImage (cluster-scoped)
 metadata.name <string> (required)
@@ -79,6 +79,14 @@ status.buildArtifact.prelaidDiskSizeGiB <integer> min=0	# The disk size, in GiB,
 status.buildArtifact.pvcRef <object>	# Reference to the PVC kairos-operator created holding the built artifact, once known. Populated no earlier than phase `Building`.
 status.buildArtifact.pvcRef.name <string> (required)
 status.buildArtifact.reason <string>	# Short reason, mirroring the stable-string convention used elsewhere in this status (e.g. `ImagePerProviderStatus.reason`).
+status.buildArtifact.served <object>	# A gzipped copy of the same artifact in the cluster's artifact store, served read-only to providers that run outside the cluster and fetch it by port-forward (ADR-0190). Written only by `banlieue-imagebuilder`. When present and `Ready`, a host-resident provider uses it and ignores `ociArtifact`.
+status.buildArtifact.served.compressedSha256 <string>	# SHA-256 of the gzipped file as stored, hex, once published.
+status.buildArtifact.served.compressedSize <integer> min=0	# Size of the gzipped file in bytes, once published.
+status.buildArtifact.served.file <string>	# File name in the store, `<vmimage-name>-<rawSha256>.raw.gz`, once published. A plain name, never a path.
+status.buildArtifact.served.message <string>	# Human-readable detail, e.g. why the publish failed.
+status.buildArtifact.served.phase <string> (required) enum=Publishing|Ready|Failed	# Current publish phase.
+status.buildArtifact.served.rawSha256 <string>	# SHA-256 of the raw disk, hex, once published.
+status.buildArtifact.served.rawSize <integer> min=0	# Size of the raw disk in bytes, once published.
 status.conditions <[]object>	# `Ready` is True iff every per-provider entry is ready. Written **only** by `banlieue-controller` (field manager `banlieue.io/controller`), which is the only component with a whole-image view. A provider cannot compute "ready everywhere" from rows it does not own, so it writes its `perProvider` entry and nothing here (ADR-0015). Merge-keyed on `type`, per Kubernetes convention.
 status.conditions[].lastTransitionTime <string> (required) format=date-time	# lastTransitionTime is the last time the condition transitioned from one status to another. This should be when the underlying condition changed. If that is not known, then using the time when the API field changed is acceptable.
 status.conditions[].message <string> (required)	# message is a human readable message indicating details about the transition. This may be an empty string.
