@@ -1,7 +1,7 @@
 #  Kubernetes Ecosystem Schema Catalog
 
 <!-- stats:start -->
-![Projects](https://img.shields.io/badge/Projects-131-2088FF?style=flat-square) ![Schemas](https://img.shields.io/badge/Schemas-9%2C706-3FB950?style=flat-square) ![Catalog size](https://img.shields.io/badge/Catalog%20size-691%20MB-8957E5?style=flat-square)
+![Projects](https://img.shields.io/badge/Projects-131-2088FF?style=flat-square) ![Schemas](https://img.shields.io/badge/Schemas-9%2C742-3FB950?style=flat-square) ![Catalog size](https://img.shields.io/badge/Catalog%20size-693%20MB-8957E5?style=flat-square)
 <!-- stats:end -->
 
 A hosted catalog of JSON Schemas and LLM-optimized indexes for Kubernetes and the CNCF Ecosystem,
@@ -157,7 +157,7 @@ gh attestation verify <ID>.json -R controlplaneio-fluxcd/schema-catalog
 | [Crossplane](https://schemas.fluxoperator.dev/p/crossplane) | `crossplane` | v2.5.0 | 25 | 2026-11-25 |
 | [External Secrets](https://schemas.fluxoperator.dev/p/external-secrets) | `external-secrets` | v2.15.0 | 29 | 2026-11-20 |
 | [Falco Operator](https://schemas.fluxoperator.dev/p/falco-operator) | `falco-operator` | v0.5.0 | 6 | 2026-11-20 |
-| [GCP Config Connector](https://schemas.fluxoperator.dev/p/config-connector) | `config-connector` | v1.162.0 | 911 | 2026-11-24 |
+| [GCP Config Connector](https://schemas.fluxoperator.dev/p/config-connector) | `config-connector` | v1.163.0 | 947 | 2026-12-15 |
 | [Image Scanner Operator](https://schemas.fluxoperator.dev/p/image-scanner-operator) | `image-scanner-operator` | v0.16.40 | 1 | 2026-12-11 |
 | [Keycloak Operator](https://schemas.fluxoperator.dev/p/keycloak) | `keycloak` | 26.8.2 | 6 | 2026-11-25 |
 | [kro](https://schemas.fluxoperator.dev/p/kro) | `kro` | v0.10.0 | 3 | 2026-11-20 |
@@ -192,7 +192,7 @@ gh attestation verify <ID>.json -R controlplaneio-fluxcd/schema-catalog
 | [CSI External Snapshotter](https://schemas.fluxoperator.dev/p/external-snapshotter) | `external-snapshotter` | v8.7.1 | 15 | 2026-11-24 |
 | [Garage Operator](https://schemas.fluxoperator.dev/p/garage-operator) | `garage-operator` | v0.9.9 | 13 | 2026-12-06 |
 | [Kube-OVN](https://schemas.fluxoperator.dev/p/kube-ovn) | `kube-ovn` | v1.17.4 | 25 | 2026-12-12 |
-| [Longhorn](https://schemas.fluxoperator.dev/p/longhorn) | `longhorn` | v1.13.0 | 28 | 2026-11-20 |
+| [Longhorn](https://schemas.fluxoperator.dev/p/longhorn) | `longhorn` | v1.13.1 | 28 | 2026-12-15 |
 | [Multi-Cluster Services API](https://schemas.fluxoperator.dev/p/mcs-api) | `mcs-api` | v0.5.2 | 4 | 2026-11-20 |
 | [Multus CNI](https://schemas.fluxoperator.dev/p/multus-cni) | `multus-cni` | v4.3.2 | 1 | 2026-11-20 |
 | [Network Policy API](https://schemas.fluxoperator.dev/p/network-policy-api) | `network-policy-api` | v0.3.1 | 2 | 2026-11-20 |
@@ -204,7 +204,7 @@ gh attestation verify <ID>.json -R controlplaneio-fluxcd/schema-catalog
 | [Spiderpool](https://schemas.fluxoperator.dev/p/spiderpool) | `spiderpool` | v1.3.0 | 6 | 2026-11-20 |
 | [Submariner](https://schemas.fluxoperator.dev/p/submariner) | `submariner` | v0.25.0 | 9 | 2026-11-20 |
 | [Submariner Operator](https://schemas.fluxoperator.dev/p/submariner) | `submariner-operator` | v0.25.0 | 3 | 2026-11-20 |
-| [Tailscale](https://schemas.fluxoperator.dev/p/tailscale) | `tailscale` | v1.106.5 | 8 | 2026-12-12 |
+| [Tailscale](https://schemas.fluxoperator.dev/p/tailscale) | `tailscale` | v1.106.6 | 8 | 2026-12-15 |
 | [Tigera Operator](https://schemas.fluxoperator.dev/p/calico) | `tigera-operator` | v3.33.1 | 9 | 2026-11-20 |
 | [Velero](https://schemas.fluxoperator.dev/p/velero) | `velero` | v1.19.0 | 11 | 2026-11-24 |
 
@@ -213,7 +213,7 @@ gh attestation verify <ID>.json -R controlplaneio-fluxcd/schema-catalog
 | Project | ID | Version | Schemas | Updated |
 | --- | --- | --- | --- | --- |
 | [Agentgateway](https://schemas.fluxoperator.dev/p/agentgateway) | `agentgateway` | v1.8.1 | 4 | 2026-12-02 |
-| [AWS Load Balancer Controller](https://schemas.fluxoperator.dev/p/aws-load-balancer-controller) | `aws-load-balancer-controller` | v3.7.1 | 11 | 2026-12-01 |
+| [AWS Load Balancer Controller](https://schemas.fluxoperator.dev/p/aws-load-balancer-controller) | `aws-load-balancer-controller` | v3.8.0 | 11 | 2026-12-15 |
 | [Bindy](https://schemas.fluxoperator.dev/p/bindy) | `bindy` | v0.8.3 | 13 | 2026-11-20 |
 | [Cluster Inventory API](https://schemas.fluxoperator.dev/p/cluster-inventory-api) | `cluster-inventory-api` | v0.2.0 | 4 | 2026-11-20 |
 | [Envoy Gateway](https://schemas.fluxoperator.dev/p/envoy-gateway) | `envoy-gateway` | v1.10.1 | 8 | 2026-12-10 |
@@ -223,7 +223,7 @@ gh attestation verify <ID>.json -R controlplaneio-fluxcd/schema-catalog
 | [Istio](https://schemas.fluxoperator.dev/p/istio) | `istio` | 1.32.1 | 33 | 2026-12-06 |
 | [JobSet](https://schemas.fluxoperator.dev/p/jobset) | `jobset` | v0.13.1 | 1 | 2026-11-20 |
 | [Karmada](https://schemas.fluxoperator.dev/p/karmada) | `karmada` | v1.19.2 | 19 | 2026-12-01 |
-| [Karpenter](https://schemas.fluxoperator.dev/p/karpenter) | `karpenter` | v1.15.2 | 4 | 2026-12-06 |
+| [Karpenter](https://schemas.fluxoperator.dev/p/karpenter) | `karpenter` | v1.15.3 | 4 | 2026-12-15 |
 | [Karpenter AWS](https://schemas.fluxoperator.dev/p/karpenter) | `karpenter-aws` | v1.15.4 | 1 | 2026-12-08 |
 | [Karpenter Azure](https://schemas.fluxoperator.dev/p/karpenter) | `karpenter-azure` | v1.15.2 | 2 | 2026-11-20 |
 | [Karpenter Cluster API](https://schemas.fluxoperator.dev/p/karpenter) | `karpenter-provider-cluster-api` | v0.3.0 | 1 | 2026-12-06 |
@@ -255,7 +255,7 @@ gh attestation verify <ID>.json -R controlplaneio-fluxcd/schema-catalog
 | [AIBrix](https://schemas.fluxoperator.dev/p/aibrix) | `aibrix` | v0.8.0 | 10 | 2026-11-20 |
 | [Altinity ClickHouse Operator](https://schemas.fluxoperator.dev/p/altinity-clickhouse-operator) | `altinity-clickhouse-operator` | 0.28.0 | 7 | 2026-12-08 |
 | [Argo CD](https://schemas.fluxoperator.dev/p/argo) | `argo-cd` | v3.6.6 | 3 | 2026-12-10 |
-| [Argo Events](https://schemas.fluxoperator.dev/p/argo) | `argo-events` | v1.9.13 | 3 | 2026-12-06 |
+| [Argo Events](https://schemas.fluxoperator.dev/p/argo) | `argo-events` | v1.9.14 | 3 | 2026-12-15 |
 | [Argo Rollouts](https://schemas.fluxoperator.dev/p/argo) | `argo-rollouts` | v1.11.0 | 5 | 2026-12-10 |
 | [Argo Workflows](https://schemas.fluxoperator.dev/p/argo) | `argo-workflows` | v4.1.7 | 8 | 2026-11-26 |
 | [CloudNativePG](https://schemas.fluxoperator.dev/p/cloudnative-pg) | `cloudnative-pg` | v1.31.0 | 11 | 2026-12-11 |
@@ -308,14 +308,14 @@ gh attestation verify <ID>.json -R controlplaneio-fluxcd/schema-catalog
 | [Fluent Operator](https://schemas.fluxoperator.dev/p/fluent-operator) | `fluent-operator` | v3.12.0 | 22 | 2026-12-02 |
 | [Grafana Operator](https://schemas.fluxoperator.dev/p/grafana-operator) | `grafana-operator` | v5.26.0 | 14 | 2026-11-20 |
 | [Jaeger Operator](https://schemas.fluxoperator.dev/p/jaeger-operator) | `jaeger-operator` | v1.65.0 | 1 | 2026-11-20 |
-| [Kiali Operator](https://schemas.fluxoperator.dev/p/kiali-operator) | `kiali-operator` | v2.36.0 | 2 | 2026-12-07 |
+| [Kiali Operator](https://schemas.fluxoperator.dev/p/kiali-operator) | `kiali-operator` | v2.36.1 | 2 | 2026-12-15 |
 | [Litmus](https://schemas.fluxoperator.dev/p/litmus) | `litmus` | 3.34.0 | 3 | 2026-11-20 |
-| [Logging Operator](https://schemas.fluxoperator.dev/p/logging-operator) | `logging-operator` | 6.9.0 | 21 | 2026-11-20 |
+| [Logging Operator](https://schemas.fluxoperator.dev/p/logging-operator) | `logging-operator` | 6.10.0 | 21 | 2026-12-15 |
 | [Loki Operator](https://schemas.fluxoperator.dev/p/loki-operator) | `loki-operator` | v0.12.0 | 9 | 2026-11-20 |
 | [OpenSearch Operator](https://schemas.fluxoperator.dev/p/opensearch-operator) | `opensearch-operator` | 3.0.14 | 20 | 2026-11-20 |
 | [OpenTelemetry Operator](https://schemas.fluxoperator.dev/p/opentelemetry) | `opentelemetry` | v0.165.0 | 5 | 2026-12-06 |
 | [Perses Operator](https://schemas.fluxoperator.dev/p/perses-operator) | `perses-operator` | v0.6.1 | 7 | 2026-11-20 |
-| [Prometheus Operator](https://schemas.fluxoperator.dev/p/prometheus-operator) | `prometheus-operator` | v0.95.2 | 10 | 2026-11-20 |
+| [Prometheus Operator](https://schemas.fluxoperator.dev/p/prometheus-operator) | `prometheus-operator` | v0.96.0 | 10 | 2026-12-15 |
 | [Sloth](https://schemas.fluxoperator.dev/p/sloth) | `sloth` | v0.16.0 | 1 | 2026-11-26 |
 | [Tempo Operator](https://schemas.fluxoperator.dev/p/tempo-operator) | `tempo-operator` | v0.24.0 | 2 | 2026-11-24 |
 | [VictoriaMetrics Operator](https://schemas.fluxoperator.dev/p/victoriametrics-operator) | `victoriametrics-operator` | v0.76.0 | 27 | 2026-11-28 |
