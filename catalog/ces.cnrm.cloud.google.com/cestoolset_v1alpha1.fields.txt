@@ -1,4 +1,4 @@
-# schema source: GCP Config Connector v1.162.0 https://github.com/GoogleCloudPlatform/k8s-config-connector
+# schema source: GCP Config Connector v1.163.0 https://github.com/GoogleCloudPlatform/k8s-config-connector
 apiVersion <string> enum=ces.cnrm.cloud.google.com/v1alpha1
 kind <string> enum=CESToolset
 metadata.name <string> (required)
@@ -12,7 +12,10 @@ spec.connectorToolset.authConfig.oauth2JwtBearerConfig <object>	# JWT Profile Oa
 spec.connectorToolset.authConfig.oauth2JwtBearerConfig.clientKey <string> (required)	# Required. Client parameter name to pass through. Must be in the format `$context.variables.<name_of_variable>`.
 spec.connectorToolset.authConfig.oauth2JwtBearerConfig.issuer <string> (required)	# Required. Issuer parameter name to pass through. Must be in the format `$context.variables.<name_of_variable>`.
 spec.connectorToolset.authConfig.oauth2JwtBearerConfig.subject <string> (required)	# Required. Subject parameter name to pass through. Must be in the format `$context.variables.<name_of_variable>`.
-spec.connectorToolset.connection <string> (required)	# Required. The full resource name of the referenced Integration Connectors Connection. Format: `projects/{project}/locations/{location}/connections/{connection}`
+spec.connectorToolset.connectionRef <object> (required)	# Required. The full resource name of the referenced Integration Connectors Connection. Format: `projects/{project}/locations/{location}/connections/{connection}`
+spec.connectorToolset.connectionRef.external <string>	# A reference to an externally managed ConnectorsConnection resource. Should be in the format "projects/{{projectID}}/locations/{{location}}/connections/{{connection}}".
+spec.connectorToolset.connectionRef.name <string>	# The name of a ConnectorsConnection resource.
+spec.connectorToolset.connectionRef.namespace <string>	# The namespace of a ConnectorsConnection resource.
 spec.connectorToolset.connectorActions <[]object> (required)	# Required. The list of connector actions/entity operations to generate tools for.
 spec.connectorToolset.connectorActions[].connectionActionID <string>	# ID of a Connection action for the tool to use.
 spec.connectorToolset.connectorActions[].entityOperation <object>	# Entity operation configuration for the tool to use.
@@ -22,9 +25,7 @@ spec.connectorToolset.connectorActions[].inputFields <[]string>	# Optional. Enti
 spec.connectorToolset.connectorActions[].outputFields <[]string>	# Optional. Entity fields to return from the operation. If no fields are specified, all fields of the Entity will be returned.
 spec.description <string>	# Optional. The description of the toolset.
 spec.displayName <string>	# Optional. The display name of the toolset. Must be unique within the same app.
-spec.etag <string>	# ETag used to ensure the object hasn't changed during a read-modify-write operation. If the etag is empty, the update will overwrite any concurrent changes.
 spec.executionType <string>	# Optional. The execution type of the tools in the toolset.
-spec.location <string> (required)	# The location of this resource.
 spec.mcpToolset <object>	# Optional. A toolset that contains a list of tools that are offered by the MCP server.
 spec.mcpToolset.apiAuthentication <object>	# Optional. Authentication information required to access tools and execute a tool against the MCP server. For bearer token authentication, the token applies only to tool execution, not to listing tools. This requires that tools can be listed without authentication.
 spec.mcpToolset.apiAuthentication.apiKeyConfig <object>	# Optional. Config for API key auth.
@@ -102,11 +103,10 @@ spec.openAPIToolset.tlsConfig.caCerts <[]object> (required)	# Required. Specifie
 spec.openAPIToolset.tlsConfig.caCerts[].cert <string> (required) format=byte	# Required. The allowed custom CA certificates (in DER format) for HTTPS verification. This overrides the default SSL trust store. If this is empty or unspecified, CES will use Google's default trust store to verify certificates. N.B. Make sure the HTTPS server certificates are signed with "subject alt name". For instance a certificate can be self-signed using the following command: ``` openssl x509 -req -days 200 -in example.com.csr \ -signkey example.com.key \ -out example.com.crt \ -extfile <(printf "\nsubjectAltName='DNS:www.example.com'") ```
 spec.openAPIToolset.tlsConfig.caCerts[].displayName <string> (required)	# Required. The name of the allowed custom CA certificates. This can be used to disambiguate the custom CA certificates.
 spec.openAPIToolset.url <string>	# Optional. The server URL of the Open API schema. This field is only set in toolsets in the environment dependencies during the export process if the schema contains a server url. During the import process, if this url is present in the environment dependencies and the schema has the $env_var placeholder, it will replace the placeholder in the schema.
-spec.projectRef <object> (required)	# The project that this resource belongs to.
-spec.projectRef.external <string>	# The `projectID` field of a project, when not managed by Config Connector.
-spec.projectRef.kind <string>	# The kind of the Project resource; optional but must be `Project` if provided.
-spec.projectRef.name <string>	# The `name` field of a `Project` resource.
-spec.projectRef.namespace <string>	# The `namespace` field of a `Project` resource.
+spec.parentRef <object> (required) (immutable)	# The CESApp this CESToolset is created under.
+spec.parentRef.external <string>	# A reference to an externally managed CESApp resource. Should be in the format "projects/{{projectID}}/locations/{{location}}/apps/{{appID}}".
+spec.parentRef.name <string>	# The name of a CESApp resource.
+spec.parentRef.namespace <string>	# The namespace of a CESApp resource.
 spec.resourceID <string>	# The CESToolset name. If not given, the metadata.name will be used.
 spec.toolFakeConfig <object>	# Optional. Configuration for tools behavior in fake mode.
 spec.toolFakeConfig.codeBlock <object>	# Optional. Code block which will be executed instead of a real tool call.
@@ -123,4 +123,5 @@ status.externalRef <string>	# A unique specifier for the CESToolset resource in 
 status.observedGeneration <integer> format=int64	# ObservedGeneration is the generation of the resource that was most recently observed by the Config Connector controller. If this is equal to metadata.generation, then that means that the current reported status reflects the most recent desired state of the resource.
 status.observedState <object>	# ObservedState is the state of the resource as most recently observed in GCP.
 status.observedState.createTime <string>	# Output only. Timestamp when the toolset was created.
+status.observedState.etag <string>	# ETag used to ensure the object hasn't changed during a read-modify-write operation. If the etag is empty, the update will overwrite any concurrent changes.
 status.observedState.updateTime <string>	# Output only. Timestamp when the toolset was last updated.

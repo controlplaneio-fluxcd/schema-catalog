@@ -1,4 +1,4 @@
-# schema source: Prometheus Operator v0.95.2 https://github.com/prometheus-operator/prometheus-operator
+# schema source: Prometheus Operator v0.96.0 https://github.com/prometheus-operator/prometheus-operator
 apiVersion <string> enum=monitoring.coreos.com/v1alpha1
 kind <string> enum=AlertmanagerConfig
 metadata.name <string> (required)
@@ -194,7 +194,7 @@ spec.receivers[].emailConfigs[].tlsConfig.maxVersion <string> enum=TLS10|TLS11|T
 spec.receivers[].emailConfigs[].tlsConfig.minVersion <string> enum=TLS10|TLS11|TLS12|TLS13	# minVersion defines the minimum acceptable TLS version. It requires Prometheus >= v2.35.0 or Thanos >= v0.28.0.
 spec.receivers[].emailConfigs[].tlsConfig.serverName <string>	# serverName is used to verify the hostname for the targets.
 spec.receivers[].emailConfigs[].to <string> min=1	# to defines the email address to send notifications to. This is the recipient address for alert notifications.
-spec.receivers[].msteamsConfigs <[]object>	# msteamsConfigs defines the list of MSTeams configurations. It requires Alertmanager >= 0.26.0.
+spec.receivers[].msteamsConfigs <[]object>	# msteamsConfigs defines the list of MSTeams configurations. It requires Alertmanager >= 0.26.0. Deprecated: Microsoft is deprecating the creation and usage of Microsoft 365 connectors via Microsoft Teams. Consider migrating to Flow-based MSTeamsV2. https://devblogs.microsoft.com/microsoft365dev/retirement-of-office-365-connectors-within-microsoft-teams/
 spec.receivers[].msteamsConfigs[].httpConfig <object>	# httpConfig defines the HTTP client configuration for Teams webhook requests.
 spec.receivers[].msteamsConfigs[].httpConfig.authorization <object>	# authorization defines the authorization header configuration for the client. This is mutually exclusive with BasicAuth and is only available starting from Alertmanager v0.22+.
 spec.receivers[].msteamsConfigs[].httpConfig.authorization.credentials <object>	# credentials defines a key of a Secret in the namespace that contains the credentials for authentication.
@@ -918,6 +918,7 @@ spec.receivers[].rocketchatConfigs[].httpConfig.tlsConfig.serverName <string>	# 
 spec.receivers[].rocketchatConfigs[].iconURL <string>	# iconURL defines the icon URL for the message avatar. This displays a custom image as the message sender's avatar.
 spec.receivers[].rocketchatConfigs[].imageURL <string>	# imageURL defines the image URL to display within the message. This embeds an image directly in the message attachment.
 spec.receivers[].rocketchatConfigs[].linkNames <boolean>	# linkNames defines whether to enable automatic linking of usernames and channels. When true, @username and #channel references become clickable links.
+spec.receivers[].rocketchatConfigs[].messageText <string> min=1	# messageText is a top-level message text, shown above the attachment and used in desktop and push notifications. If unset, notifications show only a generic placeholder. It requires Alertmanager >= v0.35.0.
 spec.receivers[].rocketchatConfigs[].sendResolved <boolean>	# sendResolved defines whether or not to notify about resolved alerts.
 spec.receivers[].rocketchatConfigs[].shortFields <boolean>	# shortFields defines whether to use short fields in the message layout. When true, fields may be displayed side by side to save space.
 spec.receivers[].rocketchatConfigs[].text <string> min=1	# text defines the message text to send. This is optional because attachments can be used instead of or alongside text.
@@ -1066,6 +1067,7 @@ spec.receivers[].slackConfigs[].imageURL <string>	# imageURL defines the URL to 
 spec.receivers[].slackConfigs[].linkNames <boolean>	# linkNames enables automatic linking of channel names and usernames in the message. When true, @channel and @username will be converted to clickable links.
 spec.receivers[].slackConfigs[].messageText <string> min=1	# messageText defines text content of the Slack message. If set, this is sent as the top-level 'text' field in the Slack payload. It requires Alertmanager >= v0.31.0.
 spec.receivers[].slackConfigs[].mrkdwnIn <[]string> min=1	# mrkdwnIn defines which fields should be parsed as Slack markdown. Valid values include "pretext", "text", and "fields".
+spec.receivers[].slackConfigs[].postUpdatesToThread <boolean>	# postUpdatesToThread posts subsequent notifications of an alert group as replies in the thread of the initial message instead of new channel messages. Please note that Webhook URLs do not support threads. It requires Alertmanager >= v0.35.0.
 spec.receivers[].slackConfigs[].pretext <string> min=1	# pretext defines optional text that appears above the message attachment block.
 spec.receivers[].slackConfigs[].sendResolved <boolean>	# sendResolved defines whether or not to notify about resolved alerts.
 spec.receivers[].slackConfigs[].shortFields <boolean>	# shortFields determines whether fields are displayed in a compact format. When true, fields are shown side by side when possible.
@@ -1197,6 +1199,7 @@ spec.receivers[].snsConfigs[].sigv4.secretKey <object>	# secretKey defines the A
 spec.receivers[].snsConfigs[].sigv4.secretKey.key <string> (required)	# The key of the secret to select from. Must be a valid secret key.
 spec.receivers[].snsConfigs[].sigv4.secretKey.name <string> default=""	# Name of the referent. This field is effectively required, but due to backwards compatibility is allowed to be empty. Instances of this type with an empty value here are almost certainly wrong. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
 spec.receivers[].snsConfigs[].sigv4.secretKey.optional <boolean>	# Specify whether the Secret or its key must be defined
+spec.receivers[].snsConfigs[].sigv4.serviceName <string> min=1	# serviceName defines the name of the AWS service to sign requests for. If not specified, the default value is `aps` for Amazon Managed Service for Prometheus (AMP) or `s3` for S3-compatible remote write. It requires Prometheus >= v3.5.0 or Thanos >= v0.40.0. It is currently not supported by Alertmanager.
 spec.receivers[].snsConfigs[].sigv4.useFIPSSTSEndpoint <boolean>	# useFIPSSTSEndpoint defines the FIPS mode for the AWS STS endpoint. It requires Prometheus >= v2.54.0.
 spec.receivers[].snsConfigs[].subject <string> min=1	# subject defines the subject line when the message is delivered to email endpoints. This field is only used when sending to email subscribers of an SNS topic.
 spec.receivers[].snsConfigs[].targetARN <string> min=1	# targetARN defines the mobile platform endpoint ARN if message is delivered via mobile notifications. If you don't specify this value, you must specify a value for the TopicARN or PhoneNumber.
@@ -1314,7 +1317,7 @@ spec.receivers[].telegramConfigs[].httpConfig.tlsConfig.maxVersion <string> enum
 spec.receivers[].telegramConfigs[].httpConfig.tlsConfig.minVersion <string> enum=TLS10|TLS11|TLS12|TLS13	# minVersion defines the minimum acceptable TLS version. It requires Prometheus >= v2.35.0 or Thanos >= v0.28.0.
 spec.receivers[].telegramConfigs[].httpConfig.tlsConfig.serverName <string>	# serverName is used to verify the hostname for the targets.
 spec.receivers[].telegramConfigs[].message <string>	# message defines the message template for the Telegram notification. This is the content that will be sent to the specified chat.
-spec.receivers[].telegramConfigs[].messageThreadID <integer> format=int64	# messageThreadID defines the Telegram Group Topic ID for threaded messages. This allows sending messages to specific topics within Telegram groups. It requires Alertmanager >= 0.26.0.
+spec.receivers[].telegramConfigs[].messageThreadID <integer> format=int64	# messageThreadID defines the Telegram Group Topic ID for threaded messages. This allows sending messages to specific topics within Telegram groups. It requires Alertmanager >= 0.28.0.
 spec.receivers[].telegramConfigs[].parseMode <string> enum=MarkdownV2|Markdown|HTML	# parseMode defines the parse mode for telegram message formatting. Valid values are "MarkdownV2", "Markdown", and "HTML". This determines how text formatting is interpreted in the message.
 spec.receivers[].telegramConfigs[].sendResolved <boolean>	# sendResolved defines whether or not to notify about resolved alerts.
 spec.receivers[].victoropsConfigs <[]object>	# victoropsConfigs defines the list of VictorOps configurations.

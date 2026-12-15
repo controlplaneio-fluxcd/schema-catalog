@@ -37,9 +37,55 @@
               "description": "Destination volume's share name. If not specified, source volume's share name will be used.",
               "type": "string"
             },
-            "storagePool": {
+            "storagePoolRef": {
+              "additionalProperties": false,
               "description": "Required. Existing destination StoragePool name.",
-              "type": "string"
+              "oneOf": [
+                {
+                  "not": {
+                    "required": [
+                      "external"
+                    ]
+                  },
+                  "required": [
+                    "name"
+                  ]
+                },
+                {
+                  "not": {
+                    "anyOf": [
+                      {
+                        "required": [
+                          "name"
+                        ]
+                      },
+                      {
+                        "required": [
+                          "namespace"
+                        ]
+                      }
+                    ]
+                  },
+                  "required": [
+                    "external"
+                  ]
+                }
+              ],
+              "properties": {
+                "external": {
+                  "description": "A reference to an externally managed NetAppStoragePool resource. Should be in the format \"projects/{{projectID}}/locations/{{location}}/storagePools/{{storagePoolID}}\".",
+                  "type": "string"
+                },
+                "name": {
+                  "description": "The name of a NetAppStoragePool resource.",
+                  "type": "string"
+                },
+                "namespace": {
+                  "description": "The namespace of a NetAppStoragePool resource.",
+                  "type": "string"
+                }
+              },
+              "type": "object"
             },
             "tieringPolicy": {
               "additionalProperties": false,
@@ -67,7 +113,7 @@
             }
           },
           "required": [
-            "storagePool"
+            "storagePoolRef"
           ],
           "type": "object"
         },
@@ -78,13 +124,9 @@
           "description": "Resource labels to represent user provided metadata.",
           "type": "object"
         },
-        "location": {
-          "description": "The location of this resource.",
-          "type": "string"
-        },
-        "projectRef": {
+        "parentRef": {
           "additionalProperties": false,
-          "description": "The project that this resource belongs to.",
+          "description": "The NetAppVolume this NetappReplication is created under.",
           "oneOf": [
             {
               "not": {
@@ -118,23 +160,25 @@
           ],
           "properties": {
             "external": {
-              "description": "The `projectID` field of a project, when not managed by Config Connector.",
-              "type": "string"
-            },
-            "kind": {
-              "description": "The kind of the Project resource; optional but must be `Project` if provided.",
+              "description": "A reference to an externally managed NetAppVolume resource. Should be in the format \"projects/{{projectID}}/locations/{{location}}/volumes/{{volumeID}}\".",
               "type": "string"
             },
             "name": {
-              "description": "The `name` field of a `Project` resource.",
+              "description": "The name of a NetAppVolume resource.",
               "type": "string"
             },
             "namespace": {
-              "description": "The `namespace` field of a `Project` resource.",
+              "description": "The namespace of a NetAppVolume resource.",
               "type": "string"
             }
           },
-          "type": "object"
+          "type": "object",
+          "x-kubernetes-validations": [
+            {
+              "message": "parentRef is immutable",
+              "rule": "self == oldSelf"
+            }
+          ]
         },
         "replicationSchedule": {
           "description": "Required. Indicates the schedule for replication.",
@@ -147,8 +191,7 @@
       },
       "required": [
         "destinationVolumeParameters",
-        "location",
-        "projectRef",
+        "parentRef",
         "replicationSchedule"
       ],
       "type": "object"

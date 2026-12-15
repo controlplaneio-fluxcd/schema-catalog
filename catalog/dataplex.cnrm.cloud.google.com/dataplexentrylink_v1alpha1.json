@@ -62,9 +62,55 @@
           "items": {
             "additionalProperties": false,
             "properties": {
-              "name": {
-                "description": "Required. Immutable. The relative resource name of the referenced Entry, of the form: `projects/{project_id_or_number}/locations/{location_id}/entryGroups/{entry_group_id}/entries/{entry_id}`",
-                "type": "string"
+              "entryRef": {
+                "additionalProperties": false,
+                "description": "Required. Immutable. The referenced Entry, in the format `projects/{project_id_or_number}/locations/{location_id}/entryGroups/{entry_group_id}/entries/{entry_id}`.",
+                "oneOf": [
+                  {
+                    "not": {
+                      "required": [
+                        "external"
+                      ]
+                    },
+                    "required": [
+                      "name"
+                    ]
+                  },
+                  {
+                    "not": {
+                      "anyOf": [
+                        {
+                          "required": [
+                            "name"
+                          ]
+                        },
+                        {
+                          "required": [
+                            "namespace"
+                          ]
+                        }
+                      ]
+                    },
+                    "required": [
+                      "external"
+                    ]
+                  }
+                ],
+                "properties": {
+                  "external": {
+                    "description": "A reference to an externally managed DataplexEntry resource. Should be in the format \"projects/{{projectID}}/locations/{{location}}/entryGroups/{{entryGroupID}}/entries/{{entryID}}\".",
+                    "type": "string"
+                  },
+                  "name": {
+                    "description": "The name of a DataplexEntry resource.",
+                    "type": "string"
+                  },
+                  "namespace": {
+                    "description": "The namespace of a DataplexEntry resource.",
+                    "type": "string"
+                  }
+                },
+                "type": "object"
               },
               "path": {
                 "description": "Immutable. The path in the Entry that is referenced in the Entry Link. Empty path denotes that the Entry itself is referenced in the Entry Link.",
@@ -76,20 +122,16 @@
               }
             },
             "required": [
-              "name",
+              "entryRef",
               "type"
             ],
             "type": "object"
           },
           "type": "array"
         },
-        "location": {
-          "description": "The location of this resource.",
-          "type": "string"
-        },
-        "projectRef": {
+        "parentRef": {
           "additionalProperties": false,
-          "description": "The project that this resource belongs to.",
+          "description": "The DataplexEntryGroup this DataplexEntryLink is created under.",
           "oneOf": [
             {
               "not": {
@@ -123,23 +165,25 @@
           ],
           "properties": {
             "external": {
-              "description": "The `projectID` field of a project, when not managed by Config Connector.",
-              "type": "string"
-            },
-            "kind": {
-              "description": "The kind of the Project resource; optional but must be `Project` if provided.",
+              "description": "A reference to an externally managed DataplexEntryGroup resource. Should be in the format \"projects/{{projectID}}/locations/{{location}}/entryGroups/{{entrygroupID}}\".",
               "type": "string"
             },
             "name": {
-              "description": "The `name` field of a `Project` resource.",
+              "description": "The name of a DataplexEntryGroup resource.",
               "type": "string"
             },
             "namespace": {
-              "description": "The `namespace` field of a `Project` resource.",
+              "description": "The namespace of a DataplexEntryGroup resource.",
               "type": "string"
             }
           },
-          "type": "object"
+          "type": "object",
+          "x-kubernetes-validations": [
+            {
+              "message": "parentRef is immutable",
+              "rule": "self == oldSelf"
+            }
+          ]
         },
         "resourceID": {
           "description": "The DataplexEntryLink name. If not given, the metadata.name will be used.",
@@ -149,8 +193,7 @@
       "required": [
         "entryLinkType",
         "entryReferences",
-        "location",
-        "projectRef"
+        "parentRef"
       ],
       "type": "object"
     },
