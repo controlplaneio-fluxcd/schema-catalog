@@ -1,4 +1,4 @@
-# schema source: Capsule v0.15.2 https://github.com/projectcapsule/capsule
+# schema source: Capsule v0.16.0 https://github.com/projectcapsule/capsule
 apiVersion <string> enum=capsule.clastix.io/v1beta2
 kind <string> enum=CapsuleConfiguration (cluster-scoped)
 metadata.name <string> (required)
@@ -113,6 +113,9 @@ spec.impersonation.globalDefaultServiceAccount <string> pattern="^[a-z0-9]([-a-z
 spec.impersonation.globalDefaultServiceAccountNamespace <string> pattern="^[a-z0-9]([-a-z0-9]*[a-z0-9])?(\\\\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*$" max=253	# Namespace of the default ServiceAccount for global resources (GlobalTenantResource) When defined, users are required to use this ServiceAccount anywhere in the cluster unless they explicitly provide their own.
 spec.impersonation.skipTlsVerify <boolean> default=false	# If true, TLS certificate verification is skipped (not recommended for production)
 spec.impersonation.tenantDefaultServiceAccount <string> pattern="^[a-z0-9]([-a-z0-9]*[a-z0-9])?$" max=63	# Default ServiceAccount for namespaced resources (TenantResource) When defined, users are required to use this ServiceAccount within the namespace where they deploy the resource, unless they explicitly provide their own.
+spec.namespaceCleanup <object>	# Forced cleanup of terminating Tenant namespaces.
+spec.namespaceCleanup.gracePeriod <string>	# Time a terminating Tenant namespace is left to the controllers owning its remaining objects, measured from the namespace deletionTimestamp. Once it elapses and no Pods are left, Capsule deletes the remaining objects and removes their finalizers, except the retained ones. Finalizers often release resources outside the namespace, such as Cluster API infrastructure providers powering off and releasing bare-metal hosts, and can need longer than the default. When unset, the cleanup starts 10 seconds after the namespace deletion.
+spec.namespaceCleanup.retainedFinalizers <[]string> max=64	# Finalizers the cleanup never removes, on any resource, so the controllers owning them can complete however long they take. Capsule's own finalizers are always retained on Capsule's resources and need not be listed. A tenant can add a listed finalizer to its own objects, holding its namespace, and the Tenant, in deletion until the finalizer is removed: list only finalizers whose controllers can be trusted to remove them.
 spec.nodeMetadata <object>	# Allows to set the forbidden metadata for the worker nodes that could be patched by a Tenant. This applies only if the Tenant has an active NodeSelector, and the Owner have right to patch their nodes.
 spec.nodeMetadata.forbiddenAnnotations <object>	# Define the annotations that a Tenant Owner cannot set for their nodes.
 spec.nodeMetadata.forbiddenAnnotations.denied <[]string>
