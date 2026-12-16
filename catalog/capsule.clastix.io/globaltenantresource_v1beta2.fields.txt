@@ -1,4 +1,4 @@
-# schema source: Capsule v0.15.2 https://github.com/projectcapsule/capsule
+# schema source: Capsule v0.16.0 https://github.com/projectcapsule/capsule
 apiVersion <string> enum=capsule.clastix.io/v1beta2
 kind <string> enum=GlobalTenantResource (cluster-scoped)
 metadata.name <string> (required)
@@ -6,6 +6,15 @@ spec <object> (required)	# GlobalTenantResourceSpec defines the desired state of
 spec.cordoned <boolean> default=false	# When cordoning a replication it will no longer execute any applies or deletions (paused). This is useful for maintenances
 spec.dependsOn <[]object>	# DependsOn may contain a meta.NamespacedObjectReference slice with references to TenantResource resources that must be ready before this TenantResource can be reconciled.
 spec.dependsOn[].name <string> (required) pattern="^[a-z0-9]([-a-z0-9]*[a-z0-9])?$" max=63	# Name of the referent.
+spec.healthChecks <object>	# HealthChecks optionally requires applied targets to become healthy before Ready. Omitted health checks preserve apply-only readiness and perform no health reads.
+spec.healthChecks.expressions <[]object> max=32	# Expressions override kstatus for the specified API groups and kinds. Expressions receive object and its top-level fields (metadata, spec, status). Evaluated in order: inProgress, failed, current. Requires wait: true.
+spec.healthChecks.expressions[].apiVersion <string> (required) min=1	# APIVersion identifies the API group; the served version is ignored when matching.
+spec.healthChecks.expressions[].current <string> (required) min=1 max=4096	# Current returns true when the target is healthy.
+spec.healthChecks.expressions[].failed <string> max=4096	# Failed returns true on a failed rollout.
+spec.healthChecks.expressions[].inProgress <string> max=4096	# InProgress returns true while reconciliation is ongoing.
+spec.healthChecks.expressions[].kind <string> (required) pattern="^[A-Za-z][A-Za-z0-9]*$" min=1	# Kind identifies the kind whose status is evaluated.
+spec.healthChecks.timeout <string>	# Timeout bounds an incomplete rollout across retries and leader changes. Defaults to five minutes. A completed rollout can start a new assessment.
+spec.healthChecks.wait <boolean>	# Wait requires successfully applied targets to pass health checks before Ready. Omitted or false preserves apply-only readiness and performs no health reads.
 spec.pruningOnDelete <boolean> default=true	# When the replicated resource manifest is deleted, all the objects replicated so far will be automatically deleted. Disable this to keep replicated resources although the deletion of the replication manifest. Deprecated: use resources[].policy.deletion instead. Retained for blocks without a policy.
 spec.resources <[]object> (required)	# Defines the rules to select targeting Namespace, along with the objects that must be replicated.
 spec.resources[].additionalMetadata <object>	# Besides the Capsule metadata required by TenantResource controller, defines additional metadata that must be added to the replicated resources.
@@ -58,7 +67,7 @@ spec.scope <string> enum=Namespace|Tenant|None default="Namespace"	# Resource Sc
 spec.serviceAccount <object>	# Local ServiceAccount which will perform all the actions defined in the TenantResource You must provide permissions accordingly to that ServiceAccount
 spec.serviceAccount.name <string> (required) pattern="^[a-z0-9]([-a-z0-9]*[a-z0-9])?$" max=63	# Name of the referent.
 spec.serviceAccount.namespace <string> (required) pattern="^[a-z0-9]([-a-z0-9]*[a-z0-9])?(\\\\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*$" max=253	# Namespace of the referent.
-spec.settings <object> (required) default={}	# Deprecated: configure resources[].policy instead. Admission converts Settings into policies for blocks without one. Retained as a compatibility fallback for stored resources that have not passed through admission again.
+spec.settings <object> default={}	# Deprecated: configure resources[].policy instead. Admission converts Settings into policies for blocks without one. Retained as a compatibility fallback for stored resources that have not passed through admission again.
 spec.settings.adopt <boolean> default=false	# Enabling this allows TenanResources to interact with objects which were not created by a TenantResource. In this case on prune no deletion of the entire object is made. Deprecated: use resources[].policy.creation: Merge instead.
 spec.settings.force <boolean> default=false	# Force indicates that in case of conflicts with server-side apply, the client should acquire ownership of the conflicting field. You may create collisions with this. Deprecated: use resources[].policy.force instead.
 spec.tenantSelector <object>	# Defines the Tenant selector used target the tenants on which resources must be propagated.
@@ -67,6 +76,32 @@ spec.tenantSelector.matchExpressions[].key <string> (required)	# key is the labe
 spec.tenantSelector.matchExpressions[].operator <string> (required)	# operator represents a key's relationship to a set of values. Valid operators are In, NotIn, Exists and DoesNotExist.
 spec.tenantSelector.matchExpressions[].values <[]string>	# values is an array of string values. If the operator is In or NotIn, the values array must be non-empty. If the operator is Exists or DoesNotExist, the values array must be empty. This array is replaced during a strategic merge patch.
 spec.tenantSelector.matchLabels <map[string]string>	# matchLabels is a map of {key,value} pairs. A single {key,value} in the matchLabels map is equivalent to an element of matchExpressions, whose key field is "key", the operator is "In", and the values array contains only "value". The requirements are ANDed.
+spec.triggerMinInterval <string> default="10s"	# TriggerMinInterval bounds triggered reconciliation frequency across all triggers on this resource. Events within the interval coalesce into one pending reconcile. Spec changes, deletion, manual requests, and periodic resyncs retain their behavior.
+spec.triggers <[]object> max=32	# Triggers request reconciliation on observed namespaced resource changes. Capsule-managed resources never trigger reconciliation. Delivery is best effort; bounded watch memory may skip large objects or updates without a retained old state. resyncPeriod remains the recovery mechanism for missed events.
+spec.triggers[].apiGroups <[]string>	# APIGroups selects explicit API groups. Use "" for the core API group. Wildcards are unsupported.
+spec.triggers[].apiVersions <[]string>	# APIVersions selects explicit API versions, such as "v1". Wildcards are unsupported.
+spec.triggers[].audience <[]object> max=0	# Deprecated: watches do not carry request identities. Audience must be empty.
+spec.triggers[].audience[].kind <string> (required) enum=User|Group|ServiceAccount|Custom
+spec.triggers[].audience[].name <string> (required)
+spec.triggers[].matchConditions <[]object> max=60	# MatchConditions are CEL conditions over object, oldObject and operation. All must match.
+spec.triggers[].matchConditions[].expression <string> (required)	# Expression must evaluate to bool using only the observed event variables: object is the new persisted object (null for DELETE), oldObject is the previous persisted object (null for CREATE), and operation is "CREATE", "UPDATE", or "DELETE". Admission request and authorizer variables are unavailable. For example: operation != 'UPDATE' || object.data != oldObject.data
+spec.triggers[].matchConditions[].name <string> (required)	# Name uniquely identifies this condition within a trigger. It must be a Kubernetes qualified name, optionally prefixed with a DNS subdomain and '/'.
+spec.triggers[].name <string> (required) pattern="^[a-z0-9]([-a-z0-9]*[a-z0-9])?$" min=1 max=63	# Name uniquely identifies this trigger.
+spec.triggers[].namespaceSelector <object>	# NamespaceSelector selects event source namespaces for GlobalTenantResources. TenantResources always observe only their own namespace and cannot set this field.
+spec.triggers[].namespaceSelector.matchExpressions <[]object>	# matchExpressions is a list of label selector requirements. The requirements are ANDed.
+spec.triggers[].namespaceSelector.matchExpressions[].key <string> (required)	# key is the label key that the selector applies to.
+spec.triggers[].namespaceSelector.matchExpressions[].operator <string> (required)	# operator represents a key's relationship to a set of values. Valid operators are In, NotIn, Exists and DoesNotExist.
+spec.triggers[].namespaceSelector.matchExpressions[].values <[]string>	# values is an array of string values. If the operator is In or NotIn, the values array must be non-empty. If the operator is Exists or DoesNotExist, the values array must be empty. This array is replaced during a strategic merge patch.
+spec.triggers[].namespaceSelector.matchLabels <map[string]string>	# matchLabels is a map of {key,value} pairs. A single {key,value} in the matchLabels map is equivalent to an element of matchExpressions, whose key field is "key", the operator is "In", and the values array contains only "value". The requirements are ANDed.
+spec.triggers[].objectSelector <object>	# ObjectSelector matches the labels of either the old or new observed object.
+spec.triggers[].objectSelector.matchExpressions <[]object>	# matchExpressions is a list of label selector requirements. The requirements are ANDed.
+spec.triggers[].objectSelector.matchExpressions[].key <string> (required)	# key is the label key that the selector applies to.
+spec.triggers[].objectSelector.matchExpressions[].operator <string> (required)	# operator represents a key's relationship to a set of values. Valid operators are In, NotIn, Exists and DoesNotExist.
+spec.triggers[].objectSelector.matchExpressions[].values <[]string>	# values is an array of string values. If the operator is In or NotIn, the values array must be non-empty. If the operator is Exists or DoesNotExist, the values array must be empty. This array is replaced during a strategic merge patch.
+spec.triggers[].objectSelector.matchLabels <map[string]string>	# matchLabels is a map of {key,value} pairs. A single {key,value} in the matchLabels map is equivalent to an element of matchExpressions, whose key field is "key", the operator is "In", and the values array contains only "value". The requirements are ANDed.
+spec.triggers[].operations <[]string>	# Operations selects observed CREATE, UPDATE, and DELETE events. A single "*" selects all three. CONNECT is unsupported by watches.
+spec.triggers[].resources <[]string>	# Resources selects explicit plural top-level resource names, such as "configmaps". Wildcards are unsupported. Subresources, such as "pods/log", are unsupported.
+spec.triggers[].scope <string>	# Scope may be omitted or set to "Namespaced". Watches only observe namespaced resources.
 status <object>	# GlobalTenantResourceStatus defines the observed state of GlobalTenantResource.
 status.conditions <[]object>	# Condition of the GlobalTenantResource.
 status.conditions[].lastTransitionTime <string> (required) format=date-time	# lastTransitionTime is the last time the condition transitioned from one status to another. This should be when the underlying condition changed. If that is not known, then using the time when the API field changed is acceptable.
@@ -75,6 +110,19 @@ status.conditions[].observedGeneration <integer> format=int64 min=0	# observedGe
 status.conditions[].reason <string> (required) pattern="^[A-Za-z]([A-Za-z0-9_,:]*[A-Za-z0-9_])?$" min=1 max=1024	# reason contains a programmatic identifier indicating the reason for the condition's last transition. Producers of specific condition types may define expected values and meanings for this field, and whether the values are considered a guaranteed API. The value should be a CamelCase string. This field may not be empty.
 status.conditions[].status <string> (required) enum=True|False|Unknown	# status of the condition, one of True, False, Unknown.
 status.conditions[].type <string> (required) pattern="^([a-z0-9]([-a-z0-9]*[a-z0-9])?(\\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*/)?(([A-Za-z0-9][-A-Za-z0-9_.]*)?[A-Za-z0-9])$" max=316	# type of condition in CamelCase or in foo.example.com/CamelCase.
+status.health <object>	# Health records the durable rollout deadline and bounded health-check progress.
+status.health.applying <boolean>	# Applying prevents observations from completing while a full apply is in flight.
+status.health.cursor <integer> format=int32 min=0
+status.health.deadline <string> (required) format=date-time
+status.health.failed <boolean>
+status.health.message <string> max=1024
+status.health.nextCheckAt <string> format=date-time
+status.health.observedGeneration <integer> (required) format=int64
+status.health.pending <boolean>
+status.health.requestedAt <string> (required) format=date-time
+status.health.revision <string> (required)
+status.health.startedAt <string> (required) format=date-time
+status.nextResyncAt <string> format=date-time	# NextResyncAt is the next periodic resync deadline for trigger-enabled replications.
 status.observedGeneration <integer> format=int64	# ObservedGeneration is the most recent generation the controller has observed.
 status.processedItems <[]object>	# List of resources managed by the API object.
 status.processedItems[].group <string>
@@ -85,6 +133,10 @@ status.processedItems[].origin <string>
 status.processedItems[].status <object>
 status.processedItems[].status.clusterScoped <boolean>	# Indicates whether the referenced resource is cluster-scoped.
 status.processedItems[].status.created <boolean>	# Indicates wether the resource was created or adopted
+status.processedItems[].status.health <object>	# Health pins an opt-in health check to the successfully applied object.
+status.processedItems[].status.health.digest <string> (required)	# Digest identifies an opaque content-write revision, including objects without generations. It is not a checksum of rendered manifests or Secret values.
+status.processedItems[].status.health.generation <integer> (required) format=int64
+status.processedItems[].status.health.uid <string> (required)	# UID is a type that holds unique ID values, including UUIDs. Because we don't ONLY use UUIDs, this is an alias to string. Being a type captures intent and helps make sure that UIDs and names do not get conflated.
 status.processedItems[].status.lastApply <string> format=date-time	# An opaque value that represents the internal version of this object that can be used by clients to determine when objects have changed. May be used for optimistic concurrency, change detection, and the watch operation on a resource or set of resources. Clients must treat these values as opaque and passed unmodified back to the server. They may only be valid for a particular resource or set of resources. Populated by the system. Read-only. Value must be treated as opaque by clients and . More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#concurrency-control-and-consistency
 status.processedItems[].status.message <string> max=32768	# message is a human readable message indicating details about the transition. This may be an empty string.
 status.processedItems[].status.policy <object>	# Policy is a lifecycle snapshot for protection and cleanup. Conditions are evaluated from the source block and omitted here. Failed updates retain the previous snapshot; a first successful content write records its policy even if metadata reconciliation fails, so cleanup respects explicit retention. An absent policy on an already applied item preserves legacy behavior.
@@ -101,3 +153,6 @@ status.serviceAccount <object>	# Serviceaccount used for impersonation
 status.serviceAccount.name <string> (required) pattern="^[a-z0-9]([-a-z0-9]*[a-z0-9])?$" max=63	# Name of the referent.
 status.serviceAccount.namespace <string> (required) pattern="^[a-z0-9]([-a-z0-9]*[a-z0-9])?(\\\\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*$" max=253	# Namespace of the referent.
 status.size <integer> (required)	# Number of managed resources.
+status.trigger <object>	# Trigger records the last watch notification handled by this controller.
+status.trigger.lastTriggeredAt <string> (required) format=date-time	# LastTriggeredAt is the start of the last triggered reconcile, including failed attempts.
+status.trigger.observedRequest <string> (required)	# ObservedRequest identifies the notification included in the last triggered reconcile.
