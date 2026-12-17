@@ -264,7 +264,7 @@
       "description": "spec defines the desired behavior of a Workload.",
       "properties": {
         "compositePodGroupTemplates": {
-          "description": "compositePodGroupTemplates is the list of CompositePodGroup templates that make up the Workload. The maximum number of templates is 8. This field is immutable. Exactly one of CompositePodGroupTemplates and PodGroupTemplates must be set.\n\nThis field is used only when the CompositePodGroup feature gate is enabled.",
+          "description": "compositePodGroupTemplates is the list of CompositePodGroup templates that make up the Workload. The maximum number of templates is 8. Templates cannot be added or removed after the workload is created. Existing templates may still be updated where their individual fields allow it. Exactly one of CompositePodGroupTemplates and PodGroupTemplates must be set.\n\nThis field is used only when the CompositePodGroup feature gate is enabled.",
           "items": {
             "additionalProperties": false,
             "description": "CompositePodGroupTemplate represents a template for a CompositePodGroup with a scheduling policy.",
@@ -359,7 +359,7 @@
                       "type": "string"
                     },
                     "preemptionPolicy": {
-                      "description": "preemptionPolicy is the Policy for preempting pods/podgroups with lower priority. One of Never, PreemptLowerPriority. This field is immutable. This field is available only when the PodGroupPreemptionPolicy feature gate is enabled.",
+                      "description": "preemptionPolicy is the Policy for preempting pods/podgroups with lower priority. One of Never, PreemptLowerPriority. This field is immutable.",
                       "type": [
                         "string",
                         "null"
@@ -432,7 +432,7 @@
                             "description": "TopologyConstraint defines a topology constraint for a PodGroup.",
                             "properties": {
                               "key": {
-                                "description": "key specifies the key of the node label representing the topology domain. All pods within the PodGroup must be colocated within the same domain instance. Different PodGroups can land on different domain instances even if they derive from the same PodGroupTemplate. Examples: \"topology.kubernetes.io/rack\"",
+                                "description": "key specifies the key of the node label representing the topology domain. All pods within the PodGroup must be colocated within the same domain instance. Different PodGroups can land on different domain instances even if they derive from the same PodGroupTemplate. Nodes where this label is missing or has an empty value do not belong to any domain instance, so pods within the PodGroup cannot be scheduled onto them. Examples: \"topology.kubernetes.io/rack\"",
                                 "type": "string"
                               }
                             },
@@ -514,14 +514,14 @@
                 "x-kubernetes-list-type": "map"
               },
               "preemptionPolicy": {
-                "description": "preemptionPolicy is the Policy for preempting pods/podgroups with lower priority. One of Never, PreemptLowerPriority. This field is immutable. This field is available only when the PodGroupPreemptionPolicy feature gate is enabled.",
+                "description": "preemptionPolicy is the Policy for preempting pods/podgroups with lower priority. One of Never, PreemptLowerPriority. This field is immutable.",
                 "type": [
                   "string",
                   "null"
                 ]
               },
               "priority": {
-                "description": "priority is the value of priority of composite pod groups created from this template. Various system components use this field to find the priority of the composite pod group. When Priority Admission Controller is enabled, it prevents users from setting this field. The admission controller populates this field from PriorityClassName. The higher the value, the higher the priority. This field is immutable.",
+                "description": "priority is the value of priority of composite pod groups created from this template. Various system components use this field to find the priority of the composite pod group. The higher the value, the higher the priority. This field is immutable.",
                 "format": "int32",
                 "type": [
                   "integer",
@@ -529,7 +529,7 @@
                 ]
               },
               "priorityClassName": {
-                "description": "priorityClassName indicates the priority that should be considered when scheduling a composite pod group created from this template. If no priority class is specified, admission control can set this to the global default priority class if it exists. Otherwise, composite pod groups created from this template will have the priority set to zero. This field is immutable.",
+                "description": "priorityClassName indicates the priority that should be considered when scheduling a composite pod group created from this template. This field is immutable.",
                 "type": [
                   "string",
                   "null"
@@ -546,7 +546,7 @@
                       "description": "TopologyConstraint defines a topology constraint for a PodGroup.",
                       "properties": {
                         "key": {
-                          "description": "key specifies the key of the node label representing the topology domain. All pods within the PodGroup must be colocated within the same domain instance. Different PodGroups can land on different domain instances even if they derive from the same PodGroupTemplate. Examples: \"topology.kubernetes.io/rack\"",
+                          "description": "key specifies the key of the node label representing the topology domain. All pods within the PodGroup must be colocated within the same domain instance. Different PodGroups can land on different domain instances even if they derive from the same PodGroupTemplate. Nodes where this label is missing or has an empty value do not belong to any domain instance, so pods within the PodGroup cannot be scheduled onto them. Examples: \"topology.kubernetes.io/rack\"",
                           "type": "string"
                         }
                       },
@@ -576,7 +576,7 @@
                 "description": "schedulingPolicy defines the scheduling policy for this template.",
                 "properties": {
                   "basic": {
-                    "description": "basic specifies that the groups of this composite group should be scheduled independently. This field is immutable.",
+                    "description": "basic specifies that the groups of this composite group should be scheduled independently. Setting this field at group creation time opts this group to basic scheduling; this field cannot be changed afterward.",
                     "type": [
                       "object",
                       "null"
@@ -586,10 +586,10 @@
                   },
                   "gang": {
                     "additionalProperties": false,
-                    "description": "gang specifies that the groups of this composite group should be scheduled using all-or-nothing semantics.",
+                    "description": "gang specifies that the groups of this composite group should be scheduled using all-or-nothing semantics. Setting this field at group creation time opts this group to gang scheduling; this field cannot be set or unset afterward. The minGroupCount field within Gang scheduling policy remains mutable after group creation.",
                     "properties": {
                       "minGroupCount": {
-                        "description": "minGroupCount is the minimum number of child groups that must be schedulable or scheduled at the same time for the scheduler to admit the entire group. It must be a positive integer.",
+                        "description": "minGroupCount is the minimum number of child groups that must be schedulable or scheduled at the same time for the scheduler to admit the entire group. It must be a positive integer. This field is mutable to support workload scaling.\n\nNote that the scheduler operates on an eventually consistent model. Updates to minGroupCount may not be immediately reflected in scheduling decisions due to propagation delays. If minGroupCount is updated while a scheduling cycle is in progress for that group, the new value may not take effect until the next cycle. Moreover, minGroupCount is only enforced during scheduling, meaning that modifications to this field do not affect already-scheduled pods, applying only to those evaluated in future cycles.",
                         "format": "int32",
                         "type": "integer"
                       }
@@ -607,7 +607,7 @@
                 },
                 "type": "object",
                 "x-flux-schema-type": "CompositePodGroupSchedulingPolicy",
-                "x-flux-schema-type-description": "CompositePodGroupSchedulingPolicy defines the scheduling configuration for a CompositePodGroup. Exactly one policy must be set."
+                "x-flux-schema-type-description": "CompositePodGroupSchedulingPolicy defines the scheduling configuration for a CompositePodGroup. Exactly one policy must be set. The policy is chosen at creation time by setting either the Basic or Gang field. The CompositePodGroup may not change policy after creation. Fields within chosen policy may be updated after creation when their individual fields allow it."
               }
             },
             "required": [
@@ -699,7 +699,7 @@
                 "type": "string"
               },
               "preemptionPolicy": {
-                "description": "preemptionPolicy is the Policy for preempting pods/podgroups with lower priority. One of Never, PreemptLowerPriority. This field is immutable. This field is available only when the PodGroupPreemptionPolicy feature gate is enabled.",
+                "description": "preemptionPolicy is the Policy for preempting pods/podgroups with lower priority. One of Never, PreemptLowerPriority. This field is immutable.",
                 "type": [
                   "string",
                   "null"
@@ -772,7 +772,7 @@
                       "description": "TopologyConstraint defines a topology constraint for a PodGroup.",
                       "properties": {
                         "key": {
-                          "description": "key specifies the key of the node label representing the topology domain. All pods within the PodGroup must be colocated within the same domain instance. Different PodGroups can land on different domain instances even if they derive from the same PodGroupTemplate. Examples: \"topology.kubernetes.io/rack\"",
+                          "description": "key specifies the key of the node label representing the topology domain. All pods within the PodGroup must be colocated within the same domain instance. Different PodGroups can land on different domain instances even if they derive from the same PodGroupTemplate. Nodes where this label is missing or has an empty value do not belong to any domain instance, so pods within the PodGroup cannot be scheduled onto them. Examples: \"topology.kubernetes.io/rack\"",
                           "type": "string"
                         }
                       },

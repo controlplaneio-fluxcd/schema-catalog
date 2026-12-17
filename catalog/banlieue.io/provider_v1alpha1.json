@@ -774,6 +774,13 @@
                       "pattern": "^arn:aws(-cn|-us-gov)?:iam::[0-9]{12}:role/([!-~]{0,510}/)?[A-Za-z0-9+=,.@_-]{1,64}$",
                       "type": "string"
                     },
+                    "sessionDurationSeconds": {
+                      "description": "`AssumeRole` mode only (`credentialsRef` and `roleArn` both set): how\nlong the session minted for one publish or delete Job lasts, 900 to\n43200 seconds, and also bounded by the role's maximum session\nduration. The provider mints one session per Job from its access key\nand hands the Job only that session; the Job cannot refresh it, so it\nmust outlast the upload and import. Unset: 3600. Ignored with web\nidentity, where the Job exchanges its own token.",
+                      "maximum": 43200,
+                      "minimum": 900,
+                      "nullable": true,
+                      "type": "integer"
+                    },
                     "stagingBucket": {
                       "description": "The admin-owned S3 bucket the disk is staged in, in the `Provider`'s\nregion, with block public access on and a lifecycle rule expiring\nobjects after a day. banlieue never creates or deletes it; it deletes\neach object once its import completes. Dots are refused: they break\nvirtual-hosted-style HTTPS.",
                       "pattern": "^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$",
@@ -798,7 +805,7 @@
                   "type": "string"
                 },
                 "roleArn": {
-                  "description": "ARN of the IAM role the provider acts as:\n`arn:aws:iam::<account>:role/<path/><name>`. Its partition must be the\nregion's. What it means depends on `connection.credentialsRef`\n(ADR-0185 Decision 1):\n\n- no `credentialsRef`: required. The provider assumes it with\n  `AssumeRoleWithWebIdentity`, whose trust policy names this\n  provider's ServiceAccount as the subject (ADR-0159).\n- `credentialsRef`, no `roleArn`: the access key in the Secret signs\n  requests directly and its own identity is the runtime identity;\n  `stsEndpoint`, `publisher` and the session options are refused.\n- `credentialsRef` and `roleArn`: the key calls `sts:AssumeRole` on\n  this role and the session signs requests (`roleSessionName`,\n  `externalId`, `sessionDurationSeconds` and `stsEndpoint` apply);\n  `publisher` is refused.",
+                  "description": "ARN of the IAM role the provider acts as:\n`arn:aws:iam::<account>:role/<path/><name>`. Its partition must be the\nregion's. What it means depends on `connection.credentialsRef`\n(ADR-0185 Decision 1):\n\n- no `credentialsRef`: required. The provider assumes it with\n  `AssumeRoleWithWebIdentity`, whose trust policy names this\n  provider's ServiceAccount as the subject (ADR-0159).\n- `credentialsRef`, no `roleArn`: the access key in the Secret signs\n  requests directly and its own identity is the runtime identity;\n  `stsEndpoint`, `publisher` and the session options are refused.\n- `credentialsRef` and `roleArn`: the key calls `sts:AssumeRole` on\n  this role and the session signs requests (`roleSessionName`,\n  `externalId`, `sessionDurationSeconds` and `stsEndpoint` apply);\n  `publisher` is allowed, and the key then assumes\n  `publisher.roleArn` once per publish Job.",
                   "nullable": true,
                   "pattern": "^arn:aws(-cn|-us-gov)?:iam::[0-9]{12}:role/([!-~]{0,510}/)?[A-Za-z0-9+=,.@_-]{1,64}$",
                   "type": "string"

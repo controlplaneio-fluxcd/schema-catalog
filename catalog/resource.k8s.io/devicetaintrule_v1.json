@@ -12,7 +12,7 @@
     },
     "metadata": {
       "additionalProperties": false,
-      "description": "Standard object metadata",
+      "description": "metadata is the standard object's metadata.",
       "properties": {
         "annotations": {
           "additionalProperties": {
@@ -261,28 +261,35 @@
     },
     "spec": {
       "additionalProperties": false,
-      "description": "Spec specifies the selector and one taint.\n\nChanging the spec automatically increments the metadata.generation number.",
+      "description": "spec specifies the selector and one taint.\n\nChanging the spec automatically increments the metadata.generation number.",
       "properties": {
         "deviceSelector": {
           "additionalProperties": false,
-          "description": "DeviceSelector defines which device(s) the taint is applied to. All selector criteria must be satisfied for a device to match. The empty selector matches all devices. Without a selector, no devices are matches.",
+          "description": "deviceSelector defines which device(s) the taint is applied to. All selector criteria must be satisfied for a device to match. The empty selector matches all devices. Without a selector, no devices are matches.",
           "properties": {
+            "all": {
+              "description": "all explicitly selects every device from every driver in the cluster when set to true. It must not be combined with driver, pool, or device: those must all be unset when all is true.\n\nLeaving driver, pool, and device all unset also selects every device, for historical reasons, but doing so without setting all is deprecated and may be rejected in a future release. Set all explicitly instead.",
+              "type": [
+                "boolean",
+                "null"
+              ]
+            },
             "device": {
-              "description": "If device is set, only devices with that name are selected. This field corresponds to slice.spec.devices[].name.\n\nSetting also driver and pool may be required to avoid ambiguity, but is not required.",
+              "description": "device represents the name of the device. If device is set, only devices with that name are selected. This field corresponds to slice.spec.devices[].name.\n\nSetting also driver and pool may be required to avoid ambiguity, but is not required.",
               "type": [
                 "string",
                 "null"
               ]
             },
             "driver": {
-              "description": "If driver is set, only devices from that driver are selected. This fields corresponds to slice.spec.driver.",
+              "description": "driver is the driver name. If driver is set, only devices from that driver are selected. This fields corresponds to slice.spec.driver.",
               "type": [
                 "string",
                 "null"
               ]
             },
             "pool": {
-              "description": "If pool is set, only devices in that pool are selected.\n\nAlso setting the driver name may be useful to avoid ambiguity when different drivers use the same pool name, but this is not required because selecting pools from different drivers may also be useful, for example when drivers with node-local devices use the node name as their pool name.",
+              "description": "pool is the pool name. If pool is set, only devices in that pool are selected.\n\nAlso setting the driver name may be useful to avoid ambiguity when different drivers use the same pool name, but this is not required because selecting pools from different drivers may also be useful, for example when drivers with node-local devices use the node name as their pool name.",
               "type": [
                 "string",
                 "null"
@@ -298,18 +305,18 @@
         },
         "taint": {
           "additionalProperties": false,
-          "description": "The taint that gets applied to matching devices.",
+          "description": "taint is the taint that gets applied to matching devices.",
           "properties": {
             "effect": {
-              "description": "The effect of the taint on claims that do not tolerate the taint and through such claims on the pods using them.\n\nValid effects are None, NoSchedule and NoExecute. PreferNoSchedule as used for nodes is not valid here. More effects may get added in the future. Consumers must treat unknown effects like None.",
+              "description": "effect is the effect of the taint on claims that do not tolerate the taint and through such claims on the pods using them.\n\nValid effects are None, NoSchedule and NoExecute. PreferNoSchedule as used for nodes is not valid here. More effects may get added in the future. Consumers must treat unknown effects like None.",
               "type": "string"
             },
             "key": {
-              "description": "The taint key to be applied to a device. Must be a label name.",
+              "description": "key is the taint key to be applied to a device. Must be a label name.",
               "type": "string"
             },
             "timeAdded": {
-              "description": "TimeAdded represents the time at which the taint was added or (only in a DeviceTaintRule) the effect was modified. Added automatically during create or update if not set.\n\nIn addition, in a DeviceTaintRule a value provided during an update gets replaced with the current time if the provided value is the same as the old one and the new effect is different. Changing the key and/or value while keeping the effect unchanged is possible and does not update the time stamp because the eviction which uses it is either already started (NoExecute) or not started yet (NoEffect, NoSchedule).",
+              "description": "timeAdded represents the time at which the taint was added or (only in a DeviceTaintRule) the effect was modified. Added automatically during create or update if not set.\n\nIn addition, in a DeviceTaintRule a value provided during an update gets replaced with the current time if the provided value is the same as the old one and the new effect is different. Changing the key and/or value while keeping the effect unchanged is possible and does not update the time stamp because the eviction which uses it is either already started (NoExecute) or not started yet (NoEffect, NoSchedule).",
               "format": "date-time",
               "type": [
                 "string",
@@ -319,7 +326,7 @@
               "x-flux-schema-type-description": "Time is a wrapper around time.Time which supports correct marshaling to YAML and JSON.  Wrappers are provided for many of the factory methods that the time package offers."
             },
             "value": {
-              "description": "The taint value corresponding to the taint key. Must be a label value.",
+              "description": "value is the taint value corresponding to the taint key. Must be a label value.",
               "type": [
                 "string",
                 "null"
@@ -344,10 +351,10 @@
     },
     "status": {
       "additionalProperties": false,
-      "description": "Status provides information about what was requested in the spec.",
+      "description": "status provides information about what was requested in the spec.",
       "properties": {
         "conditions": {
-          "description": "Conditions provide information about the state of the DeviceTaintRule and the cluster at some point in time, in a machine-readable and human-readable format.\n\nThe following condition is currently defined as part of this API, more may get added: - Type: EvictionInProgress - Status: True if there are currently pods which need to be evicted, False otherwise\n  (includes the effects which don't cause eviction).\n- Reason: not specified, may change - Message: includes information about number of pending pods and already evicted pods\n  in a human-readable format, updated periodically, may change\n\nFor `effect: None`, the condition above gets set once for each change to the spec, with the message containing information about what would happen if the effect was `NoExecute`. This feedback can be used to decide whether changing the effect to `NoExecute` will work as intended. It only gets set once to avoid having to constantly update the status.\n\nMust have 8 or fewer entries.",
+          "description": "conditions provide information about the state of the DeviceTaintRule and the cluster at some point in time, in a machine-readable and human-readable format.\n\nThe following condition is currently defined as part of this API, more may get added: - Type: EvictionInProgress - Status: True if there are currently pods which need to be evicted, False otherwise\n  (includes the effects which don't cause eviction).\n- Reason: not specified, may change - Message: includes information about number of pending pods and already evicted pods\n  in a human-readable format, updated periodically, may change\n\nFor `effect: None`, the condition above gets set once for each change to the spec, with the message containing information about what would happen if the effect was `NoExecute`. This feedback can be used to decide whether changing the effect to `NoExecute` will work as intended. It only gets set once to avoid having to constantly update the status.\n\nMust have 8 or fewer entries.",
           "items": {
             "additionalProperties": false,
             "description": "Condition contains details for one aspect of the current state of this API Resource.",
@@ -361,7 +368,10 @@
               },
               "message": {
                 "description": "message is a human readable message indicating details about the transition. This may be an empty string.",
-                "type": "string"
+                "type": [
+                  "string",
+                  "null"
+                ]
               },
               "observedGeneration": {
                 "description": "observedGeneration represents the .metadata.generation that the condition was set based upon. For instance, if .metadata.generation is currently 12, but the .status.conditions[x].observedGeneration is 9, the condition is out of date with respect to the current state of the instance.",
@@ -388,8 +398,7 @@
               "type",
               "status",
               "lastTransitionTime",
-              "reason",
-              "message"
+              "reason"
             ],
             "type": "object",
             "x-flux-schema-type": "Condition",
