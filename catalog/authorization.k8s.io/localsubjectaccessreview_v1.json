@@ -263,6 +263,29 @@
       "additionalProperties": false,
       "description": "spec holds information about the request being evaluated.  spec.namespace must be equal to the namespace you made the request against.  If empty, it is defaulted.",
       "properties": {
+        "authorizationOptions": {
+          "additionalProperties": false,
+          "description": "authorizationOptions contains options for specifying the client's authorization abilities. If unset, only unconditional authorization is supported, for backwards-compatibility. Requires the ConditionalAuthorization feature to be enabled.",
+          "properties": {
+            "handledDecisionTypes": {
+              "description": "handledDecisionTypes specifies what decision types the client can handle in the context it is in. Currently valid values are: - [Allow, Deny, NoOpinion] (for conditions-unaware clients) or - [Allow, Deny, NoOpinion, ConditionsMap, Union, ...] (for conditions-aware clients) If the authorizer would like to return conditions, but the client does not opt in to handle those here,\n  the authorizer must fail closed to a safe unconditional decision\n  (Deny if any Deny conditions were present, otherwise NoOpinion).\nOrder does not matter in this slice; set semantics should be used. The server does not reject unrecognized decision types, but focuses on whether the client supports a mode that the server does. All clients must support \"classic\", conditions-unaware authorization.",
+              "items": {
+                "type": "string"
+              },
+              "type": "array",
+              "x-kubernetes-list-type": "set"
+            }
+          },
+          "required": [
+            "handledDecisionTypes"
+          ],
+          "type": [
+            "object",
+            "null"
+          ],
+          "x-flux-schema-type": "AuthorizationOptions",
+          "x-flux-schema-type-description": "AuthorizationOptions contains options for specifying the client's authorization abilities."
+        },
         "extra": {
           "additionalProperties": {
             "items": {
@@ -516,11 +539,299 @@
       "description": "status is filled in by the server and indicates whether the request is allowed or not",
       "properties": {
         "allowed": {
-          "description": "allowed is required. True if the action would be allowed, false otherwise.",
-          "type": "boolean"
+          "description": "allowed is true if the action would be allowed, false otherwise. allowed=true is mutually exclusive with denied=true and conditionalDecision != nil.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "conditionalDecision": {
+          "additionalProperties": false,
+          "description": "conditionalDecision represents a conditional decision returned by the authorizer. When conditionalDecision is set, allowed, denied, reason and evaluationError must have their zero values. The top-level decision type should be ConditionsAwareDecisionTypeConditionsMap or ConditionsAwareDecisionTypeUnion, as Allow/Deny/NoOpinion decisions can be represented with SubjectAccessReviewStatus.Allowed and SubjectAccessReviewStatus.Denied alone. May only be set if spec.authorizationOptions.handledDecisionTypes includes `ConditionsMap` and `Union`. Requires the ConditionalAuthorization feature to be enabled.",
+          "properties": {
+            "allow": {
+              "additionalProperties": false,
+              "description": "allow represents an unconditional Allow decision. Must be non-null when type == \"Allow\", otherwise this field must be unset.",
+              "properties": {
+                "evaluationError": {
+                  "description": "evaluationError is an indication that some error occurred during the authorization check. It is entirely possible to get an error and be able to continue determine authorization status in spite of it. For instance, RBAC can be missing a role, but enough roles are still present and bound to reason about the request.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "reason": {
+                  "description": "reason is optional. It indicates why a request was allowed or denied.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "type": [
+                "object",
+                "null"
+              ],
+              "x-flux-schema-type": "UnconditionalDecision",
+              "x-flux-schema-type-description": "UnconditionalDecision represents the data associated with an unconditional decision."
+            },
+            "conditionsMap": {
+              "additionalProperties": false,
+              "description": "conditionsMap represents a conditional decision, modelled as a map of conditions. Must be non-null when type == \"ConditionsMap\", otherwise this field must be unset.",
+              "properties": {
+                "allowConditions": {
+                  "description": "allowConditions contains the conditions with Allow effect. If any such condition evaluates to true, the ConditionsMap as a whole must evaluate to Allow.",
+                  "items": {
+                    "additionalProperties": false,
+                    "description": "Condition represents a single authorization condition to be evaluated against data available later in the request chain, e.g. objects available in admission.",
+                    "properties": {
+                      "condition": {
+                        "description": "condition returns a string encoding of the condition to be evaluated. It is a pure, deterministic function from ConditionsData to a boolean (or error). Might or might not be human-readable. Optional, if the ID alone is enough for the authorizer to know how to evaluate the condition.",
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "description": {
+                        "description": "description is an optional human-friendly description that can be shown as an error message or for debugging. Optional.",
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "id": {
+                        "description": "id uniquely identifies this condition within the scope of the authorizer that authored it and ConditionsMap it is part of. Validated as a Kubernetes label key. Any domain of form *.k8s.io or *.kubernetes.io is reserved for Kubernetes use.",
+                        "type": "string"
+                      },
+                      "type": {
+                        "description": "type describes the type of the condition, if there are multiple possibilities. Should be formatted as a Kubernetes label key. Any domain of form *.k8s.io or *.kubernetes.io is reserved for Kubernetes use. authorizer.kubernetes.io/cel is a conditions type for CEL, handled by kube-apiserver. Optional. Can be omitted if the authorizer already knows how to evaluate the condition.",
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "id"
+                    ],
+                    "type": "object",
+                    "x-flux-schema-type": "Condition",
+                    "x-flux-schema-type-description": "Condition represents a single authorization condition to be evaluated against data available later in the request chain, e.g. objects available in admission."
+                  },
+                  "type": [
+                    "array",
+                    "null"
+                  ],
+                  "x-kubernetes-list-map-keys": [
+                    "id"
+                  ],
+                  "x-kubernetes-list-type": "map"
+                },
+                "denyConditions": {
+                  "description": "denyConditions contains the conditions with Deny effect. If any such condition evaluates to true or error, the ConditionsMap as a whole must evaluate to Deny.",
+                  "items": {
+                    "additionalProperties": false,
+                    "description": "Condition represents a single authorization condition to be evaluated against data available later in the request chain, e.g. objects available in admission.",
+                    "properties": {
+                      "condition": {
+                        "description": "condition returns a string encoding of the condition to be evaluated. It is a pure, deterministic function from ConditionsData to a boolean (or error). Might or might not be human-readable. Optional, if the ID alone is enough for the authorizer to know how to evaluate the condition.",
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "description": {
+                        "description": "description is an optional human-friendly description that can be shown as an error message or for debugging. Optional.",
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "id": {
+                        "description": "id uniquely identifies this condition within the scope of the authorizer that authored it and ConditionsMap it is part of. Validated as a Kubernetes label key. Any domain of form *.k8s.io or *.kubernetes.io is reserved for Kubernetes use.",
+                        "type": "string"
+                      },
+                      "type": {
+                        "description": "type describes the type of the condition, if there are multiple possibilities. Should be formatted as a Kubernetes label key. Any domain of form *.k8s.io or *.kubernetes.io is reserved for Kubernetes use. authorizer.kubernetes.io/cel is a conditions type for CEL, handled by kube-apiserver. Optional. Can be omitted if the authorizer already knows how to evaluate the condition.",
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "id"
+                    ],
+                    "type": "object",
+                    "x-flux-schema-type": "Condition",
+                    "x-flux-schema-type-description": "Condition represents a single authorization condition to be evaluated against data available later in the request chain, e.g. objects available in admission."
+                  },
+                  "type": [
+                    "array",
+                    "null"
+                  ],
+                  "x-kubernetes-list-map-keys": [
+                    "id"
+                  ],
+                  "x-kubernetes-list-type": "map"
+                },
+                "noOpinionConditions": {
+                  "description": "noOpinionConditions contains the conditions with NoOpinion effect. If any such condition evaluates to true or error, the ConditionsMap as a whole must evaluate to NoOpinion.",
+                  "items": {
+                    "additionalProperties": false,
+                    "description": "Condition represents a single authorization condition to be evaluated against data available later in the request chain, e.g. objects available in admission.",
+                    "properties": {
+                      "condition": {
+                        "description": "condition returns a string encoding of the condition to be evaluated. It is a pure, deterministic function from ConditionsData to a boolean (or error). Might or might not be human-readable. Optional, if the ID alone is enough for the authorizer to know how to evaluate the condition.",
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "description": {
+                        "description": "description is an optional human-friendly description that can be shown as an error message or for debugging. Optional.",
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "id": {
+                        "description": "id uniquely identifies this condition within the scope of the authorizer that authored it and ConditionsMap it is part of. Validated as a Kubernetes label key. Any domain of form *.k8s.io or *.kubernetes.io is reserved for Kubernetes use.",
+                        "type": "string"
+                      },
+                      "type": {
+                        "description": "type describes the type of the condition, if there are multiple possibilities. Should be formatted as a Kubernetes label key. Any domain of form *.k8s.io or *.kubernetes.io is reserved for Kubernetes use. authorizer.kubernetes.io/cel is a conditions type for CEL, handled by kube-apiserver. Optional. Can be omitted if the authorizer already knows how to evaluate the condition.",
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "id"
+                    ],
+                    "type": "object",
+                    "x-flux-schema-type": "Condition",
+                    "x-flux-schema-type-description": "Condition represents a single authorization condition to be evaluated against data available later in the request chain, e.g. objects available in admission."
+                  },
+                  "type": [
+                    "array",
+                    "null"
+                  ],
+                  "x-kubernetes-list-map-keys": [
+                    "id"
+                  ],
+                  "x-kubernetes-list-type": "map"
+                }
+              },
+              "type": [
+                "object",
+                "null"
+              ],
+              "x-flux-schema-type": "ConditionsMap",
+              "x-flux-schema-type-description": "ConditionsMap represents a map of conditions, keyed by ID across all conditions, across all effects. The ConditionsMap must have at least one Allow condition or at least one Deny condition. It cannot contain more than 128 conditions in total. The conditions are evaluated against data available later, to determine whether the authorizer that authored the conditions allows or denies the request. If all conditions in the map evaluate to false, the final decision must be NoOpinion."
+            },
+            "deny": {
+              "additionalProperties": false,
+              "description": "deny represents an unconditional Deny decision. Must be non-null when type == \"Deny\", otherwise this field must be unset.",
+              "properties": {
+                "evaluationError": {
+                  "description": "evaluationError is an indication that some error occurred during the authorization check. It is entirely possible to get an error and be able to continue determine authorization status in spite of it. For instance, RBAC can be missing a role, but enough roles are still present and bound to reason about the request.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "reason": {
+                  "description": "reason is optional. It indicates why a request was allowed or denied.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "type": [
+                "object",
+                "null"
+              ],
+              "x-flux-schema-type": "UnconditionalDecision",
+              "x-flux-schema-type-description": "UnconditionalDecision represents the data associated with an unconditional decision."
+            },
+            "noOpinion": {
+              "additionalProperties": false,
+              "description": "noOpinion represents an unconditional NoOpinion decision. Must be non-null when type == \"NoOpinion\", otherwise this field must be unset.",
+              "properties": {
+                "evaluationError": {
+                  "description": "evaluationError is an indication that some error occurred during the authorization check. It is entirely possible to get an error and be able to continue determine authorization status in spite of it. For instance, RBAC can be missing a role, but enough roles are still present and bound to reason about the request.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "reason": {
+                  "description": "reason is optional. It indicates why a request was allowed or denied.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "type": [
+                "object",
+                "null"
+              ],
+              "x-flux-schema-type": "UnconditionalDecision",
+              "x-flux-schema-type-description": "UnconditionalDecision represents the data associated with an unconditional decision."
+            },
+            "type": {
+              "description": "type describes the type of the decision, and acts as an enum discriminator.",
+              "type": "string"
+            },
+            "union": {
+              "description": "union forms an ordered tree of decisions, where the union decision is represented by an internal node, and all other decision types are leaf nodes. During evaluation, the leaf decisions are evaluated in depth-first order, until an Allow or Deny decision is found. The order of the decisions should match the order of the authorizers in the union authorizer for interpretability, but the authorizerName is the map key. At least one of the leaves must be of type ConditionsMap, as otherwise the union could be trivially reduced to just a single Allow/Deny/NoOpinion.\n\nMust have at least one element when type == \"Union\", otherwise this field must be unset.",
+              "items": {
+                "additionalProperties": false,
+                "description": "NamedConditionsAwareDecision is a named ConditionsAwareDecision, returned by a unioned authorizer.",
+                "properties": {
+                  "authorizerName": {
+                    "description": "authorizerName details the name of the authorizer that authored the condition, such that the right Decision can be paired with the right authorizer when evaluating the conditions, even across API server replicas. The name must be stable over time. This name must be unique within a given union authorizer, not necessarily globally.",
+                    "type": "string"
+                  },
+                  "decision": {
+                    "type": "object",
+                    "x-kubernetes-preserve-unknown-fields": true
+                  }
+                },
+                "required": [
+                  "authorizerName",
+                  "decision"
+                ],
+                "type": "object",
+                "x-flux-schema-type": "NamedConditionsAwareDecision",
+                "x-flux-schema-type-description": "NamedConditionsAwareDecision is a named ConditionsAwareDecision, returned by a unioned authorizer."
+              },
+              "type": [
+                "array",
+                "null"
+              ],
+              "x-kubernetes-list-map-keys": [
+                "authorizerName"
+              ],
+              "x-kubernetes-list-type": "map"
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "type": [
+            "object",
+            "null"
+          ],
+          "x-flux-schema-type": "ConditionsAwareDecision",
+          "x-flux-schema-type-description": "ConditionsAwareDecision represents one authorizer's decision. It is an enum type, with variants described in ConditionsAwareDecisionType, plus a reason and error."
         },
         "denied": {
-          "description": "denied is optional. True if the action would be denied, otherwise false. If both allowed is false and denied is false, then the authorizer has no opinion on whether to authorize the action. Denied may not be true if Allowed is true.",
+          "description": "denied is optional. True if the action would be denied, otherwise false If allowed is false, denied is false, and conditionalDecision is unset, then the authorizer has no opinion on whether to authorize the action. denied=true is mutually exclusive with allowed=true and conditionalDecision != nil.",
           "type": [
             "boolean",
             "null"
@@ -541,9 +852,6 @@
           ]
         }
       },
-      "required": [
-        "allowed"
-      ],
       "type": [
         "object",
         "null"
