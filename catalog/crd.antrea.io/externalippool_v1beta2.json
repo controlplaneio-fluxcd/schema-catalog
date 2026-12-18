@@ -1,0 +1,233 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "apiVersion": {
+      "description": "APIVersion defines the versioned schema of this representation of an object.",
+      "type": "string"
+    },
+    "kind": {
+      "description": "Kind is a string value representing the REST resource this object represents.",
+      "type": "string"
+    },
+    "metadata": {
+      "type": "object"
+    },
+    "spec": {
+      "additionalProperties": false,
+      "properties": {
+        "ipRanges": {
+          "items": {
+            "additionalProperties": false,
+            "oneOf": [
+              {
+                "required": [
+                  "cidr"
+                ]
+              },
+              {
+                "required": [
+                  "start",
+                  "end"
+                ]
+              }
+            ],
+            "properties": {
+              "cidr": {
+                "format": "cidr",
+                "type": "string"
+              },
+              "end": {
+                "oneOf": [
+                  {
+                    "format": "ipv4"
+                  },
+                  {
+                    "format": "ipv6"
+                  }
+                ],
+                "type": "string"
+              },
+              "start": {
+                "oneOf": [
+                  {
+                    "format": "ipv4"
+                  },
+                  {
+                    "format": "ipv6"
+                  }
+                ],
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "type": "array",
+          "x-kubernetes-list-type": "atomic"
+        },
+        "nodeSelector": {
+          "additionalProperties": false,
+          "properties": {
+            "matchExpressions": {
+              "items": {
+                "additionalProperties": false,
+                "oneOf": [
+                  {
+                    "properties": {
+                      "operator": {
+                        "enum": [
+                          "In",
+                          "NotIn"
+                        ]
+                      },
+                      "values": {
+                        "minItems": 1
+                      }
+                    },
+                    "required": [
+                      "values"
+                    ]
+                  },
+                  {
+                    "properties": {
+                      "operator": {
+                        "enum": [
+                          "Exists",
+                          "DoesNotExist"
+                        ]
+                      },
+                      "values": {
+                        "maxItems": 0
+                      }
+                    }
+                  }
+                ],
+                "properties": {
+                  "key": {
+                    "allOf": [
+                      {
+                        "pattern": "^([^/]{1,253}/)?[^/]+$"
+                      }
+                    ],
+                    "pattern": "^([a-z0-9]([-a-z0-9]*[a-z0-9])?(\\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*/)?[A-Za-z0-9]([-A-Za-z0-9_.]{0,61}[A-Za-z0-9])?$",
+                    "type": "string"
+                  },
+                  "operator": {
+                    "enum": [
+                      "In",
+                      "NotIn",
+                      "Exists",
+                      "DoesNotExist"
+                    ],
+                    "type": "string"
+                  },
+                  "values": {
+                    "items": {
+                      "maxLength": 63,
+                      "pattern": "^(([A-Za-z0-9][-A-Za-z0-9_.]*)?[A-Za-z0-9])?$",
+                      "type": "string"
+                    },
+                    "type": "array"
+                  }
+                },
+                "required": [
+                  "key",
+                  "operator"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "matchLabels": {
+              "additionalProperties": {
+                "maxLength": 63,
+                "pattern": "^(([A-Za-z0-9][-A-Za-z0-9_.]*)?[A-Za-z0-9])?$",
+                "type": "string"
+              },
+              "type": "object"
+            }
+          },
+          "type": "object"
+        },
+        "subnets": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "gateway": {
+                "oneOf": [
+                  {
+                    "format": "ipv4"
+                  },
+                  {
+                    "format": "ipv6"
+                  }
+                ],
+                "type": "string"
+              },
+              "prefixLength": {
+                "maximum": 127,
+                "minimum": 1,
+                "type": "integer"
+              },
+              "vlan": {
+                "maximum": 4094,
+                "minimum": 0,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "gateway",
+              "prefixLength"
+            ],
+            "type": "object"
+          },
+          "maxItems": 2,
+          "minItems": 1,
+          "type": "array",
+          "x-kubernetes-list-type": "atomic",
+          "x-kubernetes-validations": [
+            {
+              "message": "subnets must not contain duplicate IP families",
+              "rule": "self.size() < 2 || self[0].gateway.contains(':') != self[1].gateway.contains(':')"
+            }
+          ]
+        }
+      },
+      "required": [
+        "ipRanges",
+        "nodeSelector"
+      ],
+      "type": "object",
+      "x-kubernetes-validations": [
+        {
+          "message": "subnets cannot be added or removed, and gateway and prefixLength are immutable",
+          "rule": "has(self.subnets) == has(oldSelf.subnets) && (!has(oldSelf.subnets) ||\n  (self.subnets.size() == oldSelf.subnets.size() &&\n  oldSelf.subnets.all(oldSubnet,\n    self.subnets.exists(subnet, subnet.gateway == oldSubnet.gateway &&\n      subnet.prefixLength == oldSubnet.prefixLength))))"
+        }
+      ]
+    },
+    "status": {
+      "additionalProperties": false,
+      "properties": {
+        "usage": {
+          "additionalProperties": false,
+          "properties": {
+            "total": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "used": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "type": "object"
+    }
+  },
+  "required": [
+    "spec"
+  ],
+  "type": "object",
+  "x-flux-schema-type": "ExternalIPPool"
+}

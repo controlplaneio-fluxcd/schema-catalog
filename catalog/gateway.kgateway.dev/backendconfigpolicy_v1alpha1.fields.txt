@@ -1,4 +1,4 @@
-# schema source: kgateway v2.5.2 https://github.com/kgateway-dev/kgateway
+# schema source: kgateway v2.5.3 https://github.com/kgateway-dev/kgateway
 apiVersion <string> enum=gateway.kgateway.dev/v1alpha1
 kind <string> enum=BackendConfigPolicy
 metadata.name <string> (required)
@@ -140,7 +140,7 @@ spec.tls.files <object>	# File paths to certificates local to the proxy.
 spec.tls.files.rootCA <string> min=1
 spec.tls.files.tlsCertificate <string> min=1
 spec.tls.files.tlsKey <string> min=1
-spec.tls.insecureSkipVerify <boolean>	# InsecureSkipVerify originates TLS but skips verification of the backend's certificate. WARNING: This is an insecure option that should only be used if the risks are understood.
+spec.tls.insecureSkipVerify <boolean>	# InsecureSkipVerify originates TLS but skips verification of the backend's certificate. It can only be set to true; leave it unset to verify the backend's certificate. WARNING: This is an insecure option that should only be used if the risks are understood.
 spec.tls.parameters <object>	# General TLS parameters. See the [envoy docs](https://www.envoyproxy.io/docs/envoy/latest/api-v3/extensions/transport_sockets/tls/v3/common.proto#extensions-transport-sockets-tls-v3-tlsparameters) for more information on the meaning of these values.
 spec.tls.parameters.cipherSuites <[]string>
 spec.tls.parameters.ecdhCurves <[]string>
@@ -150,9 +150,9 @@ spec.tls.parameters.signatureAlgorithms <[]string>
 spec.tls.secretRef <object>	# Reference to the TLS secret containing the certificate, key, and optionally the root CA.
 spec.tls.secretRef.name <string> default=""	# Name of the referent. This field is effectively required, but due to backwards compatibility is allowed to be empty. Instances of this type with an empty value here are almost certainly wrong. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
 spec.tls.simpleTLS <boolean>	# If the TLS config has the tls cert and key provided, kgateway uses it to perform mTLS by default. Set simpleTLS to true to disable mTLS in favor of server-only TLS (one-way TLS), even if kgateway has the client cert. If unset, defaults to false.
-spec.tls.sni <string> min=1	# The SNI domains that should be considered for TLS connection
-spec.tls.verifySubjectAltNames <[]string>	# Verify that the Subject Alternative Name in the peer certificate is one of the specified values. note that a root_ca must be provided if this option is used.
-spec.tls.wellKnownCACertificates <string> pattern="^(System|([a-z0-9]([-a-z0-9]*[a-z0-9])?(\\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*/([A-Za-z0-9][-A-Za-z0-9_.]{0,61})?[A-Za-z0-9]))$" min=1 max=253	# WellKnownCACertificates specifies whether to use a well-known set of CA certificates for validating the backend's certificate chain. Currently, only the system certificate pool is supported via SDS.
+spec.tls.sni <string> min=1	# Sni is the server name sent in the TLS handshake (Server Name Indication). When wellKnownCACertificates is System and verifySubjectAltNames is empty, the backend's certificate must also be valid for this name. For dynamic forward proxy backends, the request's host is sent and checked instead.
+spec.tls.verifySubjectAltNames <[]string>	# Verify that the Subject Alternative Name in the peer certificate is one of the specified values. When using secretRef or files, a root CA (ca.crt or rootCA) must be provided if this option is used. When validating against the system CA certificates and this is empty, the certificate must be valid for sni.
+spec.tls.wellKnownCACertificates <string> pattern="^(System|([a-z0-9]([-a-z0-9]*[a-z0-9])?(\\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*/([A-Za-z0-9][-A-Za-z0-9_.]{0,61})?[A-Za-z0-9]))$" min=1 max=253	# WellKnownCACertificates specifies whether to use a well-known set of CA certificates for validating the backend's certificate chain. Currently, only the system certificate pool is supported via SDS. When sni is set and verifySubjectAltNames is empty, the certificate must also be valid for the sni. WARNING: If neither sni nor verifySubjectAltNames is set, only the certificate chain is checked, so any certificate issued by a publicly trusted CA is accepted, whatever name it was issued for. Dynamic forward proxy backends are the exception: they always check the certificate against the request's host.
 spec.tunnel <object>	# Tunnel sends Backend connections through an HTTP CONNECT proxy. Destination TLS uses tls; proxy TLS uses the proxy backend's policy. Requires Backend targetRefs; targetSelectors are not supported.
 spec.tunnel.headers <[]object> max=16	# Headers are sent only on CONNECT requests. Each requires a name and exactly one of value or secretRef.
 spec.tunnel.headers[].name <string> pattern="^[A-Za-z0-9!#$%&'*+\\-.^_\\x60|~]+$" min=1 max=256	# Name is the HTTP header field name. Name matching is case-insensitive. (See https://tools.ietf.org/html/rfc7230#section-3.2.) Required when value is set. When secretRef is used, if omitted the Secret data key is used as the header name; if both name and key are omitted every Secret entry is injected as a header.
