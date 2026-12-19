@@ -316,10 +316,10 @@
                               },
                               "forwardBody": {
                                 "additionalProperties": false,
-                                "description": "ForwardBody controls if requests to the authorization server should include\nthe body of the client request; and if so, how big that body is allowed\nto be.\n\nIt is expected that implementations will buffer the request body up to\n`forwardBody.maxSize` bytes. Bodies over that size must be rejected with a\n4xx series error (413 or 403 are common examples), and fail processing\nof the filter.\n\nIf unset, or `forwardBody.maxSize` is set to `0`, then the body will not\nbe forwarded.\n\nFeature Name: HTTPRouteExternalAuthForwardBody",
+                                "description": "ForwardBody controls if requests to the authorization server should include\nthe body of the client request; and if so, how big that body is allowed\nto be.\n\nIt is expected that implementations will buffer the request body up to\n`forwardBody.maxSize` bytes. Bodies over that size must be rejected with\na 413 status code, and fail processing of the filter.\n\nIf unset, or `forwardBody.maxSize` is set to `0`, then the body will not\nbe forwarded.\n\nFeature Name: HTTPRouteExternalAuthForwardBody",
                                 "properties": {
                                   "maxSize": {
-                                    "description": "MaxSize specifies how large in bytes the largest body that will be buffered\nand sent to the authorization server. If the body size is larger than\n`maxSize`, then the body sent to the authorization server must be\ntruncated to `maxSize` bytes.\n\nExperimental note: This behavior needs to be checked against\nvarious dataplanes; it may need to be changed.\nSee https://github.com/kubernetes-sigs/gateway-api/pull/4001#discussion_r2291405746\nfor more.\n\nIf 0, the body will not be sent to the authorization server.",
+                                    "description": "MaxSize specifies how large in bytes the largest body that will be buffered\nand sent to the authorization server. If the body size is larger than\n`maxSize`, then the request must be rejected with a 413 status code,\nand fail processing of the filter.\n\nIf unset, or set to 0, the body will not be sent to the authorization server.",
                                     "format": "int32",
                                     "minimum": 0,
                                     "type": "integer"
@@ -357,7 +357,7 @@
                                     "x-kubernetes-list-type": "set"
                                   },
                                   "allowedResponseHeaders": {
-                                    "description": "AllowedResponseHeaders specifies what headers from the authorization response\nwill be copied into the request to the backend.\n\nIf this list is empty, then all headers from the authorization server\nexcept Authority or Host must be copied.",
+                                    "description": "AllowedResponseHeaders specifies which headers from the authorization\nresponse will be copied into the request to the backend.\n\nIf this list is empty, then no headers are to be copied from the\nauthorization response.\n\nIn order to prevent request smuggling, configuration MUST be rejected if\nany of the following control headers are listed:\n* `Content-Length`\n* `Transfer-Encoding`\n* `TE`\n* `Connection`\n* `Keep-Alive`\n* `Upgrade`\n* `Proxy-Connection`\n* `Trailer`\n* `HTTP2-Settings`\n* `Expect`\n* `Host`\n* `Authority`\n* `:authority`\n* `Proxy-Authenticate`\n* `Proxy-Authorization`\n\nHeaders named by the authorization response's `Connection` header\nMUST also be rejected.",
                                     "items": {
                                       "type": "string"
                                     },
@@ -1200,10 +1200,10 @@
                         },
                         "forwardBody": {
                           "additionalProperties": false,
-                          "description": "ForwardBody controls if requests to the authorization server should include\nthe body of the client request; and if so, how big that body is allowed\nto be.\n\nIt is expected that implementations will buffer the request body up to\n`forwardBody.maxSize` bytes. Bodies over that size must be rejected with a\n4xx series error (413 or 403 are common examples), and fail processing\nof the filter.\n\nIf unset, or `forwardBody.maxSize` is set to `0`, then the body will not\nbe forwarded.\n\nFeature Name: HTTPRouteExternalAuthForwardBody",
+                          "description": "ForwardBody controls if requests to the authorization server should include\nthe body of the client request; and if so, how big that body is allowed\nto be.\n\nIt is expected that implementations will buffer the request body up to\n`forwardBody.maxSize` bytes. Bodies over that size must be rejected with\na 413 status code, and fail processing of the filter.\n\nIf unset, or `forwardBody.maxSize` is set to `0`, then the body will not\nbe forwarded.\n\nFeature Name: HTTPRouteExternalAuthForwardBody",
                           "properties": {
                             "maxSize": {
-                              "description": "MaxSize specifies how large in bytes the largest body that will be buffered\nand sent to the authorization server. If the body size is larger than\n`maxSize`, then the body sent to the authorization server must be\ntruncated to `maxSize` bytes.\n\nExperimental note: This behavior needs to be checked against\nvarious dataplanes; it may need to be changed.\nSee https://github.com/kubernetes-sigs/gateway-api/pull/4001#discussion_r2291405746\nfor more.\n\nIf 0, the body will not be sent to the authorization server.",
+                              "description": "MaxSize specifies how large in bytes the largest body that will be buffered\nand sent to the authorization server. If the body size is larger than\n`maxSize`, then the request must be rejected with a 413 status code,\nand fail processing of the filter.\n\nIf unset, or set to 0, the body will not be sent to the authorization server.",
                               "format": "int32",
                               "minimum": 0,
                               "type": "integer"
@@ -1241,7 +1241,7 @@
                               "x-kubernetes-list-type": "set"
                             },
                             "allowedResponseHeaders": {
-                              "description": "AllowedResponseHeaders specifies what headers from the authorization response\nwill be copied into the request to the backend.\n\nIf this list is empty, then all headers from the authorization server\nexcept Authority or Host must be copied.",
+                              "description": "AllowedResponseHeaders specifies which headers from the authorization\nresponse will be copied into the request to the backend.\n\nIf this list is empty, then no headers are to be copied from the\nauthorization response.\n\nIn order to prevent request smuggling, configuration MUST be rejected if\nany of the following control headers are listed:\n* `Content-Length`\n* `Transfer-Encoding`\n* `TE`\n* `Connection`\n* `Keep-Alive`\n* `Upgrade`\n* `Proxy-Connection`\n* `Trailer`\n* `HTTP2-Settings`\n* `Expect`\n* `Host`\n* `Authority`\n* `:authority`\n* `Proxy-Authenticate`\n* `Proxy-Authorization`\n\nHeaders named by the authorization response's `Connection` header\nMUST also be rejected.",
                               "items": {
                                 "type": "string"
                               },
