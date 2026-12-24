@@ -20,12 +20,16 @@
           "type": "boolean"
         },
         "egressRules": {
-          "description": "Egress traffic rules for the security group",
+          "description": "Egress traffic rules for the security group\nBounded for the per-rule CEL cost estimate.",
           "items": {
             "additionalProperties": false,
             "properties": {
               "ipVersion": {
                 "description": "IP version (IPv4 or IPv6)",
+                "enum": [
+                  "ipv4",
+                  "ipv6"
+                ],
                 "type": "string"
               },
               "localAddress": {
@@ -38,14 +42,20 @@
               },
               "portRangeMax": {
                 "description": "End of port range (1-65535)",
+                "maximum": 65535,
+                "minimum": 0,
                 "type": "integer"
               },
               "portRangeMin": {
                 "description": "Start of port range (1-65535)",
+                "maximum": 65535,
+                "minimum": 0,
                 "type": "integer"
               },
               "priority": {
                 "description": "Rule priority (1-16384)",
+                "maximum": 16384,
+                "minimum": 1,
                 "type": "integer"
               },
               "protocol": {
@@ -68,29 +78,57 @@
                 "type": "string"
               },
               "remoteType": {
-                "description": "Type of remote (address, cidr, or securityGroup)",
+                "description": "Type of remote (address for an IP or CIDR, or securityGroup)",
+                "enum": [
+                  "address",
+                  "securityGroup"
+                ],
                 "type": "string"
               },
               "sourcePortRangeMax": {
                 "description": "End of source port range (1-65535)",
+                "maximum": 65535,
+                "minimum": 0,
                 "type": "integer"
               },
               "sourcePortRangeMin": {
                 "description": "Start of source port range (1-65535)",
+                "maximum": 65535,
+                "minimum": 0,
                 "type": "integer"
               }
             },
-            "type": "object"
+            "required": [
+              "ipVersion",
+              "priority",
+              "remoteType"
+            ],
+            "type": "object",
+            "x-kubernetes-validations": [
+              {
+                "message": "TCP and UDP rules require an ordered portRangeMin and portRangeMax",
+                "rule": "!has(self.protocol) || !(self.protocol in ['tcp', 'udp']) || (has(self.portRangeMin) && has(self.portRangeMax) && self.portRangeMin > 0 && self.portRangeMin <= self.portRangeMax)"
+              },
+              {
+                "message": "TCP and UDP rules with a localAddress require an ordered sourcePortRangeMin and sourcePortRangeMax",
+                "rule": "!has(self.protocol) || !(self.protocol in ['tcp', 'udp']) || !has(self.localAddress) || size(self.localAddress) == 0 || (has(self.sourcePortRangeMin) && has(self.sourcePortRangeMax) && self.sourcePortRangeMin > 0 && self.sourcePortRangeMin <= self.sourcePortRangeMax)"
+              }
+            ]
           },
+          "maxItems": 65535,
           "type": "array"
         },
         "ingressRules": {
-          "description": "Ingress traffic rules for the security group",
+          "description": "Ingress traffic rules for the security group\nBounded for the per-rule CEL cost estimate.",
           "items": {
             "additionalProperties": false,
             "properties": {
               "ipVersion": {
                 "description": "IP version (IPv4 or IPv6)",
+                "enum": [
+                  "ipv4",
+                  "ipv6"
+                ],
                 "type": "string"
               },
               "localAddress": {
@@ -103,14 +141,20 @@
               },
               "portRangeMax": {
                 "description": "End of port range (1-65535)",
+                "maximum": 65535,
+                "minimum": 0,
                 "type": "integer"
               },
               "portRangeMin": {
                 "description": "Start of port range (1-65535)",
+                "maximum": 65535,
+                "minimum": 0,
                 "type": "integer"
               },
               "priority": {
                 "description": "Rule priority (1-16384)",
+                "maximum": 16384,
+                "minimum": 1,
                 "type": "integer"
               },
               "protocol": {
@@ -133,28 +177,60 @@
                 "type": "string"
               },
               "remoteType": {
-                "description": "Type of remote (address, cidr, or securityGroup)",
+                "description": "Type of remote (address for an IP or CIDR, or securityGroup)",
+                "enum": [
+                  "address",
+                  "securityGroup"
+                ],
                 "type": "string"
               },
               "sourcePortRangeMax": {
                 "description": "End of source port range (1-65535)",
+                "maximum": 65535,
+                "minimum": 0,
                 "type": "integer"
               },
               "sourcePortRangeMin": {
                 "description": "Start of source port range (1-65535)",
+                "maximum": 65535,
+                "minimum": 0,
                 "type": "integer"
               }
             },
-            "type": "object"
+            "required": [
+              "ipVersion",
+              "priority",
+              "remoteType"
+            ],
+            "type": "object",
+            "x-kubernetes-validations": [
+              {
+                "message": "TCP and UDP rules require an ordered portRangeMin and portRangeMax",
+                "rule": "!has(self.protocol) || !(self.protocol in ['tcp', 'udp']) || (has(self.portRangeMin) && has(self.portRangeMax) && self.portRangeMin > 0 && self.portRangeMin <= self.portRangeMax)"
+              },
+              {
+                "message": "TCP and UDP rules with a localAddress require an ordered sourcePortRangeMin and sourcePortRangeMax",
+                "rule": "!has(self.protocol) || !(self.protocol in ['tcp', 'udp']) || !has(self.localAddress) || size(self.localAddress) == 0 || (has(self.sourcePortRangeMin) && has(self.sourcePortRangeMax) && self.sourcePortRangeMin > 0 && self.sourcePortRangeMin <= self.sourcePortRangeMax)"
+              }
+            ]
           },
+          "maxItems": 65535,
           "type": "array"
         },
         "tier": {
           "description": "ACL tier to which the rules are added",
+          "maximum": 1,
+          "minimum": 0,
           "type": "integer"
         }
       },
-      "type": "object"
+      "type": "object",
+      "x-kubernetes-validations": [
+        {
+          "message": "Policy pass requires a subsequent tier",
+          "rule": "!has(self.tier) || self.tier == 0 || ((!has(self.ingressRules) || self.ingressRules.all(r, !has(r.policy) || r.policy != 'pass')) && (!has(self.egressRules) || self.egressRules.all(r, !has(r.policy) || r.policy != 'pass')))"
+        }
+      ]
     },
     "status": {
       "additionalProperties": false,

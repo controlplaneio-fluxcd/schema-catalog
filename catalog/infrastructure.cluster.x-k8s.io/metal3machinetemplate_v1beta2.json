@@ -17,6 +17,58 @@
       "additionalProperties": false,
       "description": "spec defines the desired state of Metal3MachineTemplate.",
       "properties": {
+        "failureDomainDataTemplates": {
+          "description": "failureDomainDataTemplates maps failure domain names to Metal3DataTemplate\nreferences. The mapping is keyed by the failure domain assigned to a\nMetal3Machine cloned from this template (spec.failureDomain, mirrored\nfrom Machine.spec.failureDomain). When the assigned failure domain is\npresent in this list, the machine's dataTemplate is overridden with the\nreferenced Metal3DataTemplate before its metadata is rendered. Machines\nwithout an assigned failure domain, or whose failure domain is not in\nthis list, keep the default template.spec.dataTemplate.",
+          "items": {
+            "additionalProperties": false,
+            "description": "FailureDomainDataTemplate maps a failure domain name to a Metal3DataTemplate\nreference.",
+            "properties": {
+              "dataTemplate": {
+                "additionalProperties": false,
+                "description": "dataTemplate is a reference to the Metal3DataTemplate to use for\nMetal3Machines assigned to this failure domain.",
+                "properties": {
+                  "name": {
+                    "description": "name of the resource.",
+                    "maxLength": 253,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "namespace": {
+                    "description": "namespace of the resource.",
+                    "maxLength": 253,
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "type": "object",
+                "x-kubernetes-map-type": "atomic",
+                "x-kubernetes-validations": [
+                  {
+                    "message": "dataTemplate name is required",
+                    "rule": "has(self.name)"
+                  }
+                ]
+              },
+              "failureDomain": {
+                "description": "failureDomain is the name of the failure domain, as declared in the\nMetal3Cluster spec.failureDomains and assigned to the Machine by Cluster\nAPI. The same value is used as the\ninfrastructure.cluster.x-k8s.io/failure-domain label on BareMetalHosts\nfor host selection, so it is bounded by the label value length limit.",
+                "maxLength": 63,
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "dataTemplate",
+              "failureDomain"
+            ],
+            "type": "object"
+          },
+          "maxItems": 32,
+          "type": "array",
+          "x-kubernetes-list-map-keys": [
+            "failureDomain"
+          ],
+          "x-kubernetes-list-type": "map"
+        },
         "nodeReuse": {
           "default": false,
           "description": "nodeReuse is a flag that can be set to True to enable node reuse during upgrade.\nWhen set to True, CAPM3 Machine controller will\npick the same pool of BMHs' that were released during the upgrade operation.",
@@ -152,7 +204,14 @@
                         "type": "string"
                       },
                       "description": "matchLabels specifies key/value pairs of labels that must exist on a chosen BareMetalHost",
-                      "type": "object"
+                      "maxProperties": 512,
+                      "type": "object",
+                      "x-kubernetes-validations": [
+                        {
+                          "message": "matchLabels values at most 63 characters",
+                          "rule": "self.all(k, size(self[k]) <= 63)"
+                        }
+                      ]
                     }
                   },
                   "type": "object"

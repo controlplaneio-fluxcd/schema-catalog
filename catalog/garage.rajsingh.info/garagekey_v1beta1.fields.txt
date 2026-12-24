@@ -1,4 +1,4 @@
-# schema source: Garage Operator v0.9.10 https://github.com/rajsinghtech/garage-operator
+# schema source: Garage Operator v0.10.0 https://github.com/rajsinghtech/garage-operator
 apiVersion <string> enum=garage.rajsingh.info/v1beta1
 kind <string> enum=GarageKey
 metadata.name <string> (required)
@@ -18,10 +18,6 @@ spec.bucketPermissions[].owner <boolean> default=false	# Owner allows bucket own
 spec.bucketPermissions[].read <boolean> default=false	# Read allows reading objects from the bucket.
 spec.bucketPermissions[].write <boolean> default=false	# Write allows writing objects to the bucket.
 spec.clusterRef <object> (required)	# ClusterRef references the GarageCluster this key belongs to
-spec.clusterRef.kubeConfigSecretRef <object>	# KubeConfigSecretRef is reserved for a future remote Kubernetes client integration. It is currently rejected by admission because the operator does not use it.
-spec.clusterRef.kubeConfigSecretRef.key <string> (required)	# The key of the secret to select from. Must be a valid secret key.
-spec.clusterRef.kubeConfigSecretRef.name <string> default=""	# Name of the referent. This field is effectively required, but due to backwards compatibility is allowed to be empty. Instances of this type with an empty value here are almost certainly wrong. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
-spec.clusterRef.kubeConfigSecretRef.optional <boolean>	# Specify whether the Secret or its key must be defined
 spec.clusterRef.name <string> (required) max=253	# Name of the GarageCluster resource.
 spec.clusterRef.namespace <string> max=63	# Namespace of the GarageCluster. Defaults to the referencing resource's namespace. Cross-namespace references require a GarageReferenceGrant where supported by the owning resource. GarageNode and GarageAdminToken reject them.
 spec.expiresAt <string> format=date-time	# ExpiresAt sets when this key expires. After this time Garage will reject requests using the key. The operator reports status.phase Expired once the key has expired but does NOT automatically delete or rotate the key. Mutually exclusive with neverExpires.
@@ -62,7 +58,7 @@ status <object>	# GarageKeyStatus defines the observed state of GarageKey
 status.accessKeyId <string>	# AccessKeyID is the S3 access key ID
 status.buckets <[]object>	# Buckets lists buckets this key has access to
 status.buckets[].bucketId <string>	# BucketID is the bucket ID
-status.buckets[].globalAlias <string>	# GlobalAlias is the bucket's global alias
+status.buckets[].globalAlias <string>	# GlobalAlias is the bucket's global alias (if set)
 status.buckets[].localAlias <string>	# LocalAlias is this key's local alias for the bucket
 status.buckets[].owner <boolean> default=false	# Owner permission
 status.buckets[].read <boolean> default=false	# Read permission
@@ -76,13 +72,6 @@ status.conditions[].reason <string> (required) pattern="^[A-Za-z]([A-Za-z0-9_,:]
 status.conditions[].status <string> (required) enum=True|False|Unknown	# status of the condition, one of True, False, Unknown.
 status.conditions[].type <string> (required) pattern="^([a-z0-9]([-a-z0-9]*[a-z0-9])?(\\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*/)?(([A-Za-z0-9][-A-Za-z0-9_.]*)?[A-Za-z0-9])$" max=316	# type of condition in CamelCase or in foo.example.com/CamelCase.
 status.createdAt <string> format=date-time	# CreatedAt is when the key was created in Garage
-status.effectivePermissions <[]object>	# EffectivePermissions is retained for API compatibility but is not currently populated. Status.Buckets reports Garage's authoritative effective bucket access. Deprecated: never populated by the operator. It will be removed in the next API version.
-status.effectivePermissions[].bucketAlias <string>	# BucketAlias is the bucket's global alias (if set)
-status.effectivePermissions[].bucketId <string>	# BucketID is the bucket ID
-status.effectivePermissions[].owner <boolean> default=false	# Owner permission
-status.effectivePermissions[].read <boolean> default=false	# Read permission
-status.effectivePermissions[].source <string>	# Source indicates where this permission was defined ("bucket", "key", or "both")
-status.effectivePermissions[].write <boolean> default=false	# Write permission
 status.expiresAt <string> format=date-time	# ExpiresAt is when this key expires (if set)
 status.keyId <string>	# KeyID is the Garage-assigned key ID
 status.managedBucketGrants <[]string>	# ManagedBucketGrants lists Garage bucket IDs with reserved or active operator ownership from this key's spec.bucketPermissions. IDs are recorded before the first remote mutation and removed only after exact convergence, allowing crash-safe removal or downgrade without touching manual grants. Cluster-wide spec.allBuckets ownership is represented by ClusterWide.

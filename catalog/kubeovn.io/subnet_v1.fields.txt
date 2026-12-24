@@ -1,13 +1,13 @@
-# schema source: Kube-OVN v1.17.4 https://github.com/kubeovn/kube-ovn
+# schema source: Kube-OVN v1.17.5 https://github.com/kubeovn/kube-ovn
 apiVersion <string> enum=kubeovn.io/v1
 kind <string> enum=Subnet (cluster-scoped)
 metadata.name <string> (required)
 spec <object>
 spec.acls <[]object>	# ACL rules for the subnet.
-spec.acls[].action <string>
-spec.acls[].direction <string>
+spec.acls[].action <string> enum=allow-related|allow-stateless|allow|drop|reject|pass
+spec.acls[].direction <string> enum=from-lport|to-lport
 spec.acls[].match <string>
-spec.acls[].priority <integer>
+spec.acls[].priority <integer> min=0 max=32767
 spec.allowEWTraffic <boolean>	# Allow east-west traffic across subnets.
 spec.allowSubnets <[]string>	# Allowed subnets for east-west traffic.
 spec.cidrBlock <string>	# CIDR block for the subnet. Immutable after creation.
@@ -35,7 +35,7 @@ spec.gatewayNodeSelectors[].matchLabels <map[string]string>	# matchLabels is a m
 spec.gatewayType <string>	# Gateway type (distributed or centralized).
 spec.ipv6RAConfigs <string>	# IPv6 RA configuration options.
 spec.logicalGateway <boolean>	# Enable logical gateway.
-spec.mtu <integer> format=int32	# MTU for pods in this subnet.
+spec.mtu <integer> format=int32 min=0 max=65535	# MTU for pods in this subnet. Zero uses the default.
 spec.namespaceSelectors <[]object>	# Namespace label selectors to associate with this subnet.
 spec.namespaceSelectors[].matchExpressions <[]object>	# matchExpressions is a list of label selector requirements. The requirements are ANDed.
 spec.namespaceSelectors[].matchExpressions[].key <string> (required)	# key is the label key that the selector applies to.
@@ -45,15 +45,15 @@ spec.namespaceSelectors[].matchLabels <map[string]string>	# matchLabels is a map
 spec.namespaces <[]string>	# List of namespaces associated with this subnet.
 spec.natOutgoing <boolean>	# Enable NAT outgoing for the subnet.
 spec.natOutgoingPolicyRules <[]object>	# NAT outgoing policy rules.
-spec.natOutgoingPolicyRules[].action <string>
+spec.natOutgoingPolicyRules[].action <string> enum=nat|forward
 spec.natOutgoingPolicyRules[].match <object>
 spec.natOutgoingPolicyRules[].match.dstIPs <string>
 spec.natOutgoingPolicyRules[].match.srcIPs <string>
 spec.nodeNetwork <string>	# Node network name for underlay.
-spec.policyRoutingPriority <integer> format=int32	# Policy routing priority.
-spec.policyRoutingTableID <integer> format=int32	# Policy routing table ID.
+spec.policyRoutingPriority <integer> format=int32 min=1 max=32765	# Policy routing priority.
+spec.policyRoutingTableID <integer> format=int32 min=1 max=2147483647	# Policy routing table ID.
 spec.private <boolean>	# Whether the subnet is private.
-spec.protocol <string>	# Network protocol (IPv4, IPv6, or Dual). Immutable after creation.
+spec.protocol <string> enum=|IPv4|IPv6|Dual|Mac	# Network protocol (IPv4, IPv6, Dual, or Mac). When unset, the controller derives it from the subnet.
 spec.provider <string>	# Provider network name.
 spec.routeTable <string>	# Route table associated with the subnet.
 spec.routed <boolean>	# Routed configures pods with /32 (IPv4) or /128 (IPv6) addresses and on-link routes to the gateway. Same-subnet traffic is forced through the OVN logical router instead of direct L2. Requires an OVN logical router port (overlay, or underlay with logicalGateway / u2oInterconnection). Existing pods must be recreated after enabling or disabling this field.
@@ -80,7 +80,7 @@ status.gatewayMAC <string>	# GatewayMAC is the mac address of the subnet's logic
 status.mcastQuerierIP <string>
 status.mcastQuerierMAC <string>
 status.natOutgoingPolicyRules <[]object>	# NAT outgoing policy rules.
-status.natOutgoingPolicyRules[].action <string>
+status.natOutgoingPolicyRules[].action <string> enum=nat|forward
 status.natOutgoingPolicyRules[].match <object>
 status.natOutgoingPolicyRules[].match.dstIPs <string>
 status.natOutgoingPolicyRules[].match.srcIPs <string>

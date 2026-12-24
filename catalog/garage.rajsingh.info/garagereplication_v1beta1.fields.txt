@@ -1,4 +1,4 @@
-# schema source: Garage Operator v0.9.10 https://github.com/rajsinghtech/garage-operator
+# schema source: Garage Operator v0.10.0 https://github.com/rajsinghtech/garage-operator
 apiVersion <string> enum=garage.rajsingh.info/v1beta1
 kind <string> enum=GarageReplication
 metadata.name <string> (required)
@@ -9,10 +9,6 @@ spec.buckets[].destination <string> (required) pattern="^[a-z0-9][a-z0-9.-]{1,61
 spec.buckets[].source <string> (required) pattern="^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$" min=3 max=63	# Source is the bucket name (global alias) on the source cluster.
 spec.destination <object> (required)	# Destination is the cluster objects are written to. Its credentials need read and write permission on the destination buckets. Destination buckets must already exist: replication never creates buckets. A destination bucket can be written by only one GarageReplication.
 spec.destination.clusterRef <object>	# ClusterRef references a GarageCluster (operator-managed or a management handle). The S3 endpoint and region are resolved from it. A cross-namespace reference requires a GarageReferenceGrant in the cluster's namespace that allows kind GarageReplication.
-spec.destination.clusterRef.kubeConfigSecretRef <object>	# KubeConfigSecretRef is reserved for a future remote Kubernetes client integration. It is currently rejected by admission because the operator does not use it.
-spec.destination.clusterRef.kubeConfigSecretRef.key <string> (required)	# The key of the secret to select from. Must be a valid secret key.
-spec.destination.clusterRef.kubeConfigSecretRef.name <string> default=""	# Name of the referent. This field is effectively required, but due to backwards compatibility is allowed to be empty. Instances of this type with an empty value here are almost certainly wrong. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
-spec.destination.clusterRef.kubeConfigSecretRef.optional <boolean>	# Specify whether the Secret or its key must be defined
 spec.destination.clusterRef.name <string> (required) max=253	# Name of the GarageCluster resource.
 spec.destination.clusterRef.namespace <string> max=63	# Namespace of the GarageCluster. Defaults to the referencing resource's namespace. Cross-namespace references require a GarageReferenceGrant where supported by the owning resource. GarageNode and GarageAdminToken reject them.
 spec.destination.credentialsSecretRef <object> (required)	# CredentialsSecretRef references a Secret in the GarageReplication's namespace holding an S3 access key. The Secret must carry the label garage.rajsingh.info/replication-credentials: "true" (for a GarageKey, set it in spec.secretTemplate.labels). The access key ID is sent to the endpoint, so without this opt-in the right to create a GarageReplication would amount to reading any Secret, or using any other application's key. The default data keys match the Secret generated for a GarageKey.
@@ -129,6 +125,7 @@ spec.podTemplate.affinity.podAntiAffinity.requiredDuringSchedulingIgnoredDuringE
 spec.podTemplate.affinity.podAntiAffinity.requiredDuringSchedulingIgnoredDuringExecution[].namespaces <[]string>	# namespaces specifies a static list of namespace names that the term applies to. The term is applied to the union of the namespaces listed in this field and the ones selected by namespaceSelector. null or empty namespaces list and null namespaceSelector means "this pod's namespace".
 spec.podTemplate.affinity.podAntiAffinity.requiredDuringSchedulingIgnoredDuringExecution[].topologyKey <string> (required)	# This pod should be co-located (affinity) or not co-located (anti-affinity) with the pods matching the labelSelector in the specified namespaces, where co-located is defined as running on a node whose value of the label with key topologyKey matches that of any node on which any of the selected pods is running. Empty topologyKey is not allowed.
 spec.podTemplate.annotations <map[string]string>	# Annotations added to the Pods.
+spec.podTemplate.hostUsers <boolean>	# HostUsers sets spec.hostUsers on the replication Pods. false runs them in a per-pod user namespace, so root in the container maps to an unprivileged user on the node. Unset leaves the Kubernetes default (true). Requires user namespaces on the cluster (stable since Kubernetes 1.33).
 spec.podTemplate.labels <map[string]string>	# Labels added to the Pods.
 spec.podTemplate.nodeSelector <map[string]string>	# NodeSelector for the Pods.
 spec.podTemplate.priorityClassName <string> max=253	# PriorityClassName for the Pods.
@@ -150,10 +147,6 @@ spec.retry.backoffLimit <integer> default=2 format=int32 min=0 max=10	# BackoffL
 spec.schedule <string> max=128	# Schedule is a cron expression (standard 5-field syntax, descriptors such as @hourly, optional CRON_TZ= prefix; UTC otherwise). Without a schedule, runs happen only through the garage.rajsingh.info/trigger-sync annotation (one-shot mode, e.g. for migrations).
 spec.source <object> (required)	# Source is the cluster objects are read from. Its credentials only need read permission on the source buckets.
 spec.source.clusterRef <object>	# ClusterRef references a GarageCluster (operator-managed or a management handle). The S3 endpoint and region are resolved from it. A cross-namespace reference requires a GarageReferenceGrant in the cluster's namespace that allows kind GarageReplication.
-spec.source.clusterRef.kubeConfigSecretRef <object>	# KubeConfigSecretRef is reserved for a future remote Kubernetes client integration. It is currently rejected by admission because the operator does not use it.
-spec.source.clusterRef.kubeConfigSecretRef.key <string> (required)	# The key of the secret to select from. Must be a valid secret key.
-spec.source.clusterRef.kubeConfigSecretRef.name <string> default=""	# Name of the referent. This field is effectively required, but due to backwards compatibility is allowed to be empty. Instances of this type with an empty value here are almost certainly wrong. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
-spec.source.clusterRef.kubeConfigSecretRef.optional <boolean>	# Specify whether the Secret or its key must be defined
 spec.source.clusterRef.name <string> (required) max=253	# Name of the GarageCluster resource.
 spec.source.clusterRef.namespace <string> max=63	# Namespace of the GarageCluster. Defaults to the referencing resource's namespace. Cross-namespace references require a GarageReferenceGrant where supported by the owning resource. GarageNode and GarageAdminToken reject them.
 spec.source.credentialsSecretRef <object> (required)	# CredentialsSecretRef references a Secret in the GarageReplication's namespace holding an S3 access key. The Secret must carry the label garage.rajsingh.info/replication-credentials: "true" (for a GarageKey, set it in spec.secretTemplate.labels). The access key ID is sent to the endpoint, so without this opt-in the right to create a GarageReplication would amount to reading any Secret, or using any other application's key. The default data keys match the Secret generated for a GarageKey.

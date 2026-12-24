@@ -1,0 +1,379 @@
+{
+  "additionalProperties": false,
+  "description": "BucketAccess is the Schema for the bucketaccesses API",
+  "properties": {
+    "apiVersion": {
+      "description": "APIVersion defines the versioned schema of this representation of an object.\nServers should convert recognized schemas to the latest internal value, and\nmay reject unrecognized values.\nMore info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources",
+      "type": "string"
+    },
+    "kind": {
+      "description": "Kind is a string value representing the REST resource this object represents.\nServers may infer this from the endpoint the client submits requests to.\nCannot be updated.\nIn CamelCase.\nMore info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds",
+      "type": "string"
+    },
+    "metadata": {
+      "type": "object"
+    },
+    "spec": {
+      "additionalProperties": false,
+      "description": "spec defines the desired state of BucketAccess",
+      "properties": {
+        "bucketAccessClassName": {
+          "description": "bucketAccessClassName selects the BucketAccessClass for provisioning the access.",
+          "maxLength": 253,
+          "minLength": 1,
+          "type": "string",
+          "x-kubernetes-validations": [
+            {
+              "message": "bucketAccessClassName is immutable",
+              "rule": "self == oldSelf"
+            }
+          ]
+        },
+        "bucketClaims": {
+          "description": "bucketClaims is a list of BucketClaims the provisioned access must have permissions for,\nalong with per-BucketClaim access parameters and system output definitions.\nAt least one BucketClaim must be referenced.\nA maximum of 128 BucketClaims may be referenced.\nMultiple references to the same BucketClaim are not permitted.",
+          "items": {
+            "additionalProperties": false,
+            "description": "BucketClaimAccess selects a BucketClaim for access, defines access parameters for the\ncorresponding bucket, and specifies where user-consumable bucket information and access\ncredentials for the accessed bucket will be stored.",
+            "properties": {
+              "accessModes": {
+                "additionalProperties": false,
+                "description": "accessModes represents Read/Write access modes that this BucketAccess should\nhave for the BucketClaim, separated into the following categories:\n- objectData - the objects themselves (their content)\n- objectMetadata - metadata on objects (e.g. tags)\n- bucketMetadata - metadata on the bucket itself (e.g. tags)\nFor each category, an empty access mode request means the user does not require\nthe permission and does not care if the corresponding access is allowed or not.\nAt least one access mode is required.",
+                "minProperties": 1,
+                "properties": {
+                  "bucketMetadata": {
+                    "description": "bucketMetadata controls Read/Write access to the metadata on the bucket itself.\nUnspecified means any access may be provisioned, including no access.\nPossible values: 'ReadWrite', 'ReadOnly', 'WriteOnly'.",
+                    "enum": [
+                      "ReadWrite",
+                      "ReadOnly",
+                      "WriteOnly"
+                    ],
+                    "type": "string"
+                  },
+                  "objectData": {
+                    "description": "objectData controls Read/Write access to the objects in a bucket.\nUnspecified means any access may be provisioned, including no access.\nPossible values: 'ReadWrite', 'ReadOnly', 'WriteOnly'.",
+                    "enum": [
+                      "ReadWrite",
+                      "ReadOnly",
+                      "WriteOnly"
+                    ],
+                    "type": "string"
+                  },
+                  "objectMetadata": {
+                    "description": "objectMetadata controls Read/Write access to the metadata on objects in a bucket.\nUnspecified means any access may be provisioned, including no access.\nPossible values: 'ReadWrite', 'ReadOnly', 'WriteOnly'.",
+                    "enum": [
+                      "ReadWrite",
+                      "ReadOnly",
+                      "WriteOnly"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              },
+              "accessSecretName": {
+                "description": "accessSecretName is the name of a Kubernetes Secret that COSI should create and populate with\nbucket info and access credentials for the bucket.\nThe Secret is created in the same Namespace as the BucketAccess and is deleted when the\nBucketAccess is deleted and deprovisioned.\nThe Secret name must be unique across all bucketClaimRefs for all BucketAccesses in the same\nNamespace.\nMust be a valid Kubernetes resource name: at most 253 characters, consisting only of\nlower-case alphanumeric characters, hyphens, and periods, starting and ending with an\nalphanumeric character.",
+                "maxLength": 253,
+                "minLength": 1,
+                "type": "string",
+                "x-kubernetes-validations": [
+                  {
+                    "message": "name must be a valid resource name",
+                    "rule": "!format.dns1123Subdomain().validate(self).hasValue()"
+                  }
+                ]
+              },
+              "bucketClaimName": {
+                "description": "bucketClaimName is the name of a BucketClaim the access should have permissions for.\nThe BucketClaim must be in the same Namespace as the BucketAccess.\nMust be a valid Kubernetes resource name: at most 253 characters, consisting only of\nlower-case alphanumeric characters, hyphens, and periods, starting and ending with an\nalphanumeric character.",
+                "maxLength": 253,
+                "minLength": 1,
+                "type": "string",
+                "x-kubernetes-validations": [
+                  {
+                    "message": "name must be a valid resource name",
+                    "rule": "!format.dns1123Subdomain().validate(self).hasValue()"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "accessModes",
+              "accessSecretName",
+              "bucketClaimName"
+            ],
+            "type": "object"
+          },
+          "maxItems": 128,
+          "minItems": 1,
+          "type": "array",
+          "x-kubernetes-list-map-keys": [
+            "bucketClaimName"
+          ],
+          "x-kubernetes-list-type": "map",
+          "x-kubernetes-validations": [
+            {
+              "message": "bucketClaims list is immutable",
+              "rule": "self == oldSelf"
+            }
+          ]
+        },
+        "protocol": {
+          "description": "protocol is the object storage protocol that the provisioned access must use.\nAccess can only be granted for BucketClaims that support the requested protocol.\nEach BucketClaim status reports which protocols are supported for the BucketClaim's bucket.\nPossible values: 'S3', 'Azure', 'GCS'.",
+          "enum": [
+            "S3",
+            "Azure",
+            "GCS"
+          ],
+          "type": "string",
+          "x-kubernetes-validations": [
+            {
+              "message": "protocol is immutable",
+              "rule": "self == oldSelf"
+            }
+          ]
+        },
+        "serviceAccountName": {
+          "description": "serviceAccountName is the name of the Kubernetes ServiceAccount that user application Pods\nintend to use for access to referenced BucketClaims.\nRequired when the BucketAccessClass is configured to use ServiceAccount authentication type.\nIgnored for all other authentication types.\nIt is recommended to specify this for all BucketAccesses to improve portability.",
+          "maxLength": 253,
+          "minLength": 1,
+          "type": "string",
+          "x-kubernetes-validations": [
+            {
+              "message": "serviceAccountName is immutable",
+              "rule": "self == oldSelf"
+            }
+          ]
+        }
+      },
+      "required": [
+        "bucketAccessClassName",
+        "bucketClaims",
+        "protocol"
+      ],
+      "type": "object",
+      "x-kubernetes-validations": [
+        {
+          "message": "serviceAccountName cannot be added or removed after creation",
+          "rule": "has(oldSelf.serviceAccountName) == has(self.serviceAccountName)"
+        }
+      ]
+    },
+    "status": {
+      "additionalProperties": false,
+      "description": "status defines the observed state of BucketAccess",
+      "minProperties": 1,
+      "properties": {
+        "accessedBuckets": {
+          "description": "accessedBuckets is a list of Buckets the provisioned access must have permissions for, along\nwith per-Bucket access options. This field is populated by the COSI Controller based on the\nreferenced BucketClaims in the spec.",
+          "items": {
+            "additionalProperties": false,
+            "description": "AccessedBucket identifies a Bucket and correlates it to a BucketClaimAccess from the spec.",
+            "properties": {
+              "bucketClaimName": {
+                "description": "bucketClaimName must match a BucketClaimAccess's BucketClaimName from the spec.\nMust be a valid Kubernetes resource name: at most 253 characters, consisting only of\nlower-case alphanumeric characters, hyphens, and periods, starting and ending with an\nalphanumeric character.",
+                "maxLength": 253,
+                "minLength": 1,
+                "type": "string",
+                "x-kubernetes-validations": [
+                  {
+                    "message": "name must be a valid resource name",
+                    "rule": "!format.dns1123Subdomain().validate(self).hasValue()"
+                  }
+                ]
+              },
+              "bucketID": {
+                "description": "bucketID is the unique identifier for the backend bucket known to the driver for which\nthis access should have permissions.\nMust be at most 2048 characters and consist only of alphanumeric characters ([a-z0-9A-Z]),\ndashes (-), dots (.), underscores (_), and forward slash (/).",
+                "maxLength": 2048,
+                "minLength": 1,
+                "pattern": "^[a-zA-Z0-9/._-]+$",
+                "type": "string"
+              },
+              "bucketName": {
+                "description": "bucketName is the name of a Bucket the access should have permissions for.\nMust be a valid Kubernetes resource name: at most 253 characters, consisting only of\nlower-case alphanumeric characters, hyphens, and periods, starting and ending with an\nalphanumeric character.",
+                "maxLength": 253,
+                "minLength": 1,
+                "type": "string",
+                "x-kubernetes-validations": [
+                  {
+                    "message": "name must be a valid resource name",
+                    "rule": "!format.dns1123Subdomain().validate(self).hasValue()"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "bucketClaimName",
+              "bucketID",
+              "bucketName"
+            ],
+            "type": "object"
+          },
+          "maxItems": 128,
+          "minItems": 1,
+          "type": "array",
+          "x-kubernetes-list-map-keys": [
+            "bucketName"
+          ],
+          "x-kubernetes-list-type": "map",
+          "x-kubernetes-validations": [
+            {
+              "message": "accessedBuckets is immutable once set",
+              "rule": "self == oldSelf"
+            }
+          ]
+        },
+        "accountID": {
+          "description": "accountID is the unique identifier for the backend access known to the driver.\nThe COSI Sidecar populates this field with the driver-generated ID before access is granted.\nMust be at most 2048 characters and consist only of alphanumeric characters ([a-z0-9A-Z]),\ndashes (-), dots (.), underscores (_), and forward slash (/).",
+          "maxLength": 2048,
+          "minLength": 1,
+          "pattern": "^[a-zA-Z0-9/._-]+$",
+          "type": "string",
+          "x-kubernetes-validations": [
+            {
+              "message": "accountId is immutable once set",
+              "rule": "self == oldSelf"
+            }
+          ]
+        },
+        "authenticationType": {
+          "description": "authenticationType holds a copy of the BucketAccessClass authentication type from the time of\nBucketAccess provisioning. This field is populated by the COSI Controller.\nPossible values:\n - Key: clients may use a protocol-appropriate access key to authenticate to the backend object store.\n - ServiceAccount: Pods using the ServiceAccount given in spec.serviceAccountName may authenticate to the backend object store automatically.",
+          "enum": [
+            "Key",
+            "ServiceAccount"
+          ],
+          "type": "string",
+          "x-kubernetes-validations": [
+            {
+              "message": "authenticationType is immutable once set",
+              "rule": "self == oldSelf"
+            }
+          ]
+        },
+        "conditions": {
+          "description": "conditions represent the current state of the BucketAccess resource.\nThe status of each condition is one of `True`, `False`, or `Unknown`.\n\n- `Provisioned` - Indicates whether the backend access was provisioned successfully by the\n  driver. `False` indicates that provisioning failed and is not expected to succeed later.\n  Once provisioning succeeds, the status will become `True` and will not transition to\n  `False` unless there is definite loss of the backend access.\n- `ProvisionFailed` - Indicates when driver provisioning fails. This may represent a\n  temporary failure and transitions freely between `True` and `False`.\n- `ResourcesValidated` - Indicates whether the BucketAccess resource spec is valid and\n  whether referenced resources (BucketAccessClass, BucketClaims, Secrets) are valid.",
+          "items": {
+            "additionalProperties": false,
+            "description": "Condition contains details for one aspect of the current state of this API Resource.",
+            "properties": {
+              "lastTransitionTime": {
+                "description": "lastTransitionTime is the last time the condition transitioned from one status to another.\nThis should be when the underlying condition changed.  If that is not known, then using the time when the API field changed is acceptable.",
+                "format": "date-time",
+                "type": "string"
+              },
+              "message": {
+                "default": "",
+                "description": "message is a human readable message indicating details about the transition.\nThis may be an empty string.",
+                "maxLength": 32768,
+                "type": "string"
+              },
+              "observedGeneration": {
+                "description": "observedGeneration represents the .metadata.generation that the condition was set based upon.\nFor instance, if .metadata.generation is currently 12, but the .status.conditions[x].observedGeneration is 9, the condition is out of date\nwith respect to the current state of the instance.",
+                "format": "int64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "reason": {
+                "description": "reason contains a programmatic identifier indicating the reason for the condition's last transition.\nProducers of specific condition types may define expected values and meanings for this field,\nand whether the values are considered a guaranteed API.\nThe value should be a CamelCase string.\nThis field may not be empty.",
+                "maxLength": 1024,
+                "minLength": 1,
+                "pattern": "^[A-Za-z]([A-Za-z0-9_,:]*[A-Za-z0-9_])?$",
+                "type": "string"
+              },
+              "status": {
+                "description": "status of the condition, one of True, False, Unknown.",
+                "enum": [
+                  "True",
+                  "False",
+                  "Unknown"
+                ],
+                "type": "string"
+              },
+              "type": {
+                "description": "type of condition in CamelCase or in foo.example.com/CamelCase.",
+                "maxLength": 316,
+                "pattern": "^([a-z0-9]([-a-z0-9]*[a-z0-9])?(\\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*/)?(([A-Za-z0-9][-A-Za-z0-9_.]*)?[A-Za-z0-9])$",
+                "type": "string"
+              }
+            },
+            "required": [
+              "lastTransitionTime",
+              "reason",
+              "status",
+              "type"
+            ],
+            "type": "object",
+            "x-kubernetes-validations": [
+              {
+                "fieldPath": ".type",
+                "message": "condition type must be one of Provisioned, ProvisionFailed, ResourcesValidated",
+                "rule": "self.type in [\"Provisioned\", \"ProvisionFailed\", \"ResourcesValidated\"]"
+              }
+            ]
+          },
+          "maxItems": 3,
+          "minItems": 0,
+          "type": "array",
+          "x-kubernetes-list-map-keys": [
+            "type"
+          ],
+          "x-kubernetes-list-type": "map"
+        },
+        "driverName": {
+          "description": "driverName holds a copy of the BucketAccessClass driver name from the time of BucketAccess\nprovisioning. This field is populated by the COSI Controller.\nMust be 63 characters or less, beginning and ending with an alphanumeric character\n([a-z0-9A-Z]) with dashes (-), dots (.), and alphanumerics between.",
+          "maxLength": 63,
+          "minLength": 1,
+          "pattern": "^[a-zA-Z0-9]([a-zA-Z0-9\\-\\.]{0,61}[a-zA-Z0-9])?$",
+          "type": "string",
+          "x-kubernetes-validations": [
+            {
+              "message": "driverName is immutable once set",
+              "rule": "self == oldSelf"
+            }
+          ]
+        },
+        "parameters": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "parameters holds a copy of the BucketAccessClass parameters from the time of BucketAccess\nprovisioning. This field is populated by the COSI Controller.",
+          "maxProperties": 512,
+          "minProperties": 1,
+          "type": "object",
+          "x-kubernetes-validations": [
+            {
+              "message": "accessedBuckets is immutable once set",
+              "rule": "self == oldSelf"
+            }
+          ]
+        }
+      },
+      "type": "object",
+      "x-kubernetes-validations": [
+        {
+          "message": "accountID cannot be removed once set",
+          "rule": "!has(oldSelf.accountID) || has(self.accountID)"
+        },
+        {
+          "message": "accessedBuckets cannot be removed once set",
+          "rule": "!has(oldSelf.accessedBuckets) || has(self.accessedBuckets)"
+        },
+        {
+          "message": "driverName cannot be removed once set",
+          "rule": "!has(oldSelf.driverName) || has(self.driverName)"
+        },
+        {
+          "message": "authenticationType cannot be removed once set",
+          "rule": "!has(oldSelf.authenticationType) || has(self.authenticationType)"
+        },
+        {
+          "message": "parameters cannot be removed once set",
+          "rule": "!has(oldSelf.parameters) || has(self.parameters)"
+        }
+      ]
+    }
+  },
+  "required": [
+    "spec"
+  ],
+  "type": "object",
+  "x-flux-schema-type": "BucketAccess"
+}
