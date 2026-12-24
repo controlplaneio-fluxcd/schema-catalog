@@ -1,9 +1,14 @@
-# schema source: Cluster API Metal3 v1.14.4 https://github.com/metal3-io/cluster-api-provider-metal3
+# schema source: Cluster API Metal3 v1.15.0 https://github.com/metal3-io/cluster-api-provider-metal3
 apiVersion <string> enum=infrastructure.cluster.x-k8s.io/v1beta2
 kind <string> enum=Metal3MachineTemplate
 metadata.name <string> (required)
 metadata.namespace <string> (required)
 spec <object> (required)	# spec defines the desired state of Metal3MachineTemplate.
+spec.failureDomainDataTemplates <[]object> max=32	# failureDomainDataTemplates maps failure domain names to Metal3DataTemplate references. The mapping is keyed by the failure domain assigned to a Metal3Machine cloned from this template (spec.failureDomain, mirrored from Machine.spec.failureDomain). When the assigned failure domain is present in this list, the machine's dataTemplate is overridden with the referenced Metal3DataTemplate before its metadata is rendered. Machines without an assigned failure domain, or whose failure domain is not in this list, keep the default template.spec.dataTemplate.
+spec.failureDomainDataTemplates[].dataTemplate <object> (required)	# dataTemplate is a reference to the Metal3DataTemplate to use for Metal3Machines assigned to this failure domain.
+spec.failureDomainDataTemplates[].dataTemplate.name <string> min=1 max=253	# name of the resource.
+spec.failureDomainDataTemplates[].dataTemplate.namespace <string> min=1 max=253	# namespace of the resource.
+spec.failureDomainDataTemplates[].failureDomain <string> (required) min=1 max=63	# failureDomain is the name of the failure domain, as declared in the Metal3Cluster spec.failureDomains and assigned to the Machine by Cluster API. The same value is used as the infrastructure.cluster.x-k8s.io/failure-domain label on BareMetalHosts for host selection, so it is bounded by the label value length limit.
 spec.nodeReuse <boolean> default=false	# nodeReuse is a flag that can be set to True to enable node reuse during upgrade. When set to True, CAPM3 Machine controller will pick the same pool of BMHs' that were released during the upgrade operation.
 spec.template <object> (required)	# template describes the data needed to create a Metal3Machine from a template
 spec.template.metadata <object>	# metadata is the standard object's metadata. More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#metadata

@@ -28,6 +28,7 @@
           "type": "string"
         },
         "ports": {
+          "description": "Bounded for the static endpoint CEL rule.",
           "items": {
             "additionalProperties": false,
             "properties": {
@@ -36,18 +37,34 @@
               },
               "port": {
                 "format": "int32",
+                "maximum": 65535,
+                "minimum": 1,
                 "type": "integer"
               },
               "protocol": {
+                "description": "Protocol (TCP, UDP or SCTP). Empty defaults to TCP.",
+                "enum": [
+                  "",
+                  "TCP",
+                  "UDP",
+                  "SCTP"
+                ],
                 "type": "string"
               },
               "targetPort": {
+                "description": "Target port number (1-65535). Zero uses the service port for selector-based backends.",
                 "format": "int32",
+                "maximum": 65535,
+                "minimum": 0,
                 "type": "integer"
               }
             },
+            "required": [
+              "port"
+            ],
             "type": "object"
           },
+          "maxItems": 200000,
           "type": "array"
         },
         "selector": {
@@ -63,7 +80,13 @@
           "type": "string"
         }
       },
-      "type": "object"
+      "type": "object",
+      "x-kubernetes-validations": [
+        {
+          "message": "targetPort must be specified for all ports when using static endpoints",
+          "rule": "!has(self.endpoints) || size(self.endpoints) == 0 || !has(self.ports) || self.ports.all(p, has(p.targetPort) && p.targetPort > 0)"
+        }
+      ]
     },
     "status": {
       "additionalProperties": false,

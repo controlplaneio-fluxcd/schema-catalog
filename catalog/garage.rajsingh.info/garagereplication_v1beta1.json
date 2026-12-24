@@ -60,30 +60,6 @@
               "additionalProperties": false,
               "description": "ClusterRef references a GarageCluster (operator-managed or a\nmanagement handle). The S3 endpoint and region are resolved from it.\nA cross-namespace reference requires a GarageReferenceGrant in the\ncluster's namespace that allows kind GarageReplication.",
               "properties": {
-                "kubeConfigSecretRef": {
-                  "additionalProperties": false,
-                  "description": "KubeConfigSecretRef is reserved for a future remote Kubernetes client integration.\nIt is currently rejected by admission because the operator does not use it.",
-                  "properties": {
-                    "key": {
-                      "description": "The key of the secret to select from.  Must be a valid secret key.",
-                      "type": "string"
-                    },
-                    "name": {
-                      "default": "",
-                      "description": "Name of the referent.\nThis field is effectively required, but due to backwards compatibility is\nallowed to be empty. Instances of this type with an empty value here are\nalmost certainly wrong.\nMore info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names",
-                      "type": "string"
-                    },
-                    "optional": {
-                      "description": "Specify whether the Secret or its key must be defined",
-                      "type": "boolean"
-                    }
-                  },
-                  "required": [
-                    "key"
-                  ],
-                  "type": "object",
-                  "x-kubernetes-map-type": "atomic"
-                },
                 "name": {
                   "description": "Name of the GarageCluster resource.",
                   "maxLength": 253,
@@ -198,10 +174,6 @@
             {
               "message": "exactly one of clusterRef or endpoint must be set",
               "rule": "has(self.clusterRef) != has(self.endpoint)"
-            },
-            {
-              "message": "clusterRef.kubeConfigSecretRef is not supported",
-              "rule": "!has(self.clusterRef) || !has(self.clusterRef.kubeConfigSecretRef)"
             }
           ]
         },
@@ -1045,6 +1017,10 @@
               "maxProperties": 64,
               "type": "object"
             },
+            "hostUsers": {
+              "description": "HostUsers sets spec.hostUsers on the replication Pods. false runs them in\na per-pod user namespace, so root in the container maps to an unprivileged\nuser on the node. Unset leaves the Kubernetes default (true). Requires\nuser namespaces on the cluster (stable since Kubernetes 1.33).",
+              "type": "boolean"
+            },
             "labels": {
               "additionalProperties": {
                 "type": "string"
@@ -1197,30 +1173,6 @@
               "additionalProperties": false,
               "description": "ClusterRef references a GarageCluster (operator-managed or a\nmanagement handle). The S3 endpoint and region are resolved from it.\nA cross-namespace reference requires a GarageReferenceGrant in the\ncluster's namespace that allows kind GarageReplication.",
               "properties": {
-                "kubeConfigSecretRef": {
-                  "additionalProperties": false,
-                  "description": "KubeConfigSecretRef is reserved for a future remote Kubernetes client integration.\nIt is currently rejected by admission because the operator does not use it.",
-                  "properties": {
-                    "key": {
-                      "description": "The key of the secret to select from.  Must be a valid secret key.",
-                      "type": "string"
-                    },
-                    "name": {
-                      "default": "",
-                      "description": "Name of the referent.\nThis field is effectively required, but due to backwards compatibility is\nallowed to be empty. Instances of this type with an empty value here are\nalmost certainly wrong.\nMore info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names",
-                      "type": "string"
-                    },
-                    "optional": {
-                      "description": "Specify whether the Secret or its key must be defined",
-                      "type": "boolean"
-                    }
-                  },
-                  "required": [
-                    "key"
-                  ],
-                  "type": "object",
-                  "x-kubernetes-map-type": "atomic"
-                },
                 "name": {
                   "description": "Name of the GarageCluster resource.",
                   "maxLength": 253,
@@ -1335,10 +1287,6 @@
             {
               "message": "exactly one of clusterRef or endpoint must be set",
               "rule": "has(self.clusterRef) != has(self.endpoint)"
-            },
-            {
-              "message": "clusterRef.kubeConfigSecretRef is not supported",
-              "rule": "!has(self.clusterRef) || !has(self.clusterRef.kubeConfigSecretRef)"
             }
           ]
         },
@@ -1415,6 +1363,10 @@
         {
           "message": "a bucket cannot be replicated onto itself: source and destination are the same endpoint",
           "rule": "!(has(self.source.endpoint) && has(self.destination.endpoint) && self.source.endpoint.url == self.destination.endpoint.url) || self.buckets.all(b, b.source != b.destination)"
+        },
+        {
+          "message": "a bucket cannot be replicated onto itself: source and destination are the same cluster",
+          "rule": "!(has(self.source.clusterRef) && has(self.destination.clusterRef) && self.source.clusterRef.name == self.destination.clusterRef.name && (has(self.source.clusterRef.__namespace__) == has(self.destination.clusterRef.__namespace__) && (!has(self.source.clusterRef.__namespace__) || self.source.clusterRef.__namespace__ == self.destination.clusterRef.__namespace__))) || self.buckets.all(b, b.source != b.destination)"
         }
       ]
     },

@@ -1,4 +1,4 @@
-# schema source: Cluster API GCP v1.13.1 https://github.com/kubernetes-sigs/cluster-api-provider-gcp
+# schema source: Cluster API GCP v1.14.0 https://github.com/kubernetes-sigs/cluster-api-provider-gcp
 apiVersion <string> enum=infrastructure.cluster.x-k8s.io/v1beta1
 kind <string> enum=GCPManagedControlPlaneTemplate
 metadata.name <string> (required)
@@ -7,9 +7,17 @@ spec <object>	# GCPManagedControlPlaneTemplateSpec defines the desired state of 
 spec.template <object> (required)	# GCPManagedControlPlaneTemplateResource describes the data needed to create an GCPManagedCluster from a template.
 spec.template.spec <object> (required)	# GCPManagedControlPlaneTemplateResourceSpec specifies an GCP managed control plane template resource.
 spec.template.spec.binaryAuthorization <string> enum=disabled|project_singleton_policy_enforce	# BinaryAuthorization represents the mode of operation of Binary Authorization for the GKE cluster. This feature is disabled if this field is not specified.
+spec.template.spec.clusterName <string>	# ClusterName allows you to specify the name of the GKE cluster. If you don't specify a name then a default name will be created based on the namespace and name of the managed control plane.
 spec.template.spec.clusterNetwork <object>	# ClusterNetwork define the cluster network.
+spec.template.spec.clusterNetwork.datapathProvider <string> enum=legacy|advanced	# DatapathProvider represents the desired datapath provider for the GKE cluster. If unspecified, GKE uses the default IPTables-based kube-proxy implementation. This field is immutable once the cluster has been created, and is always "advanced" (Dataplane V2) for Autopilot clusters.
+spec.template.spec.clusterNetwork.dnsConfig <object>	# DNSConfig represents the cluster DNS configuration for the GKE cluster. Once set, it cannot be removed entirely, though its contents may be changed.
+spec.template.spec.clusterNetwork.dnsConfig.clusterDNS <string> enum=platform|cloud-dns|kube-dns	# ClusterDNS represents which in-cluster DNS provider should be used. If not specified, defaults to the GKE default DNS provider (kube-dns).
+spec.template.spec.clusterNetwork.dnsConfig.clusterDNSDomain <string>	# ClusterDNSDomain is the suffix used for all GKE cluster service records.
+spec.template.spec.clusterNetwork.dnsConfig.clusterDNSScope <string> enum=cluster|vpc	# ClusterDNSScope represents the scope of access to the GKE cluster DNS records. If not specified, defaults to cluster scope.
+spec.template.spec.clusterNetwork.gatewayAPIChannel <string> enum=disabled|standard	# GatewayAPIChannel controls whether the GKE-managed Gateway API controller is enabled on the cluster, and which release channel it runs on.
 spec.template.spec.clusterNetwork.pod <object>	# Pod defines the range of CIDRBlock list from where it gets the IP address.
 spec.template.spec.clusterNetwork.pod.cidrBlock <string>	# CidrBlock is where all pods in the cluster are assigned an IP address from this range. Enter a range (in CIDR notation) within a network range, a mask, or leave this field blank to use a default range. This setting is permanent.
+spec.template.spec.clusterNetwork.pod.secondaryRangeName <string>	# SecondaryRangeName is the name of the existing secondary range in the cluster's subnetwork to use for pod IP addresses. The range must already exist on the subnet. Only applicable if UseIPAliases is true. Mutually exclusive with CidrBlock. This setting is permanent.
 spec.template.spec.clusterNetwork.privateCluster <object>	# PrivateCluster defines the private cluster spec.
 spec.template.spec.clusterNetwork.privateCluster.controlPlaneCidrBlock <string>	# ControlPlaneCidrBlock is the IP range in CIDR notation to use for the hosted master network. This range must not overlap with any other ranges in use within the cluster's network. Honored when enabled is true.
 spec.template.spec.clusterNetwork.privateCluster.controlPlaneGlobalAccess <boolean>	# ControlPlaneGlobalAccess is whenever master is accessible globally or not. Honored when enabled is true.
@@ -18,6 +26,7 @@ spec.template.spec.clusterNetwork.privateCluster.enablePrivateEndpoint <boolean>
 spec.template.spec.clusterNetwork.privateCluster.enablePrivateNodes <boolean>	# EnablePrivateNodes: Whether nodes have internal IP addresses only. If enabled, all nodes are given only RFC 1918 private addresses and communicate with the master via private networking.
 spec.template.spec.clusterNetwork.service <object>	# Service defines the range of CIDRBlock list from where it gets the IP address.
 spec.template.spec.clusterNetwork.service.cidrBlock <string>	# CidrBlock is where cluster services will be assigned an IP address from this IP address range. Enter a range (in CIDR notation) within a network range, a mask, or leave this field blank to use a default range. This setting is permanent.
+spec.template.spec.clusterNetwork.service.secondaryRangeName <string>	# SecondaryRangeName is the name of the existing secondary range in the cluster's subnetwork to use for service cluster IPs. The range must already exist on the subnet. Only applicable if UseIPAliases is true. Mutually exclusive with CidrBlock. This setting is permanent.
 spec.template.spec.clusterNetwork.useIPAliases <boolean>	# UseIPAliases is whether alias IPs will be used for pod IPs in the cluster. If false, routes will be used for pod IPs in the cluster.
 spec.template.spec.clusterSecurity <object>	# ClusterSecurity defines the cluster security.
 spec.template.spec.clusterSecurity.authenticatorGroupConfig <object>	# AuthenticatorGroupConfig is RBAC security group for use with Google security groups in Kubernetes RBAC.
@@ -34,6 +43,19 @@ spec.template.spec.master_authorized_networks_config.cidr_blocks <[]object>	# ci
 spec.template.spec.master_authorized_networks_config.cidr_blocks[].cidr_block <string> pattern="^(?:[0-9]{1,3}\\.){3}[0-9]{1,3}(?:\\/([0-9]|[1-2][0-9]|3[0-2]))?$|^([a-fA-F0-9:]+:+)+[a-fA-F0-9]+\\/[0-9]{1,3}$"	# cidr_block must be specified in CIDR notation.
 spec.template.spec.master_authorized_networks_config.cidr_blocks[].display_name <string>	# display_name is an field for users to identify CIDR blocks.
 spec.template.spec.master_authorized_networks_config.gcp_public_cidrs_access_enabled <boolean>	# Whether master is accessible via Google Compute Engine Public IP addresses.
+spec.template.spec.monitoringConfig <object>	# MonitoringConfig represents configuration of the monitoring feature of the GKE cluster.
+spec.template.spec.monitoringConfig.managedPrometheusConfig <object>	# ManagedPrometheusConfig configures Google Cloud Managed Service for Prometheus for the cluster.
+spec.template.spec.monitoringConfig.managedPrometheusConfig.enabled <boolean>	# Enabled controls whether Google Cloud Managed Service for Prometheus is enabled for the cluster. GKE enables this by default; set to false to disable it. This field cannot be set on Autopilot clusters.
 spec.template.spec.monitoringService <string>	# MonitoringService represents configuration of monitoring service feature of the GKE cluster. Possible values: none, monitoring.googleapis.com/kubernetes (default). Value is ignored when enableAutopilot = true.
 spec.template.spec.project <string> (required)	# Project is the name of the project to deploy the cluster to.
 spec.template.spec.releaseChannel <string> enum=rapid|regular|stable|extended	# ReleaseChannel represents the release channel of the GKE cluster.
+spec.template.spec.secretManagerConfig <object>	# SecretManagerConfig configures the GKE Secret Manager add-on, which lets workloads mount secrets from Google Secret Manager via a CSI driver. This feature is left alone if this field is not set and disabled only if `enabled: false` is set.
+spec.template.spec.secretManagerConfig.enabled <boolean>	# Enabled indicates whether the Secret Manager add-on is enabled for this GKE cluster.
+spec.template.spec.secretManagerConfig.rotationConfig <object>	# RotationConfig configures automatic rotation of secrets cached by the Secret Manager add-on.
+spec.template.spec.secretManagerConfig.rotationConfig.enabled <boolean>	# Enabled indicates whether automatic rotation of cached secrets is enabled.
+spec.template.spec.secretManagerConfig.rotationConfig.rotationInterval <string>	# RotationInterval is how often cached secrets are refreshed from Secret Manager. GKE defaults to 2 minutes if unset.
+spec.template.spec.secretSyncConfig <object>	# SecretSyncConfig configures the GKE Secret Manager sync feature, which synchronizes secrets from Google Secret Manager into native Kubernetes Secrets. This feature is left alone if this field is not set and disabled only if `enabled: false` is set.
+spec.template.spec.secretSyncConfig.enabled <boolean>	# Enabled indicates whether Secret Manager sync is enabled for this GKE cluster.
+spec.template.spec.secretSyncConfig.rotationConfig <object>	# RotationConfig configures automatic re-sync of secrets synced by Secret Manager sync.
+spec.template.spec.secretSyncConfig.rotationConfig.enabled <boolean>	# Enabled indicates whether automatic re-sync of synced secrets is enabled.
+spec.template.spec.secretSyncConfig.rotationConfig.rotationInterval <string>	# RotationInterval is how often synced secrets are checked for new versions in Secret Manager. GKE defaults to 2 minutes if unset.

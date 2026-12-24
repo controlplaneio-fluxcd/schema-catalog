@@ -1,4 +1,4 @@
-# schema source: Cluster API GCP v1.13.1 https://github.com/kubernetes-sigs/cluster-api-provider-gcp
+# schema source: Cluster API GCP v1.14.0 https://github.com/kubernetes-sigs/cluster-api-provider-gcp
 apiVersion <string> enum=infrastructure.cluster.x-k8s.io/v1beta1
 kind <string> enum=GCPManagedControlPlane
 metadata.name <string> (required)
@@ -7,8 +7,15 @@ spec <object>	# GCPManagedControlPlaneSpec defines the desired state of GCPManag
 spec.binaryAuthorization <string> enum=disabled|project_singleton_policy_enforce	# BinaryAuthorization represents the mode of operation of Binary Authorization for the GKE cluster. This feature is disabled if this field is not specified.
 spec.clusterName <string>	# ClusterName allows you to specify the name of the GKE cluster. If you don't specify a name then a default name will be created based on the namespace and name of the managed control plane.
 spec.clusterNetwork <object>	# ClusterNetwork define the cluster network.
+spec.clusterNetwork.datapathProvider <string> enum=legacy|advanced	# DatapathProvider represents the desired datapath provider for the GKE cluster. If unspecified, GKE uses the default IPTables-based kube-proxy implementation. This field is immutable once the cluster has been created, and is always "advanced" (Dataplane V2) for Autopilot clusters.
+spec.clusterNetwork.dnsConfig <object>	# DNSConfig represents the cluster DNS configuration for the GKE cluster. Once set, it cannot be removed entirely, though its contents may be changed.
+spec.clusterNetwork.dnsConfig.clusterDNS <string> enum=platform|cloud-dns|kube-dns	# ClusterDNS represents which in-cluster DNS provider should be used. If not specified, defaults to the GKE default DNS provider (kube-dns).
+spec.clusterNetwork.dnsConfig.clusterDNSDomain <string>	# ClusterDNSDomain is the suffix used for all GKE cluster service records.
+spec.clusterNetwork.dnsConfig.clusterDNSScope <string> enum=cluster|vpc	# ClusterDNSScope represents the scope of access to the GKE cluster DNS records. If not specified, defaults to cluster scope.
+spec.clusterNetwork.gatewayAPIChannel <string> enum=disabled|standard	# GatewayAPIChannel controls whether the GKE-managed Gateway API controller is enabled on the cluster, and which release channel it runs on.
 spec.clusterNetwork.pod <object>	# Pod defines the range of CIDRBlock list from where it gets the IP address.
 spec.clusterNetwork.pod.cidrBlock <string>	# CidrBlock is where all pods in the cluster are assigned an IP address from this range. Enter a range (in CIDR notation) within a network range, a mask, or leave this field blank to use a default range. This setting is permanent.
+spec.clusterNetwork.pod.secondaryRangeName <string>	# SecondaryRangeName is the name of the existing secondary range in the cluster's subnetwork to use for pod IP addresses. The range must already exist on the subnet. Only applicable if UseIPAliases is true. Mutually exclusive with CidrBlock. This setting is permanent.
 spec.clusterNetwork.privateCluster <object>	# PrivateCluster defines the private cluster spec.
 spec.clusterNetwork.privateCluster.controlPlaneCidrBlock <string>	# ControlPlaneCidrBlock is the IP range in CIDR notation to use for the hosted master network. This range must not overlap with any other ranges in use within the cluster's network. Honored when enabled is true.
 spec.clusterNetwork.privateCluster.controlPlaneGlobalAccess <boolean>	# ControlPlaneGlobalAccess is whenever master is accessible globally or not. Honored when enabled is true.
@@ -17,6 +24,7 @@ spec.clusterNetwork.privateCluster.enablePrivateEndpoint <boolean>	# EnablePriva
 spec.clusterNetwork.privateCluster.enablePrivateNodes <boolean>	# EnablePrivateNodes: Whether nodes have internal IP addresses only. If enabled, all nodes are given only RFC 1918 private addresses and communicate with the master via private networking.
 spec.clusterNetwork.service <object>	# Service defines the range of CIDRBlock list from where it gets the IP address.
 spec.clusterNetwork.service.cidrBlock <string>	# CidrBlock is where cluster services will be assigned an IP address from this IP address range. Enter a range (in CIDR notation) within a network range, a mask, or leave this field blank to use a default range. This setting is permanent.
+spec.clusterNetwork.service.secondaryRangeName <string>	# SecondaryRangeName is the name of the existing secondary range in the cluster's subnetwork to use for service cluster IPs. The range must already exist on the subnet. Only applicable if UseIPAliases is true. Mutually exclusive with CidrBlock. This setting is permanent.
 spec.clusterNetwork.useIPAliases <boolean>	# UseIPAliases is whether alias IPs will be used for pod IPs in the cluster. If false, routes will be used for pod IPs in the cluster.
 spec.clusterSecurity <object>	# ClusterSecurity defines the cluster security.
 spec.clusterSecurity.authenticatorGroupConfig <object>	# AuthenticatorGroupConfig is RBAC security group for use with Google security groups in Kubernetes RBAC.
@@ -38,9 +46,22 @@ spec.master_authorized_networks_config.cidr_blocks <[]object>	# cidr_blocks defi
 spec.master_authorized_networks_config.cidr_blocks[].cidr_block <string> pattern="^(?:[0-9]{1,3}\\.){3}[0-9]{1,3}(?:\\/([0-9]|[1-2][0-9]|3[0-2]))?$|^([a-fA-F0-9:]+:+)+[a-fA-F0-9]+\\/[0-9]{1,3}$"	# cidr_block must be specified in CIDR notation.
 spec.master_authorized_networks_config.cidr_blocks[].display_name <string>	# display_name is an field for users to identify CIDR blocks.
 spec.master_authorized_networks_config.gcp_public_cidrs_access_enabled <boolean>	# Whether master is accessible via Google Compute Engine Public IP addresses.
+spec.monitoringConfig <object>	# MonitoringConfig represents configuration of the monitoring feature of the GKE cluster.
+spec.monitoringConfig.managedPrometheusConfig <object>	# ManagedPrometheusConfig configures Google Cloud Managed Service for Prometheus for the cluster.
+spec.monitoringConfig.managedPrometheusConfig.enabled <boolean>	# Enabled controls whether Google Cloud Managed Service for Prometheus is enabled for the cluster. GKE enables this by default; set to false to disable it. This field cannot be set on Autopilot clusters.
 spec.monitoringService <string>	# MonitoringService represents configuration of monitoring service feature of the GKE cluster. Possible values: none, monitoring.googleapis.com/kubernetes (default). Value is ignored when enableAutopilot = true.
 spec.project <string> (required)	# Project is the name of the project to deploy the cluster to.
 spec.releaseChannel <string> enum=rapid|regular|stable|extended	# ReleaseChannel represents the release channel of the GKE cluster.
+spec.secretManagerConfig <object>	# SecretManagerConfig configures the GKE Secret Manager add-on, which lets workloads mount secrets from Google Secret Manager via a CSI driver. This feature is left alone if this field is not set and disabled only if `enabled: false` is set.
+spec.secretManagerConfig.enabled <boolean>	# Enabled indicates whether the Secret Manager add-on is enabled for this GKE cluster.
+spec.secretManagerConfig.rotationConfig <object>	# RotationConfig configures automatic rotation of secrets cached by the Secret Manager add-on.
+spec.secretManagerConfig.rotationConfig.enabled <boolean>	# Enabled indicates whether automatic rotation of cached secrets is enabled.
+spec.secretManagerConfig.rotationConfig.rotationInterval <string>	# RotationInterval is how often cached secrets are refreshed from Secret Manager. GKE defaults to 2 minutes if unset.
+spec.secretSyncConfig <object>	# SecretSyncConfig configures the GKE Secret Manager sync feature, which synchronizes secrets from Google Secret Manager into native Kubernetes Secrets. This feature is left alone if this field is not set and disabled only if `enabled: false` is set.
+spec.secretSyncConfig.enabled <boolean>	# Enabled indicates whether Secret Manager sync is enabled for this GKE cluster.
+spec.secretSyncConfig.rotationConfig <object>	# RotationConfig configures automatic re-sync of secrets synced by Secret Manager sync.
+spec.secretSyncConfig.rotationConfig.enabled <boolean>	# Enabled indicates whether automatic re-sync of synced secrets is enabled.
+spec.secretSyncConfig.rotationConfig.rotationInterval <string>	# RotationInterval is how often synced secrets are checked for new versions in Secret Manager. GKE defaults to 2 minutes if unset.
 spec.version <string>	# Version represents the control plane version of the GKE cluster. If not specified, the default version currently supported by GKE will be used.
 status <object>	# GCPManagedControlPlaneStatus defines the observed state of GCPManagedControlPlane.
 status.conditions <[]object>	# Conditions specifies the conditions for the managed control plane
@@ -53,4 +74,12 @@ status.conditions[].type <string> (required) min=1 max=256	# type of condition i
 status.currentVersion <string>	# CurrentVersion shows the current version of the GKE control plane. Deprecated: This field will soon be removed and you are expected to use Version instead.
 status.initialized <boolean>	# Initialized is true when the control plane is available for initial contact. This may occur before the control plane is fully ready.
 status.ready <boolean> (required) default=false	# Ready denotes that the GCPManagedControlPlane API Server is ready to receive requests.
+status.v1beta2 <object>	# v1beta2 groups all the fields that will be added or modified in GCPManagedControlPlane's status with the v1beta2 contract.
+status.v1beta2.conditions <[]object> max=32	# conditions represents the observations of a GCPManagedControlPlane's current state.
+status.v1beta2.conditions[].lastTransitionTime <string> (required) format=date-time	# lastTransitionTime is the last time the condition transitioned from one status to another. This should be when the underlying condition changed. If that is not known, then using the time when the API field changed is acceptable.
+status.v1beta2.conditions[].message <string> (required) max=32768	# message is a human readable message indicating details about the transition. This may be an empty string.
+status.v1beta2.conditions[].observedGeneration <integer> format=int64 min=0	# observedGeneration represents the .metadata.generation that the condition was set based upon. For instance, if .metadata.generation is currently 12, but the .status.conditions[x].observedGeneration is 9, the condition is out of date with respect to the current state of the instance.
+status.v1beta2.conditions[].reason <string> (required) pattern="^[A-Za-z]([A-Za-z0-9_,:]*[A-Za-z0-9_])?$" min=1 max=1024	# reason contains a programmatic identifier indicating the reason for the condition's last transition. Producers of specific condition types may define expected values and meanings for this field, and whether the values are considered a guaranteed API. The value should be a CamelCase string. This field may not be empty.
+status.v1beta2.conditions[].status <string> (required) enum=True|False|Unknown	# status of the condition, one of True, False, Unknown.
+status.v1beta2.conditions[].type <string> (required) pattern="^([a-z0-9]([-a-z0-9]*[a-z0-9])?(\\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*/)?(([A-Za-z0-9][-A-Za-z0-9_.]*)?[A-Za-z0-9])$" max=316	# type of condition in CamelCase or in foo.example.com/CamelCase.
 status.version <string>	# Version represents the version of the GKE control plane.

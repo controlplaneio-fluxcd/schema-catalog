@@ -829,30 +829,6 @@
           "additionalProperties": false,
           "description": "ClusterRef references the GarageCluster this node belongs to.\nThe GarageNode inherits configuration from this cluster.",
           "properties": {
-            "kubeConfigSecretRef": {
-              "additionalProperties": false,
-              "description": "KubeConfigSecretRef is reserved for a future remote Kubernetes client integration.\nIt is currently rejected by admission because the operator does not use it.",
-              "properties": {
-                "key": {
-                  "description": "The key of the secret to select from.  Must be a valid secret key.",
-                  "type": "string"
-                },
-                "name": {
-                  "default": "",
-                  "description": "Name of the referent.\nThis field is effectively required, but due to backwards compatibility is\nallowed to be empty. Instances of this type with an empty value here are\nalmost certainly wrong.\nMore info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names",
-                  "type": "string"
-                },
-                "optional": {
-                  "description": "Specify whether the Secret or its key must be defined",
-                  "type": "boolean"
-                }
-              },
-              "required": [
-                "key"
-              ],
-              "type": "object",
-              "x-kubernetes-map-type": "atomic"
-            },
             "name": {
               "description": "Name of the GarageCluster resource.",
               "maxLength": 253,
@@ -1239,30 +1215,6 @@
               "additionalProperties": false,
               "description": "RemoteClusterRef is retained for API compatibility but is not supported.\nSetting it is rejected because the operator has no remote-cluster client\nintegration for GarageNode reconciliation.",
               "properties": {
-                "kubeConfigSecretRef": {
-                  "additionalProperties": false,
-                  "description": "KubeConfigSecretRef is reserved for a future remote Kubernetes client integration.\nIt is currently rejected by admission because the operator does not use it.",
-                  "properties": {
-                    "key": {
-                      "description": "The key of the secret to select from.  Must be a valid secret key.",
-                      "type": "string"
-                    },
-                    "name": {
-                      "default": "",
-                      "description": "Name of the referent.\nThis field is effectively required, but due to backwards compatibility is\nallowed to be empty. Instances of this type with an empty value here are\nalmost certainly wrong.\nMore info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names",
-                      "type": "string"
-                    },
-                    "optional": {
-                      "description": "Specify whether the Secret or its key must be defined",
-                      "type": "boolean"
-                    }
-                  },
-                  "required": [
-                    "key"
-                  ],
-                  "type": "object",
-                  "x-kubernetes-map-type": "atomic"
-                },
                 "name": {
                   "description": "Name of the GarageCluster resource.",
                   "maxLength": 253,
@@ -1504,27 +1456,9 @@
           "additionalProperties": false,
           "description": "PublicEndpoint configures a Kubernetes Service exposing this node's RPC port.\nParallel to GarageCluster's spec.publicEndpoint. When set to LoadBalancer type\nwithout network.rpcPublicAddr, the operator derives rpc_public_addr from the\nassigned ingress IP automatically.",
           "properties": {
-            "externalIP": {
-              "additionalProperties": false,
-              "description": "ExternalIP is retained for API compatibility but is not supported.\nSetting it is rejected because the operator does not consume the explicit\naddress mapping or template.",
-              "properties": {
-                "addressTemplate": {
-                  "description": "AddressTemplate is retained for API compatibility but is unsupported.",
-                  "type": "string"
-                },
-                "addresses": {
-                  "additionalProperties": {
-                    "type": "string"
-                  },
-                  "description": "Addresses is retained for API compatibility but is unsupported.",
-                  "type": "object"
-                }
-              },
-              "type": "object"
-            },
             "loadBalancer": {
               "additionalProperties": false,
-              "description": "LoadBalancer configuration",
+              "description": "LoadBalancer configuration (used when type is LoadBalancer)",
               "properties": {
                 "annotations": {
                   "additionalProperties": {
@@ -1549,7 +1483,7 @@
             },
             "nodePort": {
               "additionalProperties": false,
-              "description": "NodePort configuration",
+              "description": "NodePort configuration (used when type is NodePort)",
               "properties": {
                 "annotations": {
                   "additionalProperties": {
@@ -1589,9 +1523,7 @@
               "description": "Type specifies how nodes are exposed to remote clusters for RPC",
               "enum": [
                 "LoadBalancer",
-                "NodePort",
-                "ExternalIP",
-                "Headless"
+                "NodePort"
               ],
               "type": "string"
             }
@@ -2510,7 +2442,7 @@
         },
         {
           "message": "clusterRef.namespace is immutable after creation",
-          "rule": "!has(self.clusterRef.__namespace__) || !has(oldSelf.clusterRef.__namespace__) || self.clusterRef.__namespace__ == oldSelf.clusterRef.__namespace__"
+          "rule": "has(self.clusterRef.__namespace__) == has(oldSelf.clusterRef.__namespace__) && (!has(self.clusterRef.__namespace__) || self.clusterRef.__namespace__ == oldSelf.clusterRef.__namespace__)"
         },
         {
           "message": "backing is immutable after creation",

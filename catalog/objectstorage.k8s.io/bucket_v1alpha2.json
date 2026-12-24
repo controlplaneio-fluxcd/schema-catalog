@@ -1,0 +1,310 @@
+{
+  "additionalProperties": false,
+  "description": "Bucket is the Schema for the buckets API",
+  "properties": {
+    "apiVersion": {
+      "description": "APIVersion defines the versioned schema of this representation of an object.\nServers should convert recognized schemas to the latest internal value, and\nmay reject unrecognized values.\nMore info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources",
+      "type": "string"
+    },
+    "kind": {
+      "description": "Kind is a string value representing the REST resource this object represents.\nServers may infer this from the endpoint the client submits requests to.\nCannot be updated.\nIn CamelCase.\nMore info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds",
+      "type": "string"
+    },
+    "metadata": {
+      "type": "object"
+    },
+    "spec": {
+      "additionalProperties": false,
+      "description": "spec defines the desired state of Bucket",
+      "properties": {
+        "bucketClaimRef": {
+          "additionalProperties": false,
+          "description": "bucketClaimRef references the BucketClaim that resulted in the creation of this Bucket.\nFor statically-provisioned buckets, set the namespace and name of the BucketClaim that is\nallowed to bind to this Bucket; UID may be left unset if desired and will be updated by COSI.",
+          "properties": {
+            "name": {
+              "description": "name is the name of the BucketClaim being referenced.\nMust be a valid Kubernetes resource name: at most 253 characters, consisting only of\nlower-case alphanumeric characters, hyphens, and periods, starting and ending with an\nalphanumeric character.",
+              "maxLength": 253,
+              "minLength": 1,
+              "type": "string",
+              "x-kubernetes-validations": [
+                {
+                  "message": "name must be a valid resource name",
+                  "rule": "!format.dns1123Subdomain().validate(self).hasValue()"
+                },
+                {
+                  "message": "name is immutable",
+                  "rule": "self == oldSelf"
+                }
+              ]
+            },
+            "namespace": {
+              "description": "namespace is the namespace of the BucketClaim being referenced.\nMust be a valid Kubernetes Namespace name: at most 63 characters, consisting only of\nlower-case alphanumeric characters and hyphens, starting and ending with alphanumerics.",
+              "maxLength": 63,
+              "minLength": 1,
+              "type": "string",
+              "x-kubernetes-validations": [
+                {
+                  "message": "namespace must be a valid namespace name",
+                  "rule": "!format.dns1123Label().validate(self).hasValue()"
+                },
+                {
+                  "message": "namespace is immutable",
+                  "rule": "self == oldSelf"
+                }
+              ]
+            },
+            "uid": {
+              "description": "uid is the UID of the BucketClaim being referenced.\nMust be a valid Kubernetes UID: RFC 4122 form with lowercase hexadecimal characters\n(xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx).",
+              "maxLength": 36,
+              "minLength": 36,
+              "pattern": "^[0-9a-f]{8}-([0-9a-f]{4}\\-){3}[0-9a-f]{12}$",
+              "type": "string",
+              "x-kubernetes-validations": [
+                {
+                  "message": "uid is immutable once set",
+                  "rule": "oldSelf == '' || self == oldSelf"
+                }
+              ]
+            }
+          },
+          "required": [
+            "name",
+            "namespace"
+          ],
+          "type": "object",
+          "x-kubernetes-validations": [
+            {
+              "message": "namespace cannot be removed once set",
+              "rule": "!has(oldSelf.namespace) || has(self.namespace)"
+            },
+            {
+              "message": "uid cannot be removed once set",
+              "rule": "!has(oldSelf.uid) || has(self.uid)"
+            }
+          ]
+        },
+        "deletionPolicy": {
+          "description": "deletionPolicy determines whether a Bucket should be deleted when its bound BucketClaim is\ndeleted. This is mutable to allow Admins to change the policy after creation.\nPossible values:\n - Retain: keep both the Bucket object and the backend bucket\n - Delete: delete both the Bucket object and the backend bucket",
+          "enum": [
+            "Retain",
+            "Delete"
+          ],
+          "type": "string"
+        },
+        "driverName": {
+          "description": "driverName is the name of the driver that fulfills requests for this Bucket.\nSee driver documentation to determine the correct value to set.\nMust be 63 characters or less, beginning and ending with an alphanumeric character\n([a-z0-9A-Z]) with dashes (-), dots (.), and alphanumerics between.",
+          "maxLength": 63,
+          "minLength": 1,
+          "pattern": "^[a-zA-Z0-9]([a-zA-Z0-9\\-\\.]{0,61}[a-zA-Z0-9])?$",
+          "type": "string",
+          "x-kubernetes-validations": [
+            {
+              "message": "driverName is immutable",
+              "rule": "self == oldSelf"
+            }
+          ]
+        },
+        "existingBucketID": {
+          "description": "existingBucketID is the unique identifier for an existing backend bucket known to the driver.\nUse driver documentation to determine the correct value to set.\nThis field is used only for static Bucket provisioning.\nThis field will be empty when the Bucket is dynamically provisioned from a BucketClaim.\nMust be at most 2048 characters and consist only of alphanumeric characters ([a-z0-9A-Z]),\ndashes (-), dots (.), underscores (_), and forward slash (/).",
+          "maxLength": 2048,
+          "minLength": 1,
+          "pattern": "^[a-zA-Z0-9/._-]+$",
+          "type": "string",
+          "x-kubernetes-validations": [
+            {
+              "message": "existingBucketID is immutable",
+              "rule": "self == oldSelf"
+            }
+          ]
+        },
+        "parameters": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "parameters is an opaque map of driver-specific configuration items passed to the driver that\nfulfills requests for this Bucket.\nSee driver documentation to determine supported parameters and their effects.\nA maximum of 512 parameters are allowed.",
+          "maxProperties": 512,
+          "minProperties": 1,
+          "type": "object",
+          "x-kubernetes-validations": [
+            {
+              "message": "parameters map is immutable",
+              "rule": "self == oldSelf"
+            }
+          ]
+        },
+        "protocols": {
+          "description": "protocols lists object store protocols that the provisioned Bucket must support.\nIf specified, COSI will verify that each item is advertised as supported by the driver.\nSee driver documentation to determine supported protocols.\nPossible values: 'S3', 'Azure', 'GCS'.",
+          "items": {
+            "description": "ObjectProtocol represents an object protocol type.",
+            "enum": [
+              "S3",
+              "Azure",
+              "GCS"
+            ],
+            "type": "string"
+          },
+          "maxItems": 3,
+          "minItems": 1,
+          "type": "array",
+          "x-kubernetes-list-type": "set",
+          "x-kubernetes-validations": [
+            {
+              "message": "protocols list is immutable",
+              "rule": "self == oldSelf"
+            }
+          ]
+        }
+      },
+      "required": [
+        "bucketClaimRef",
+        "deletionPolicy",
+        "driverName"
+      ],
+      "type": "object",
+      "x-kubernetes-validations": [
+        {
+          "message": "parameters map cannot be added or removed after creation",
+          "rule": "has(oldSelf.parameters) == has(self.parameters)"
+        },
+        {
+          "message": "protocols list cannot be added or removed after creation",
+          "rule": "has(oldSelf.protocols) == has(self.protocols)"
+        },
+        {
+          "message": "existingBucketID cannot be added or removed after creation",
+          "rule": "has(oldSelf.existingBucketID) == has(self.existingBucketID)"
+        }
+      ]
+    },
+    "status": {
+      "additionalProperties": false,
+      "description": "status defines the observed state of Bucket",
+      "minProperties": 1,
+      "properties": {
+        "bucketID": {
+          "description": "bucketID is the unique identifier for the backend bucket known to the driver.\nMust be at most 2048 characters and consist only of alphanumeric characters ([a-z0-9A-Z]),\ndashes (-), dots (.), underscores (_), and forward slash (/).",
+          "maxLength": 2048,
+          "minLength": 1,
+          "pattern": "^[a-zA-Z0-9/._-]+$",
+          "type": "string",
+          "x-kubernetes-validations": [
+            {
+              "message": "boundBucketName is immutable once set",
+              "rule": "self == oldSelf"
+            }
+          ]
+        },
+        "bucketInfo": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "bucketInfo contains info about the bucket reported by the driver, rendered in the\nwell-known env var key format used for the BucketAccess Secret.\ne.g., AWS_ENDPOINT_URL, AZURE_STORAGE_ACCOUNT.\nThis should not contain any sensitive information.",
+          "maxProperties": 128,
+          "minProperties": 1,
+          "type": "object"
+        },
+        "conditions": {
+          "description": "conditions represent the current state of the Bucket resource.\nThe status of each condition is one of `True`, `False`, or `Unknown`.\n\n- `Provisioned` - Indicates whether the backend bucket was provisioned successfully by the\n  driver. `False` indicates that provisioning failed and is not expected to succeed later.\n  Once provisioning succeeds, the status will become `True` and will not transition to\n  `False` unless there is definite loss of the backend bucket.\n- `ProvisionFailed` - Indicates when driver provisioning fails. This may represent a\n  temporary failure and transitions freely between `True` and `False`.\n- `ResourcesValidated` - Indicates whether the Bucket resource is valid.",
+          "items": {
+            "additionalProperties": false,
+            "description": "Condition contains details for one aspect of the current state of this API Resource.",
+            "properties": {
+              "lastTransitionTime": {
+                "description": "lastTransitionTime is the last time the condition transitioned from one status to another.\nThis should be when the underlying condition changed.  If that is not known, then using the time when the API field changed is acceptable.",
+                "format": "date-time",
+                "type": "string"
+              },
+              "message": {
+                "default": "",
+                "description": "message is a human readable message indicating details about the transition.\nThis may be an empty string.",
+                "maxLength": 32768,
+                "type": "string"
+              },
+              "observedGeneration": {
+                "description": "observedGeneration represents the .metadata.generation that the condition was set based upon.\nFor instance, if .metadata.generation is currently 12, but the .status.conditions[x].observedGeneration is 9, the condition is out of date\nwith respect to the current state of the instance.",
+                "format": "int64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "reason": {
+                "description": "reason contains a programmatic identifier indicating the reason for the condition's last transition.\nProducers of specific condition types may define expected values and meanings for this field,\nand whether the values are considered a guaranteed API.\nThe value should be a CamelCase string.\nThis field may not be empty.",
+                "maxLength": 1024,
+                "minLength": 1,
+                "pattern": "^[A-Za-z]([A-Za-z0-9_,:]*[A-Za-z0-9_])?$",
+                "type": "string"
+              },
+              "status": {
+                "description": "status of the condition, one of True, False, Unknown.",
+                "enum": [
+                  "True",
+                  "False",
+                  "Unknown"
+                ],
+                "type": "string"
+              },
+              "type": {
+                "description": "type of condition in CamelCase or in foo.example.com/CamelCase.",
+                "maxLength": 316,
+                "pattern": "^([a-z0-9]([-a-z0-9]*[a-z0-9])?(\\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*/)?(([A-Za-z0-9][-A-Za-z0-9_.]*)?[A-Za-z0-9])$",
+                "type": "string"
+              }
+            },
+            "required": [
+              "lastTransitionTime",
+              "reason",
+              "status",
+              "type"
+            ],
+            "type": "object",
+            "x-kubernetes-validations": [
+              {
+                "fieldPath": ".type",
+                "message": "condition type must be one of Provisioned, ProvisionFailed, ResourcesValidated",
+                "rule": "self.type in [\"Provisioned\", \"ProvisionFailed\", \"ResourcesValidated\"]"
+              }
+            ]
+          },
+          "maxItems": 3,
+          "minItems": 0,
+          "type": "array",
+          "x-kubernetes-list-map-keys": [
+            "type"
+          ],
+          "x-kubernetes-list-type": "map"
+        },
+        "protocols": {
+          "description": "protocols is the set of protocols the Bucket reports to support. BucketAccesses can request\naccess to this Bucket using any of the protocols reported here.\nPossible values: 'S3', 'Azure', 'GCS'.",
+          "items": {
+            "description": "ObjectProtocol represents an object protocol type.",
+            "enum": [
+              "S3",
+              "Azure",
+              "GCS"
+            ],
+            "type": "string"
+          },
+          "maxItems": 3,
+          "minItems": 1,
+          "type": "array",
+          "x-kubernetes-list-type": "set"
+        }
+      },
+      "type": "object",
+      "x-kubernetes-validations": [
+        {
+          "message": "bucketID cannot be removed once set",
+          "rule": "!has(oldSelf.bucketID) || has(self.bucketID)"
+        },
+        {
+          "message": "protocols cannot be removed once set",
+          "rule": "!has(oldSelf.protocols) || has(self.protocols)"
+        }
+      ]
+    }
+  },
+  "required": [
+    "spec"
+  ],
+  "type": "object",
+  "x-flux-schema-type": "Bucket"
+}
