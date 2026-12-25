@@ -1,12 +1,28 @@
-# schema source: Tekton Pipeline v1.19.0 https://github.com/tektoncd/pipeline
+# schema source: Tekton Pipeline v1.20.0 https://github.com/tektoncd/pipeline
 apiVersion <string> enum=tekton.dev/v1
 kind <string> enum=Pipeline
 metadata.name <string> (required)
 metadata.namespace <string> (required)
 spec <object>	# Spec holds the desired state of the Pipeline from the client
+spec.artifacts <object>	# Artifacts declares artifacts entering and leaving the Pipeline.
+spec.artifacts.inputs <[]object>
+spec.artifacts.inputs[].description <string>	# Description of the artifact.
+spec.artifacts.inputs[].mediaType <string>	# MediaType hint for the artifact (e.g., application/vnd.tekton.artifact.junit.v1+xml)
+spec.artifacts.inputs[].name <string> (required)	# Name of the artifact (used in path substitution and pipeline bindings)
+spec.artifacts.inputs[].subject <boolean>	# Subject marks this artifact as the primary build output — the SLSA attestation subject. Multiple artifacts can be subjects.
+spec.artifacts.inputs[].type <string>	# Type of the artifact: "reference" or "content". Defaults to "content".
+spec.artifacts.inputs[].value <string>	# Value surfaces an artifact produced by a Step, using $(steps.<step>.artifacts.<name>). Mirrors TaskResult.Value. When set, Type and MediaType are inherited from the referenced step artifact.
+spec.artifacts.outputs <[]object>
+spec.artifacts.outputs[].description <string>	# Description of the artifact.
+spec.artifacts.outputs[].from <string> (required)	# From references the producing Task's output: "tasks.<taskName>.outputs.<artifactName>"
+spec.artifacts.outputs[].name <string> (required)	# Name of the artifact output. Must be unique within Pipeline outputs.
 spec.description <string>	# Description is a user-facing description of the pipeline that may be used to populate a UI.
 spec.displayName <string>	# DisplayName is a user-facing name of the pipeline that may be used to populate a UI.
 spec.finally <[]object>	# Finally declares the list of Tasks that execute just before leaving the Pipeline i.e. either after all Tasks are finished executing successfully or after a failure which would result in ending the Pipeline
+spec.finally[].artifacts <object>	# Artifacts configures artifact bindings for this task.
+spec.finally[].artifacts.inputs <[]object>	# Inputs binds artifact inputs from other tasks' outputs.
+spec.finally[].artifacts.inputs[].from <string> (required)	# From references an output from another task: "tasks.<taskName>.outputs.<artifactName>"
+spec.finally[].artifacts.inputs[].name <string> (required)	# Name matches the artifact input name in the referenced Task.
 spec.finally[].description <string>	# Description is the description of this task within the context of a Pipeline. This description may be used to populate a UI.
 spec.finally[].displayName <string>	# DisplayName is the display name of this task within the context of a Pipeline. This display name may be used to populate a UI.
 spec.finally[].matrix <object>	# Matrix declares parameters used to fan out this task.
@@ -66,6 +82,10 @@ spec.results[].name <string> (required)	# Name the given name
 spec.results[].type <string>	# Type is the user-specified type of the result. The possible types are 'string', 'array', and 'object', with 'string' as the default. 'array' and 'object' types are alpha features.
 spec.results[].value <any> (required)	# Value the expression used to retrieve the value
 spec.tasks <[]object>	# Tasks declares the graph of Tasks that execute when this Pipeline is run.
+spec.tasks[].artifacts <object>	# Artifacts configures artifact bindings for this task.
+spec.tasks[].artifacts.inputs <[]object>	# Inputs binds artifact inputs from other tasks' outputs.
+spec.tasks[].artifacts.inputs[].from <string> (required)	# From references an output from another task: "tasks.<taskName>.outputs.<artifactName>"
+spec.tasks[].artifacts.inputs[].name <string> (required)	# Name matches the artifact input name in the referenced Task.
 spec.tasks[].description <string>	# Description is the description of this task within the context of a Pipeline. This description may be used to populate a UI.
 spec.tasks[].displayName <string>	# DisplayName is the display name of this task within the context of a Pipeline. This display name may be used to populate a UI.
 spec.tasks[].matrix <object>	# Matrix declares parameters used to fan out this task.

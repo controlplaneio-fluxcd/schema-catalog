@@ -192,11 +192,37 @@
                           ],
                           "type": "object"
                         },
+                        "serviceAccountRef": {
+                          "additionalProperties": false,
+                          "description": "ServiceAccountRef references a Kubernetes ServiceAccount whose token,\nobtained via the TokenRequest API, is used as the web identity token.\nOnly consulted when source is \"ServiceAccount\".",
+                          "properties": {
+                            "audience": {
+                              "default": "sts.amazonaws.com",
+                              "description": "Audience is the intended audience of the requested ServiceAccount token.\nIt must match the audience configured in the AWS IAM OIDC identity\nprovider's trust policy, and is \"sts.amazonaws.com\" by convention.",
+                              "type": "string"
+                            },
+                            "name": {
+                              "description": "Name of the ServiceAccount.",
+                              "minLength": 1,
+                              "type": "string"
+                            },
+                            "namespace": {
+                              "description": "Namespace of the ServiceAccount.\nRequired for ClusterProviderConfig. Must not be set for the\nnamespace-scoped ProviderConfig, whose own namespace is always used.",
+                              "minLength": 1,
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "name"
+                          ],
+                          "type": "object"
+                        },
                         "source": {
                           "description": "Source is the source of the web identity token.",
                           "enum": [
                             "Secret",
-                            "Filesystem"
+                            "Filesystem",
+                            "ServiceAccount"
                           ],
                           "type": "string"
                         }
@@ -204,13 +230,25 @@
                       "required": [
                         "source"
                       ],
-                      "type": "object"
+                      "type": "object",
+                      "x-kubernetes-validations": [
+                        {
+                          "message": "serviceAccountRef must be set if and only if source is 'ServiceAccount'",
+                          "rule": "(self.source == 'ServiceAccount') == has(self.serviceAccountRef)"
+                        }
+                      ]
                     }
                   },
                   "type": "object"
                 }
               },
-              "type": "object"
+              "type": "object",
+              "x-kubernetes-validations": [
+                {
+                  "message": "the Upbound credential source does not support the ServiceAccount token source",
+                  "rule": "!has(self.webIdentity) || !has(self.webIdentity.tokenConfig) || self.webIdentity.tokenConfig.source != 'ServiceAccount'"
+                }
+              ]
             },
             "webIdentity": {
               "additionalProperties": false,
@@ -266,11 +304,37 @@
                       ],
                       "type": "object"
                     },
+                    "serviceAccountRef": {
+                      "additionalProperties": false,
+                      "description": "ServiceAccountRef references a Kubernetes ServiceAccount whose token,\nobtained via the TokenRequest API, is used as the web identity token.\nOnly consulted when source is \"ServiceAccount\".",
+                      "properties": {
+                        "audience": {
+                          "default": "sts.amazonaws.com",
+                          "description": "Audience is the intended audience of the requested ServiceAccount token.\nIt must match the audience configured in the AWS IAM OIDC identity\nprovider's trust policy, and is \"sts.amazonaws.com\" by convention.",
+                          "type": "string"
+                        },
+                        "name": {
+                          "description": "Name of the ServiceAccount.",
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "namespace": {
+                          "description": "Namespace of the ServiceAccount.\nRequired for ClusterProviderConfig. Must not be set for the\nnamespace-scoped ProviderConfig, whose own namespace is always used.",
+                          "minLength": 1,
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name"
+                      ],
+                      "type": "object"
+                    },
                     "source": {
                       "description": "Source is the source of the web identity token.",
                       "enum": [
                         "Secret",
-                        "Filesystem"
+                        "Filesystem",
+                        "ServiceAccount"
                       ],
                       "type": "string"
                     }
@@ -278,7 +342,13 @@
                   "required": [
                     "source"
                   ],
-                  "type": "object"
+                  "type": "object",
+                  "x-kubernetes-validations": [
+                    {
+                      "message": "serviceAccountRef must be set if and only if source is 'ServiceAccount'",
+                      "rule": "(self.source == 'ServiceAccount') == has(self.serviceAccountRef)"
+                    }
+                  ]
                 }
               },
               "type": "object"
@@ -450,7 +520,13 @@
       "required": [
         "credentials"
       ],
-      "type": "object"
+      "type": "object",
+      "x-kubernetes-validations": [
+        {
+          "message": "serviceAccountRef.namespace must not be set on a namespaced ProviderConfig; the ProviderConfig's own namespace is always used",
+          "rule": "!has(self.credentials.webIdentity) || !has(self.credentials.webIdentity.tokenConfig) || !has(self.credentials.webIdentity.tokenConfig.serviceAccountRef) || !has(self.credentials.webIdentity.tokenConfig.serviceAccountRef.__namespace__)"
+        }
+      ]
     },
     "status": {
       "additionalProperties": false,
