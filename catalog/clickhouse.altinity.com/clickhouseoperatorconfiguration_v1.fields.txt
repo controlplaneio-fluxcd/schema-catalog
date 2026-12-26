@@ -1,4 +1,4 @@
-# schema source: Altinity ClickHouse Operator 0.28.0 https://github.com/Altinity/clickhouse-operator
+# schema source: Altinity ClickHouse Operator 0.28.1 https://github.com/Altinity/clickhouse-operator
 apiVersion <string> enum=clickhouse.altinity.com/v1
 kind <string> enum=ClickHouseOperatorConfiguration
 metadata.name <string> (required)
@@ -80,6 +80,8 @@ spec.metrics <object>	# defines metrics exporter options
 spec.metrics.labels <object>	# defines metric labels options
 spec.metrics.labels.exclude <[]string>	# When adding labels to a metric exclude labels with names from the following list 
 spec.pod <object>	# define pod specific parameters
+spec.pod.localhostHostAlias <any>	# Whether to add `127.0.0.1 <host service name>` to `pod.spec.hostAliases` of every ClickHouse and Keeper pod. Default "yes". With it ClickHouse always sees its own replica in `remote_servers` as local. Turn it off only when an admission policy forbids hostAliases (e.g. Gatekeeper podsecurity): then ClickHouse resolves its own name through DNS once, when it loads `remote_servers`, and may treat its own replica as remote until `remote_servers` is loaded again (`prefer_localhost_replica` stops working, parallel replicas queries fail). Keeper does not need it. Changing it restarts all pods. See docs/operator_configuration.md#pod 
+spec.pod.localhostHostAliasIPv6 <any>	# Whether to add `::1 <host service name>` after the `127.0.0.1` alias, when `localhostHostAlias` is on. Default "no". Needed on IPv6-only clusters, where ClickHouse skips the `127.0.0.1` alias. Pods with an IPv6 address pick `::1`, so ClickHouse must listen on `::`. Changing it restarts all pods. See docs/operator_configuration.md#pod 
 spec.pod.terminationGracePeriod <integer>	# Optional duration in seconds the pod needs to terminate gracefully. Look details in `pod.spec.terminationGracePeriodSeconds` 
 spec.reconcile <object>	# allow tuning reconciling process
 spec.reconcile.coordination <object>	# Coordination with external systems during reconcile
