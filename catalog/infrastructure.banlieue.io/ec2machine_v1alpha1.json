@@ -27,6 +27,10 @@
           ],
           "type": "string"
         },
+        "enclaveEnabled": {
+          "description": "Nitro Enclaves: the instance is launched as an enclave parent\n(`RunInstances` `EnclaveOptions.Enabled`, ADR-0187 Decision 1). Set\nfrom whether the `VMClass` declares `nitroEnclave`, frozen at build.\nThe instance type must support Nitro Enclaves; banlieue never enables\nhibernation, which EC2 refuses beside enclaves. Immutable: EC2 changes\nit only on a stopped instance, and banlieue never does.",
+          "type": "boolean"
+        },
         "failureDomain": {
           "description": "CAPI contract (optional): failure domain placement, the name of one of\nthe `Provider`'s failure domains (one per availability zone).\nImmutable: a machine is placed once.",
           "nullable": true,
@@ -59,6 +63,35 @@
           "nullable": true,
           "pattern": "^((arn:aws(-cn|-us-gov)?:kms:[a-z0-9-]+:[0-9]{12}:key/)?([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|mrk-[0-9a-f]{32})|(arn:aws(-cn|-us-gov)?:kms:[a-z0-9-]+:[0-9]{12}:)?alias/[A-Za-z0-9/_-]{1,250})$",
           "type": "string"
+        },
+        "nitroEnclave": {
+          "additionalProperties": false,
+          "description": "The enclave request (ADR-0197 Decision 1): the class's `nitroEnclave`\nfrozen at build, and the EIF's digest when the `VMImage` declares\none. Present exactly when `enclaveEnabled` is true, and immutable.\nThe provider sends it to the guest at `RunInstances` only, as the\nfirst part of a MIME envelope around `userData`; `userData` itself\nstays the user's bytes.",
+          "nullable": true,
+          "properties": {
+            "cpus": {
+              "description": "vCPUs carved from the parent for the enclave, from the class.",
+              "minimum": 1,
+              "type": "integer"
+            },
+            "imageSha256": {
+              "description": "SHA-256 of the EIF the guest starts, 64 lowercase hex digits: the\n`VMImage`'s `status.enclaveMeasurements.eifSha256`. The guest refuses\nan EIF missing from its fixed path or hashing differently. Absent\nwhen the image declares no EIF: the guest then carves only.",
+              "nullable": true,
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            "memoryMiB": {
+              "description": "Memory carved from the parent for the enclave, in MiB, from the\nclass: at least 64 and a multiple of 2, backed by hugepages.",
+              "minimum": 64,
+              "multipleOf": 2,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "cpus",
+            "memoryMiB"
+          ],
+          "type": "object"
         },
         "providerID": {
           "description": "CAPI contract: Provider ID for the resulting Node. Format:\n`aws:///<zone-name>/<instance-id>`, the form the AWS cloud controller\nmanager writes. Set by the provider once the instance exists.",
@@ -121,7 +154,7 @@
           "type": "boolean"
         },
         "userData": {
-          "description": "Guest bootstrap payload, already resolved and placeholder-substituted\nby `banlieue-controller` (ADR-0025, ADR-0038). Sent as instance user\ndata; at most 16,384 bytes before encoding. The provider reads no\nSecret or ConfigMap. IMDS is disabled once the guest is ready, so the\nguest reads it only during its first boot (ADR-0174 Decision 3).",
+          "description": "Guest bootstrap payload, already resolved and placeholder-substituted\nby `banlieue-controller` (ADR-0025, ADR-0038). Sent as instance user\ndata; at most 16,384 bytes before encoding, less the envelope of the\nenclave request on an enclave machine. The provider reads no\nSecret or ConfigMap. IMDS is disabled once the guest is ready, so the\nguest reads it only during its first boot (ADR-0174 Decision 3).",
           "maxLength": 16384,
           "nullable": true,
           "type": "string"
@@ -172,6 +205,18 @@
         {
           "message": "iops cannot be set with volumeType gp2, whose IOPS follow its size",
           "rule": "!has(self.iops) || !has(self.volumeType) || self.volumeType != 'gp2'"
+        },
+        {
+          "message": "enclaveEnabled is immutable",
+          "rule": "(has(self.enclaveEnabled) && self.enclaveEnabled) == (has(oldSelf.enclaveEnabled) && oldSelf.enclaveEnabled)"
+        },
+        {
+          "message": "nitroEnclave is set exactly when enclaveEnabled is true",
+          "rule": "(has(self.enclaveEnabled) && self.enclaveEnabled) == has(self.nitroEnclave)"
+        },
+        {
+          "message": "nitroEnclave is immutable",
+          "rule": "has(self.nitroEnclave) == has(oldSelf.nitroEnclave) && (!has(self.nitroEnclave) || self.nitroEnclave == oldSelf.nitroEnclave)"
         }
       ]
     },
@@ -263,6 +308,10 @@
           "minimum": 0,
           "type": "integer"
         },
+        "enclaveEnabled": {
+          "description": "Whether EC2 reports the instance with Nitro Enclaves enabled\n(`DescribeInstances` `enclaveOptions.enabled`, ADR-0187 Decision 1).\nRead back from EC2, never assumed from the spec; mirrored to the\n`VirtualMachine` and a bound `VirtualMachineClaim`.",
+          "type": "boolean"
+        },
         "failureDomain": {
           "description": "CAPI contract field (optional): observed failure domain.",
           "nullable": true,
@@ -271,6 +320,16 @@
         "guestInstalled": {
           "description": "Sticky: the guest reported ready once on the serial console\n(ADR-0175, ADR-0043 Decision 5).",
           "type": "boolean"
+        },
+        "hostAllocationAttempt": {
+          "description": "Mac instances only: how many host allocations were started for this\nmachine, written before each call. It is part of the allocation's\nidempotency token, so a retry after a lost response gets the same\nhost and a later allocation gets a new one (ADR-0196 Decision 3).\nNever reset.",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "hostID": {
+          "description": "Mac instances only: the Dedicated Host (`h-...`) assigned to this\nmachine, written before the launch names it (ADR-0196 Decision 3).\nCleared once a `PoweredOff` Mac has stopped, which frees the host.",
+          "nullable": true,
+          "type": "string"
         },
         "imdsDisabled": {
           "description": "Sticky: the provider turned the instance metadata endpoint off after\nthe guest reported ready (ADR-0174 Decision 3). Never turned back on\nautomatically.",

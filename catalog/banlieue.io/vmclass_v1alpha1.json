@@ -243,6 +243,29 @@
           ],
           "type": "object"
         },
+        "nitroEnclave": {
+          "additionalProperties": false,
+          "description": "An AWS Nitro Enclave of this size on every VM of this class\n(ADR-0187 Decision 1): the VM is a parent instance with one isolated\nenclave carved from its own vCPUs and memory. A class-level\ncapability, like `tpmEnabled`, and declared, never inferred. Only the\n`ec2` class realises it: every other class refuses a class that sets\nit, so a VM that asked for an enclave never gets a plain VM. Combines\nwith `tpmEnabled` when the mapped instance type supports both.\n`hardware.cpus` and `hardware.memoryMiB` stay the instance type's;\nthe enclave is carved out of them. A class edit applies to new VMs\nand pool members, never to a machine that exists.",
+          "nullable": true,
+          "properties": {
+            "cpus": {
+              "description": "vCPUs carved from the parent for the enclave. On an instance type with\ntwo threads per core this is an even number (whole cores).",
+              "minimum": 1,
+              "type": "integer"
+            },
+            "memoryMiB": {
+              "description": "Memory carved from the parent for the enclave, in MiB: at least\n64 and a multiple of 2, backed by hugepages.",
+              "minimum": 64,
+              "multipleOf": 2,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "cpus",
+            "memoryMiB"
+          ],
+          "type": "object"
+        },
         "tpmEnabled": {
           "description": "Attach a virtual TPM (vTPM) device to every VM of this class\n(ADR-0039). A class-level capability, like `firmware` — not a\nper-VM override (`VirtualMachineSpec.hardwareOverride` has no\n`tpmEnabled` counterpart, for the same reason it has none for\n`firmware`). The scheduler only selects a Provider/failure domain\nadvertising the `vtpm` feature when this is `true`. Used by Kairos's\n`kcrypt` to seal LUKS keys to the VM's own TPM at install time; the\ndevice must exist before first boot, which the vSphere provider\nguarantees by attaching it between clone and power-on.",
           "type": "boolean"

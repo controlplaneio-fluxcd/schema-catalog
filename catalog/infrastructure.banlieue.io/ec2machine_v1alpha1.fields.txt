@@ -1,15 +1,20 @@
-# schema source: Banlieue v0.7.7 https://github.com/firestoned/banlieue
+# schema source: Banlieue v0.7.8 https://github.com/firestoned/banlieue
 apiVersion <string> enum=infrastructure.banlieue.io/v1alpha1
 kind <string> enum=EC2Machine
 metadata.name <string> (required)
 metadata.namespace <string> (required)
 spec <object> (required)	# EC2Machine: the concrete, scheduled instance request for Amazon EC2. You normally do not create this by hand: banlieue's controller does, owned by the `VirtualMachine` it was scheduled from, and the EC2 provider launches the instance and reports CAPI-shaped status.
 spec.desiredPowerState <string> enum=PoweredOn|PoweredOff|Suspended default="PoweredOn"	# Desired power state, resolved from the parent `VirtualMachine`. `PoweredOff` stops the instance, which stops compute billing (volumes are still billed). `Suspended` is refused.
+spec.enclaveEnabled <boolean>	# Nitro Enclaves: the instance is launched as an enclave parent (`RunInstances` `EnclaveOptions.Enabled`, ADR-0187 Decision 1). Set from whether the `VMClass` declares `nitroEnclave`, frozen at build. The instance type must support Nitro Enclaves; banlieue never enables hibernation, which EC2 refuses beside enclaves. Immutable: EC2 changes it only on a stopped instance, and banlieue never does.
 spec.failureDomain <string> (immutable)	# CAPI contract (optional): failure domain placement, the name of one of the `Provider`'s failure domains (one per availability zone). Immutable: a machine is placed once.
 spec.imageId <string> (required) pattern="^ami-([0-9a-f]{8}|[0-9a-f]{17})$"	# The AMI to launch (`ami-` and 8 or 17 hex digits), from the `VMImage`'s `ec2` source: published by banlieue (ADR-0162 Decision 9) or a hand-published `Template`. When `tpmEnabled` is set, the AMI must be registered with `TpmSupport=v2.0` and `BootMode=uefi` (ADR-0167 Decision 5).
 spec.instanceType <string> (required) pattern="^[a-z0-9-]+[.][a-z0-9-]+$"	# Instance type (`m7i.large`), resolved from the `Provider`'s `instanceSizes` mapping for the `VMClass` (ADR-0160).
 spec.iops <integer> min=1	# Provisioned IOPS: required for `io1` and `io2`, optional for `gp3` (above its baseline), refused for `gp2`. From the storage class's `iops` target. EC2 refuses a value outside the type's range.
 spec.kmsKeyId <string> pattern="^((arn:aws(-cn|-us-gov)?:kms:[a-z0-9-]+:[0-9]{12}:key/)?([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|mrk-[0-9a-f]{32})|(arn:aws(-cn|-us-gov)?:kms:[a-z0-9-]+:[0-9]{12}:)?alias/[A-Za-z0-9/_-]{1,250})$"	# KMS key that encrypts the root volume: a key ID, key ARN, alias name or alias ARN, from the `Provider`'s `connection.ec2.kmsKeyId`. Unset: the account's default EBS key. Volumes are encrypted either way.
+spec.nitroEnclave <object>	# The enclave request (ADR-0197 Decision 1): the class's `nitroEnclave` frozen at build, and the EIF's digest when the `VMImage` declares one. Present exactly when `enclaveEnabled` is true, and immutable. The provider sends it to the guest at `RunInstances` only, as the first part of a MIME envelope around `userData`; `userData` itself stays the user's bytes.
+spec.nitroEnclave.cpus <integer> (required) min=1	# vCPUs carved from the parent for the enclave, from the class.
+spec.nitroEnclave.imageSha256 <string> pattern="^[0-9a-f]{64}$"	# SHA-256 of the EIF the guest starts, 64 lowercase hex digits: the `VMImage`'s `status.enclaveMeasurements.eifSha256`. The guest refuses an EIF missing from its fixed path or hashing differently. Absent when the image declares no EIF: the guest then carves only.
+spec.nitroEnclave.memoryMiB <integer> (required) min=64	# Memory carved from the parent for the enclave, in MiB, from the class: at least 64 and a multiple of 2, backed by hugepages.
 spec.providerID <string>	# CAPI contract: Provider ID for the resulting Node. Format: `aws:///<zone-name>/<instance-id>`, the form the AWS cloud controller manager writes. Set by the provider once the instance exists.
 spec.providerRef <object> (required)	# The `Provider` whose connection names the region and the role to assume (ADR-0133: a shared provider serves tenant namespaces).
 spec.providerRef.name <string> (required)	# Name of the `Provider`.
@@ -20,7 +25,7 @@ spec.securityGroupIds <[]string> (required) min=1	# Security groups of the prima
 spec.subnetId <string> (required) pattern="^subnet-([0-9a-f]{8}|[0-9a-f]{17})$"	# Subnet the primary network interface is created in, from the network class's `subnetId` target for this zone. No public IP is assigned.
 spec.throughput <integer> min=1	# Throughput in MiB/s, `gp3` only, from the storage class's `throughput` target. EC2 refuses a value outside the type's range.
 spec.tpmEnabled <boolean>	# NitroTPM: the instance gets a TPM 2.0 (ADR-0167). Set from the `VMClass`'s `tpmEnabled`; the AMI must be registered with `TpmSupport=v2.0` and the instance type must support NitroTPM.
-spec.userData <string> max=16384	# Guest bootstrap payload, already resolved and placeholder-substituted by `banlieue-controller` (ADR-0025, ADR-0038). Sent as instance user data; at most 16,384 bytes before encoding. The provider reads no Secret or ConfigMap. IMDS is disabled once the guest is ready, so the guest reads it only during its first boot (ADR-0174 Decision 3).
+spec.userData <string> max=16384	# Guest bootstrap payload, already resolved and placeholder-substituted by `banlieue-controller` (ADR-0025, ADR-0038). Sent as instance user data; at most 16,384 bytes before encoding, less the envelope of the enclave request on an enclave machine. The provider reads no Secret or ConfigMap. IMDS is disabled once the guest is ready, so the guest reads it only during its first boot (ADR-0174 Decision 3).
 spec.volumeType <string> enum=gp3|gp2|io1|io2 default="gp3"	# EBS volume type of the root volume, from the storage class's `volumeType` target. Defaults to `gp3`.
 spec.zone <string> (required) pattern="^[a-z0-9-]+$" min=1 (immutable)	# Availability zone **name** the instance is launched in, as the account names it (`ca-central-1a`). Resolved from the failure domain's `labels.zone`; the zone ID is reported in status (ADR-0158 Decision 3). Immutable: EC2 cannot move an instance to another zone.
 status <object>	# Observed state of an EC2Machine, shaped to the CAPI v1beta2 InfraMachine status contract. The non-contract fields mean what they mean on the siblings, so the controller's status mirror treats backends alike.
@@ -35,8 +40,11 @@ status.conditions[].reason <string> (required)	# reason contains a programmatic 
 status.conditions[].status <string> (required)	# status of the condition, one of True, False, Unknown.
 status.conditions[].type <string> (required)	# type of condition in CamelCase or in foo.example.com/CamelCase.
 status.createFailures <integer> min=0	# Consecutive failed creates of this generation: the provider waits `min(5 min * 2^(n - 1), 1 h)` before creating again (ADR-0173 Decision 5). Reset when the instance exists.
+status.enclaveEnabled <boolean>	# Whether EC2 reports the instance with Nitro Enclaves enabled (`DescribeInstances` `enclaveOptions.enabled`, ADR-0187 Decision 1). Read back from EC2, never assumed from the spec; mirrored to the `VirtualMachine` and a bound `VirtualMachineClaim`.
 status.failureDomain <string>	# CAPI contract field (optional): observed failure domain.
 status.guestInstalled <boolean>	# Sticky: the guest reported ready once on the serial console (ADR-0175, ADR-0043 Decision 5).
+status.hostAllocationAttempt <integer> min=0	# Mac instances only: how many host allocations were started for this machine, written before each call. It is part of the allocation's idempotency token, so a retry after a lost response gets the same host and a later allocation gets a new one (ADR-0196 Decision 3). Never reset.
+status.hostID <string>	# Mac instances only: the Dedicated Host (`h-...`) assigned to this machine, written before the launch names it (ADR-0196 Decision 3). Cleared once a `PoweredOff` Mac has stopped, which frees the host.
 status.imdsDisabled <boolean>	# Sticky: the provider turned the instance metadata endpoint off after the guest reported ready (ADR-0174 Decision 3). Never turned back on automatically.
 status.initialization <object> default={}	# CAPI contract field.
 status.initialization.provisioned <boolean>	# True when the infrastructure provider reports that the resource's infrastructure is fully provisioned.

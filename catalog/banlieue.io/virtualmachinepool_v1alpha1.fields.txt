@@ -1,4 +1,4 @@
-# schema source: Banlieue v0.7.7 https://github.com/firestoned/banlieue
+# schema source: Banlieue v0.7.8 https://github.com/firestoned/banlieue
 apiVersion <string> enum=banlieue.io/v1alpha1
 kind <string> enum=VirtualMachinePool
 metadata.name <string> (required)
@@ -12,7 +12,7 @@ spec.addressing.nameservers <[]string>
 spec.addressing.pool <[]string> (required)	# The addresses members are drawn from, in the order to draw them (ADR-0056). Each entry is one of: - a single address (`"192.0.2.40"`) - an inclusive range, low-high (`"192.0.2.10-192.0.2.29"`) - a CIDR block (`"192.0.2.50/31"`), every address in the block included Size the list at `maxReplicas` plus a few spares: an address stays held until a deleted member's backend VM is actually gone.
 spec.addressing.prefix <integer> (required) min=0 max=255
 spec.maxIdleSeconds <integer> min=0	# Replace a Ready member that has sat unclaimed this long. Bounds how stale an unpatched warm VM can get between image rebuilds.
-spec.maxReplicas <integer> (required) min=0	# Hard ceiling on members of any phase, claimed ones included. Leave headroom above `warmReplicas` plus expected concurrent claims, or image rollouts have to trade warm capacity for replacements.
+spec.maxReplicas <integer> (required) min=0	# Hard ceiling on members of any phase, claimed ones included. Leave headroom above `warmReplicas` plus expected concurrent claims, or image rollouts have to trade warm capacity for replacements. Lowering it below the members alive deletes provisioning members until they fit; Ready and claimed members are not deleted for it.
 spec.maxSurge <integer> default=2 min=0	# Most members allowed to be provisioning at once. Bounds the install load a refill puts on the hosts that claimed members are running on.
 spec.minRemainingLifetimeSeconds <integer> min=1	# For members whose machines have a lifetime (a Lambda MicroVM lives at most eight hours): recycle an unclaimed member once its remaining life (`status.expiresAt` less now) is under this many seconds. Unset: 3600 when members have a lifetime; ignored when they have none (ADR-0169 Decision 8).
 spec.provisioningTimeoutSeconds <integer> default=1800 min=0	# A member still provisioning after this long is treated as poisoned and deleted, never repaired.
@@ -73,7 +73,7 @@ spec.template.spec.userData.configMapRef.name <string> (required)	# Name of the 
 spec.template.spec.userData.secretRef <object>	# Key in a Secret in the VirtualMachine's namespace (key defaults to `DEFAULT_USER_DATA_KEY`).
 spec.template.spec.userData.secretRef.key <string>	# Key within the object's `data`. Defaults are caller-defined.
 spec.template.spec.userData.secretRef.name <string> (required)	# Name of the ConfigMap / Secret in the referrer's namespace.
-spec.warmReplicas <integer> (required) min=0	# How many Ready, unclaimed members to keep available.
+spec.warmReplicas <integer> (required) min=0	# How many Ready, unclaimed members to keep available. The replica count of the `scale` subresource, so `kubectl scale vmpool` sets it. Lowering it deletes surplus unclaimed members, Ready or still provisioning (unplaced ones first); claimed members are never touched.
 status <object>
 status.available <integer> default=0 min=0	# Ready and unclaimed: what a claim can bind right now.
 status.claimed <integer> default=0 min=0
@@ -84,6 +84,12 @@ status.conditions[].observedGeneration <integer> format=int64	# observedGenerati
 status.conditions[].reason <string> (required)	# reason contains a programmatic identifier indicating the reason for the condition's last transition. Producers of specific condition types may define expected values and meanings for this field, and whether the values are considered a guaranteed API. The value should be a CamelCase string. This field may not be empty.
 status.conditions[].status <string> (required)	# status of the condition, one of True, False, Unknown.
 status.conditions[].type <string> (required)	# type of condition in CamelCase or in foo.example.com/CamelCase.
+status.failureDomains <[]object>	# Every failure domain the template's placement selects, with the members placed there and whether a new member could be placed there now (ADR-0182). Sorted by provider, then name; at most 64 entries. Informational: a domain listed unschedulable is one the scheduler's filters would refuse a new member, for the reason in its `message`.
+status.failureDomains[].members <integer> default=0 min=0	# The pool's members placed there, members being deleted not counted.
+status.failureDomains[].message <string>	# Why a new member could not be placed there: the scheduler's reason for this domain (for example an insufficient measured capacity, a cordoned Provider, an image not ready there). Absent when `schedulable`.
+status.failureDomains[].name <string> (required)	# The failure domain's name, as in `Provider.status.failureDomains`.
+status.failureDomains[].provider <string> (required)	# The `Provider` the failure domain belongs to.
+status.failureDomains[].schedulable <boolean> (required)	# Whether a new member built from the template would be placed there now, by the same scheduler filters a `VirtualMachine` meets.
 status.imageRevision <string>	# Image revision new members are currently being built from.
 status.observedGeneration <integer> format=int64
 status.provisioning <integer> default=0 min=0

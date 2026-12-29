@@ -56,6 +56,19 @@
           },
           "type": "array"
         },
+        "enclaveImage": {
+          "description": "The Nitro Enclave image (EIF) this image's `ec2` build carries\n(ADR-0187 Decision 4): an OCI reference pinned by digest,\n`<repository>@sha256:<64 lowercase hex>`, never a tag. The image\nbuilder pulls it by digest into the build, so nothing is fetched at\nboot, measures the EIF and records its PCRs in\n`status.enclaveMeasurements`; a VM of this image starts it, in\nproduction mode only, in the enclave its `VMClass`'s `nitroEnclave`\ndeclares. A class without `nitroEnclave` cannot run an image that\nsets this.",
+          "maxLength": 512,
+          "nullable": true,
+          "pattern": "^[^@\\s]+@sha256:[0-9a-f]{64}$",
+          "type": "string",
+          "x-kubernetes-validations": [
+            {
+              "message": "enclaveImage is an OCI reference, <repository>@sha256:<digest>, not a URL",
+              "rule": "!self.contains('://')"
+            }
+          ]
+        },
         "firstBootSealing": {
           "additionalProperties": false,
           "description": "Declares that every clone of this image seals the listed partitions\nto its own vTPM on its first boot (ADR-0088), which is what lets a\n`VMClass` with `tpmEnabled: true` use an `Immediate` (pre-installed)\nimage. Without it that pairing is refused, because the template was\ninstalled before any per-VM vTPM existed (ADR-0048).\n\nFor a `Url` source `banlieue-imagebuilder` writes the sealing policy\ninto the built image itself (`status.firstBootSealing: Built`); for a\n`Template` or `BackingFile` source the image must already carry it, and\nthis field is an operator assertion (`Asserted`). Either way every\nclone's `GuestReady` waits for the guest to report each listed\npartition sealed. Needs a source image on Kairos v4.4.0 or later.\nHonoured unless `banlieue-controller` runs with\n`--enable-first-boot-sealing=false`, which refuses a `VirtualMachine`\nof this image (`FirstBootSealingDisabled`). Not combinable with\n`trustedBoot`.",
@@ -146,12 +159,13 @@
           "type": "string"
         },
         "osFamily": {
-          "description": "Broad operating-system family. Coarser than `osDistribution`; lets\nproviders apply high-level guest handling.",
+          "description": "Broad operating-system family. Coarser than `osDistribution`; lets\nproviders apply high-level guest handling. `macos` is for an `ec2`\n`Template` source naming a macOS AMI, and is not usable yet: no\nprovider runs one (ADR-0196).",
           "enum": [
             "linux",
             "windows",
             "bsd",
-            "other"
+            "other",
+            "macos"
           ],
           "type": "string"
         },
@@ -467,7 +481,13 @@
         "osVersion",
         "sources"
       ],
-      "type": "object"
+      "type": "object",
+      "x-kubernetes-validations": [
+        {
+          "message": "enclaveImage needs an ec2 source: only an ec2 build carries the enclave image",
+          "rule": "!has(self.enclaveImage) || self.sources.exists(s, s.providerClass == 'ec2')"
+        }
+      ]
     },
     "status": {
       "additionalProperties": false,
@@ -688,6 +708,53 @@
           ],
           "x-kubernetes-list-type": "map"
         },
+        "enclaveMeasurements": {
+          "additionalProperties": false,
+          "description": "The measurements of the EIF named by `spec.enclaveImage`, computed by\n`banlieue-imagebuilder` from the EIF file at build time (ADR-0187\nDecision 4), never predicted from a container digest and never read\nfrom a guest. What a KMS key policy names before any instance exists.\nbanlieue publishes them and vouches for nothing: a consumer still\nverifies the enclave's attestation document, which carries its live\nPCRs, against the AWS Nitro Enclaves root. Written only by the image\nbuilder's ServiceAccount (an admission policy refuses every other\nwriter). Absent when no EIF is declared or it has not been measured.",
+          "nullable": true,
+          "properties": {
+            "eifSha256": {
+              "description": "SHA-256 of the EIF file itself, in lowercase hex (ADR-0197\nDecision 2). The image builder computes it in the same pass as the\nPCRs; a machine's enclave request carries it as `imageSha256`, and\nthe guest refuses to start an EIF that hashes differently.",
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            "image": {
+              "description": "The `enclaveImage` these were computed from,\n`<repository>@sha256:<digest>`.",
+              "maxLength": 512,
+              "pattern": "^[^@\\s]+@sha256:[0-9a-f]{64}$",
+              "type": "string"
+            },
+            "pcr0": {
+              "description": "PCR0: the enclave image file, as KMS's\n`kms:RecipientAttestation:ImageSha384` names it.",
+              "pattern": "^[0-9a-f]{96}$",
+              "type": "string"
+            },
+            "pcr1": {
+              "description": "PCR1: the Linux kernel and bootstrap. Fixed by AWS's blobs, so a key\npolicy that pins PCR1 alone breaks when AWS updates them.",
+              "pattern": "^[0-9a-f]{96}$",
+              "type": "string"
+            },
+            "pcr2": {
+              "description": "PCR2: the application.",
+              "pattern": "^[0-9a-f]{96}$",
+              "type": "string"
+            },
+            "pcr8": {
+              "description": "PCR8: the EIF's signing certificate, present only when the EIF is\nsigned.",
+              "nullable": true,
+              "pattern": "^[0-9a-f]{96}$",
+              "type": "string"
+            }
+          },
+          "required": [
+            "eifSha256",
+            "image",
+            "pcr0",
+            "pcr1",
+            "pcr2"
+          ],
+          "type": "object"
+        },
         "firstBootSealing": {
           "description": "How banlieue knows an image seals itself on first boot (ADR-0088).",
           "enum": [
@@ -714,10 +781,11 @@
                 "nullable": true,
                 "properties": {
                   "architecture": {
-                    "description": "The AMI's architecture: EC2's `x86_64` is `amd64`, `arm64` is\n`arm64`. An AMI of any other architecture is not made ready.",
+                    "description": "The AMI's architecture: EC2's `x86_64` is `amd64`, `arm64` is\n`arm64`, and `arm64_mac` (macOS on Apple silicon) is `arm64_mac`. An\nAMI of any other architecture is not made ready.",
                     "enum": [
                       "amd64",
-                      "arm64"
+                      "arm64",
+                      "arm64_mac"
                     ],
                     "type": "string"
                   },
