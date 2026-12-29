@@ -758,6 +758,12 @@
                   "pattern": "^((arn:aws(-cn|-us-gov)?:kms:[a-z0-9-]+:[0-9]{12}:key/)?([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|mrk-[0-9a-f]{32})|(arn:aws(-cn|-us-gov)?:kms:[a-z0-9-]+:[0-9]{12}:)?alias/[A-Za-z0-9/_-]{1,250})$",
                   "type": "string"
                 },
+                "maxHosts": {
+                  "description": "The most Dedicated Hosts for Mac instances this `Provider` may hold at\nonce, in any state, one being scrubbed after use included (ADR-0196\nDecision 2). A Mac runs only on such a host, one at a time, and AWS\nbills each host for at least 24 hours from its allocation, used or\nnot, so this is a spending limit. Unset or 0: no Macs. Lowering it\nstops new allocations and evicts nothing. Not acted on yet: no host\nis allocated whatever this says.",
+                  "minimum": 0,
+                  "nullable": true,
+                  "type": "integer"
+                },
                 "publisher": {
                   "additionalProperties": false,
                   "description": "The image publisher's own identity and staging (ADR-0162 Decision 9,\nADR-0159 Decision 3), separate from `roleArn`: the publish Job\nassumes it, and only it can import, register and delete images.\nUnset: no `Url` source is published to this `Provider`\n(`PublisherNotConfigured`); `Template` AMIs need none.",
@@ -1244,6 +1250,28 @@
                           "type": "object"
                         },
                         "type": "array"
+                      },
+                      "macHosts": {
+                        "additionalProperties": false,
+                        "description": "Dedicated Hosts for Mac instances, on an `ec2` `Provider` whose zone\noffers a Mac type (ADR-0196 Decision 5). A domain that publishes none\ncan host no Mac.",
+                        "nullable": true,
+                        "properties": {
+                          "allocatable": {
+                            "description": "Hosts that may still be allocated: the smaller of the room under\n`connection.ec2.maxHosts` and under the account's host quota. Shared\nby every zone of the `Provider`, so it is counted once, not per zone.",
+                            "minimum": 0,
+                            "type": "integer"
+                          },
+                          "free": {
+                            "description": "Hosts in this zone a Mac can be placed on now: allocated, `available`,\nempty and promised to no machine.",
+                            "minimum": 0,
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "allocatable",
+                          "free"
+                        ],
+                        "type": "object"
                       },
                       "memoryAvailableMiB": {
                         "description": "Memory a new guest could take now, MiB, as the provider measured it\n(ADR-0128). Includes what running VMs already use, so the scheduler\nchecks it for new placements only. Never more than `memoryMiB`.",

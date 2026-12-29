@@ -1,4 +1,4 @@
-# schema source: Banlieue v0.7.7 https://github.com/firestoned/banlieue
+# schema source: Banlieue v0.7.8 https://github.com/firestoned/banlieue
 apiVersion <string> enum=banlieue.io/v1alpha1
 kind <string> enum=VMClass (cluster-scoped)
 metadata.name <string> (required)
@@ -33,4 +33,7 @@ spec.network.interfaces[].ipam.static.prefix <integer> min=0 max=255
 spec.network.interfaces[].mtu <integer> min=68 max=65535	# Optional MTU override. Provider may ignore if unsupported.
 spec.network.interfaces[].name <string> (required)	# Stable name within the VM.
 spec.network.interfaces[].networkClass <string> (required)	# Abstract network class name. MUST be advertised in the chosen Provider's `spec.capabilities.networkClasses`.
+spec.nitroEnclave <object>	# An AWS Nitro Enclave of this size on every VM of this class (ADR-0187 Decision 1): the VM is a parent instance with one isolated enclave carved from its own vCPUs and memory. A class-level capability, like `tpmEnabled`, and declared, never inferred. Only the `ec2` class realises it: every other class refuses a class that sets it, so a VM that asked for an enclave never gets a plain VM. Combines with `tpmEnabled` when the mapped instance type supports both. `hardware.cpus` and `hardware.memoryMiB` stay the instance type's; the enclave is carved out of them. A class edit applies to new VMs and pool members, never to a machine that exists.
+spec.nitroEnclave.cpus <integer> (required) min=1	# vCPUs carved from the parent for the enclave. On an instance type with two threads per core this is an even number (whole cores).
+spec.nitroEnclave.memoryMiB <integer> (required) min=64	# Memory carved from the parent for the enclave, in MiB: at least 64 and a multiple of 2, backed by hugepages.
 spec.tpmEnabled <boolean>	# Attach a virtual TPM (vTPM) device to every VM of this class (ADR-0039). A class-level capability, like `firmware` — not a per-VM override (`VirtualMachineSpec.hardwareOverride` has no `tpmEnabled` counterpart, for the same reason it has none for `firmware`). The scheduler only selects a Provider/failure domain advertising the `vtpm` feature when this is `true`. Used by Kairos's `kcrypt` to seal LUKS keys to the VM's own TPM at install time; the device must exist before first boot, which the vSphere provider guarantees by attaching it between clone and power-on.
