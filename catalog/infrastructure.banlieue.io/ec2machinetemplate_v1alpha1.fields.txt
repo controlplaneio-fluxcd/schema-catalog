@@ -1,4 +1,4 @@
-# schema source: Banlieue v0.7.8 https://github.com/firestoned/banlieue
+# schema source: Banlieue v0.7.9 https://github.com/firestoned/banlieue
 apiVersion <string> enum=infrastructure.banlieue.io/v1alpha1
 kind <string> enum=EC2MachineTemplate
 metadata.name <string> (required)
@@ -27,6 +27,6 @@ spec.template.spec.securityGroupIds <[]string> (required) min=1	# Security group
 spec.template.spec.subnetId <string> (required) pattern="^subnet-([0-9a-f]{8}|[0-9a-f]{17})$"	# Subnet the primary network interface is created in, from the network class's `subnetId` target for this zone. No public IP is assigned.
 spec.template.spec.throughput <integer> min=1	# Throughput in MiB/s, `gp3` only, from the storage class's `throughput` target. EC2 refuses a value outside the type's range.
 spec.template.spec.tpmEnabled <boolean>	# NitroTPM: the instance gets a TPM 2.0 (ADR-0167). Set from the `VMClass`'s `tpmEnabled`; the AMI must be registered with `TpmSupport=v2.0` and the instance type must support NitroTPM.
-spec.template.spec.userData <string> max=16384	# Guest bootstrap payload, already resolved and placeholder-substituted by `banlieue-controller` (ADR-0025, ADR-0038). Sent as instance user data; at most 16,384 bytes before encoding, less the envelope of the enclave request on an enclave machine. The provider reads no Secret or ConfigMap. IMDS is disabled once the guest is ready, so the guest reads it only during its first boot (ADR-0174 Decision 3).
+spec.template.spec.userData <string> max=16384	# Guest bootstrap payload, already resolved and placeholder-substituted by `banlieue-controller` (ADR-0025, ADR-0038). Sent as instance user data; at most 16,384 bytes before encoding, less the envelope of the enclave request on an enclave machine. The provider reads no Secret or ConfigMap. IMDS is disabled once the guest is ready, so the guest reads it only during its first boot (ADR-0174 Decision 3); on a Mac IMDS stays on, so it stays readable from the guest (ADR-0196 Decision 7).
 spec.template.spec.volumeType <string> enum=gp3|gp2|io1|io2 default="gp3"	# EBS volume type of the root volume, from the storage class's `volumeType` target. Defaults to `gp3`.
 spec.template.spec.zone <string> (required) pattern="^[a-z0-9-]+$" min=1 (immutable)	# Availability zone **name** the instance is launched in, as the account names it (`ca-central-1a`). Resolved from the failure domain's `labels.zone`; the zone ID is reported in status (ADR-0158 Decision 3). Immutable: EC2 cannot move an instance to another zone.
