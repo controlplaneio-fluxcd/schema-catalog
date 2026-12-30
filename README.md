@@ -135,7 +135,7 @@ gh attestation verify <ID>.json -R controlplaneio-fluxcd/schema-catalog
 | [AWS SQS Controller](https://schemas.fluxoperator.dev/p/aws-ack) | `ack-sqs` | v1.11.0 | 1 | 2026-12-11 |
 | [AWS WAFv2 Controller](https://schemas.fluxoperator.dev/p/aws-ack) | `ack-wafv2` | v1.11.0 | 3 | 2026-12-11 |
 | [Azure Service Operator](https://schemas.fluxoperator.dev/p/azure-service-operator) | `azure-service-operator` | v2.23.0 | 1736 | 2026-11-30 |
-| [Banlieue](https://schemas.fluxoperator.dev/p/banlieue) | `banlieue` | v0.7.8 | 25 | 2026-12-29 |
+| [Banlieue](https://schemas.fluxoperator.dev/p/banlieue) | `banlieue` | v0.7.9 | 25 | 2026-12-30 |
 | [Capsule](https://schemas.fluxoperator.dev/p/capsule) | `capsule` | v0.16.1 | 13 | 2026-12-24 |
 | [Cert Manager](https://schemas.fluxoperator.dev/p/cert-manager) | `cert-manager` | v1.22.0 | 6 | 2026-12-18 |
 | [Cluster API](https://schemas.fluxoperator.dev/p/cluster-api) | `cluster-api` | v1.15.1 | 36 | 2026-12-18 |
@@ -158,7 +158,7 @@ gh attestation verify <ID>.json -R controlplaneio-fluxcd/schema-catalog
 | [External Secrets](https://schemas.fluxoperator.dev/p/external-secrets) | `external-secrets` | v3.0.0 | 25 | 2026-12-24 |
 | [Falco Operator](https://schemas.fluxoperator.dev/p/falco-operator) | `falco-operator` | v0.5.0 | 6 | 2026-11-20 |
 | [GCP Config Connector](https://schemas.fluxoperator.dev/p/config-connector) | `config-connector` | v1.163.0 | 947 | 2026-12-15 |
-| [Image Scanner Operator](https://schemas.fluxoperator.dev/p/image-scanner-operator) | `image-scanner-operator` | v0.16.43 | 1 | 2026-12-29 |
+| [Image Scanner Operator](https://schemas.fluxoperator.dev/p/image-scanner-operator) | `image-scanner-operator` | v0.16.44 | 1 | 2026-12-30 |
 | [Keycloak Operator](https://schemas.fluxoperator.dev/p/keycloak) | `keycloak` | 26.8.4 | 6 | 2026-12-24 |
 | [kro](https://schemas.fluxoperator.dev/p/kro) | `kro` | v0.10.0 | 3 | 2026-11-20 |
 | [Kubescape Operator](https://schemas.fluxoperator.dev/p/kubescape-operator) | `kubescape-operator` | 1.43.0 | 5 | 2026-12-18 |
