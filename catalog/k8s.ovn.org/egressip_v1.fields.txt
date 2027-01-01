@@ -1,9 +1,15 @@
-# schema source: OVN-Kubernetes v1.4.0 https://github.com/ovn-kubernetes/ovn-kubernetes
+# schema source: OVN-Kubernetes v1.5.0 https://github.com/ovn-kubernetes/ovn-kubernetes
 apiVersion <string> enum=k8s.ovn.org/v1
 kind <string> enum=EgressIP (cluster-scoped)
 metadata.name <string> (required)
 spec <object> (required)	# Specification of the desired behavior of EgressIP.
 spec.egressIPs <[]string> (required)	# EgressIPs is the list of egress IP addresses requested. Can be IPv4 and/or IPv6. This field is mandatory.
+spec.egressNodeSelector <object> default={"matchExpressions":[{"key":"k8s.ovn.org/egress-assignable","operator":"Exists"}]}	# EgressNodeSelector limits the pool of nodes that can host the EgressIPs in this object; it applies to all EgressIPs in this object. Only nodes whose labels match this selector are eligible for assignment. This field is optional. When not specified by the user, the CRD default is applied: {matchExpressions: [{key: k8s.ovn.org/egress-assignable, operator: Exists}]}. An empty selector ({}) matches all nodes in the cluster including control plane nodes — use with caution as it expands the eligible node pool and health-check set to the entire cluster. This field restricts only where the IPs in this EgressIP object are placed; it does not reserve the matched nodes for exclusive use. Other EgressIP objects can still consume capacity on the same nodes.
+spec.egressNodeSelector.matchExpressions <[]object>	# matchExpressions is a list of label selector requirements. The requirements are ANDed.
+spec.egressNodeSelector.matchExpressions[].key <string> (required)	# key is the label key that the selector applies to.
+spec.egressNodeSelector.matchExpressions[].operator <string> (required)	# operator represents a key's relationship to a set of values. Valid operators are In, NotIn, Exists and DoesNotExist.
+spec.egressNodeSelector.matchExpressions[].values <[]string>	# values is an array of string values. If the operator is In or NotIn, the values array must be non-empty. If the operator is Exists or DoesNotExist, the values array must be empty. This array is replaced during a strategic merge patch.
+spec.egressNodeSelector.matchLabels <map[string]string>	# matchLabels is a map of {key,value} pairs. A single {key,value} in the matchLabels map is equivalent to an element of matchExpressions, whose key field is "key", the operator is "In", and the values array contains only "value". The requirements are ANDed.
 spec.namespaceSelector <object> (required)	# NamespaceSelector applies the egress IP only to the namespace(s) whose label matches this definition. This field is mandatory.
 spec.namespaceSelector.matchExpressions <[]object>	# matchExpressions is a list of label selector requirements. The requirements are ANDed.
 spec.namespaceSelector.matchExpressions[].key <string> (required)	# key is the label key that the selector applies to.

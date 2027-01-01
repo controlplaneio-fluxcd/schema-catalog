@@ -1,4 +1,4 @@
-# schema source: Fluent Operator v3.12.0 https://github.com/fluent/fluent-operator
+# schema source: Fluent Operator v3.13.0 https://github.com/fluent/fluent-operator
 apiVersion <string> enum=fluentbit.fluent.io/v1alpha2
 kind <string> enum=ClusterOutput (cluster-scoped)
 metadata.name <string> (required)
@@ -35,9 +35,9 @@ spec.azureBlob.path <string>	# Optional path to store the blobs.
 spec.azureBlob.sharedKey <object> (required)	# Specify the Azure Storage Shared Key to authenticate against the storage account
 spec.azureBlob.sharedKey.valueFrom <object>	# ValueSource defines how to find a value's key.
 spec.azureBlob.sharedKey.valueFrom.secretKeyRef <object>	# Selects a key of a secret in the pod's namespace
-spec.azureBlob.sharedKey.valueFrom.secretKeyRef.key <string> (required)	# The key of the secret to select from. Must be a valid secret key.
-spec.azureBlob.sharedKey.valueFrom.secretKeyRef.name <string> default=""	# Name of the referent. This field is effectively required, but due to backwards compatibility is allowed to be empty. Instances of this type with an empty value here are almost certainly wrong. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
-spec.azureBlob.sharedKey.valueFrom.secretKeyRef.optional <boolean>	# Specify whether the Secret or its key must be defined
+spec.azureBlob.sharedKey.valueFrom.secretKeyRef.key <string> (required)	# key is the key of the secret to select from. Must be a valid secret key.
+spec.azureBlob.sharedKey.valueFrom.secretKeyRef.name <string> default=""	# name of the referent. This field is effectively required, but due to backwards compatibility is allowed to be empty. Instances of this type with an empty value here are almost certainly wrong. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
+spec.azureBlob.sharedKey.valueFrom.secretKeyRef.optional <boolean>	# optional specifies whether the Secret or its key must be defined
 spec.azureBlob.tls <object>	# Enable/Disable TLS Encryption. Azure services require TLS to be enabled.
 spec.azureBlob.tls.caFile <string>	# Absolute path to CA certificate file
 spec.azureBlob.tls.caPath <string>	# Absolute path to scan for certificate files
@@ -47,28 +47,97 @@ spec.azureBlob.tls.keyFile <string>	# Absolute path to private Key file
 spec.azureBlob.tls.keyPassword <object>	# Optional password for tls.key_file file
 spec.azureBlob.tls.keyPassword.valueFrom <object>	# ValueSource defines how to find a value's key.
 spec.azureBlob.tls.keyPassword.valueFrom.secretKeyRef <object>	# Selects a key of a secret in the pod's namespace
-spec.azureBlob.tls.keyPassword.valueFrom.secretKeyRef.key <string> (required)	# The key of the secret to select from. Must be a valid secret key.
-spec.azureBlob.tls.keyPassword.valueFrom.secretKeyRef.name <string> default=""	# Name of the referent. This field is effectively required, but due to backwards compatibility is allowed to be empty. Instances of this type with an empty value here are almost certainly wrong. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
-spec.azureBlob.tls.keyPassword.valueFrom.secretKeyRef.optional <boolean>	# Specify whether the Secret or its key must be defined
+spec.azureBlob.tls.keyPassword.valueFrom.secretKeyRef.key <string> (required)	# key is the key of the secret to select from. Must be a valid secret key.
+spec.azureBlob.tls.keyPassword.valueFrom.secretKeyRef.name <string> default=""	# name of the referent. This field is effectively required, but due to backwards compatibility is allowed to be empty. Instances of this type with an empty value here are almost certainly wrong. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
+spec.azureBlob.tls.keyPassword.valueFrom.secretKeyRef.optional <boolean>	# optional specifies whether the Secret or its key must be defined
 spec.azureBlob.tls.verify <boolean>	# Force certificate validation
 spec.azureBlob.tls.vhost <string>	# Hostname to be used for TLS SNI extension
 spec.azureBlob.uploadFileSize <string> default="200M"	# Specifies the size of files to be uploaded in MB. Defaults to 200M.
 spec.azureBlob.uploadTimeout <string> default="30m"	# Optional. Specify a timeout for uploads. Fluent Bit will start ingesting buffer files which have been created more than x minutes ago and haven't reached upload_file_size limit yet. Defaults to 30m.
+spec.azureKusto <object>	# AzureKusto defines AzureKusto Output Configuration
+spec.azureKusto.authType <string> enum=service_principal|managed_identity|workload_identity	# Authentication method, defaults to service_principal. service_principal requires tenantID, clientID and clientSecret. managed_identity requires clientID, set to system for a system-assigned identity or to the client ID of a user-assigned identity. workload_identity requires tenantID and clientID, and reads the federated token from workloadIdentityTokenFile.
+spec.azureKusto.azureKustoBufferKey <string>	# Name of the subdirectory of bufferDir that holds the buffer files of this output, defaults to key. Set a different value on each azureKusto output with buffering enabled.
+spec.azureKusto.blobUriLength <integer> format=int32 min=1	# Length of the random string in the names of the blobs created when unifyTag is enabled, defaults to 64.
+spec.azureKusto.bufferDir <string>	# Directory of the buffer files, defaults to /tmp/fluent-bit/azure-kusto/. To keep the files across pod restarts, mount a volume through the volumes and volumesMounts of the FluentBit resource and point bufferDir to it.
+spec.azureKusto.bufferFileDeleteEarly <boolean>	# Delete a buffer file as soon as its blob is uploaded, before its ingestion is queued, defaults to false.
+spec.azureKusto.bufferingEnabled <boolean>	# Buffer the records in files under bufferDir and ingest a file when it reaches uploadFileSize or is older than uploadTimeout, defaults to false.
+spec.azureKusto.clientID <string> min=1	# Client ID of the Microsoft Entra application or of the managed identity.
+spec.azureKusto.clientSecret <object>	# Client secret of the Microsoft Entra application, used by service_principal.
+spec.azureKusto.clientSecret.valueFrom <object>	# ValueSource defines how to find a value's key.
+spec.azureKusto.clientSecret.valueFrom.secretKeyRef <object>	# Selects a key of a secret in the pod's namespace
+spec.azureKusto.clientSecret.valueFrom.secretKeyRef.key <string> (required)	# key is the key of the secret to select from. Must be a valid secret key.
+spec.azureKusto.clientSecret.valueFrom.secretKeyRef.name <string> default=""	# name of the referent. This field is effectively required, but due to backwards compatibility is allowed to be empty. Instances of this type with an empty value here are almost certainly wrong. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
+spec.azureKusto.clientSecret.valueFrom.secretKeyRef.optional <boolean>	# optional specifies whether the Secret or its key must be defined
+spec.azureKusto.compressionEnabled <boolean>	# Gzip the payload sent to the cluster, defaults to true.
+spec.azureKusto.databaseName <string> (required) min=1	# Name of the database.
+spec.azureKusto.deleteOnMaxUploadError <boolean>	# Delete a buffer file that is given up after schedulerMaxRetries instead of keeping it on disk, defaults to false.
+spec.azureKusto.includeTagKey <boolean>	# Add the tag of the record to the ingested JSON under tagKey, defaults to true.
+spec.azureKusto.includeTimeKey <boolean>	# Add the timestamp of the record to the ingested JSON under timeKey, defaults to true.
+spec.azureKusto.ingestionEndpoint <string> (required) pattern="^https://\\S+$"	# Ingestion endpoint of the cluster, e.g. https://ingest-mycluster.eastus.kusto.windows.net.
+spec.azureKusto.ingestionEndpointConnectTimeout <string> pattern="^\\d+(s|m|h|d)?$"	# Timeout for connecting to the ingestion endpoint and the storage resources, e.g. 60 or 1m, defaults to 60 seconds.
+spec.azureKusto.ingestionMappingReference <string>	# Name of a JSON ingestion mapping of the table that maps the ingested JSON to the table columns.
+spec.azureKusto.ingestionResourcesRefreshInterval <string> pattern="^\\d+(s|m|h|d)?$"	# Interval for refreshing the ingestion resources of the cluster, e.g. 3600 or 1h, defaults to 3600 seconds.
+spec.azureKusto.ioTimeout <string> pattern="^\\d+(s|m|h|d)?$"	# I/O timeout of the requests to Azure when buffering is enabled, e.g. 60s, defaults to 60s.
+spec.azureKusto.logKey <string>	# Key that holds the record in the ingested JSON, defaults to log.
+spec.azureKusto.networking <object>	# Include fluentbit networking options for this output-plugin
+spec.azureKusto.networking.DNSMode <string> enum=TCP|UDP	# Select the primary DNS connection type (TCP or UDP).
+spec.azureKusto.networking.DNSPreferIPv4 <boolean>	# Prioritize IPv4 DNS results when trying to establish a connection.
+spec.azureKusto.networking.DNSPreferIPv6 <boolean>	# Prioritize IPv6 DNS results when trying to establish a connection.
+spec.azureKusto.networking.DNSResolver <string> enum=LEGACY|ASYNC	# Select the primary DNS resolver type (LEGACY or ASYNC).
+spec.azureKusto.networking.connectTimeout <integer> format=int32	# Set maximum time expressed in seconds to wait for a TCP connection to be established, this include the TLS handshake time.
+spec.azureKusto.networking.connectTimeoutLogError <boolean>	# On connection timeout, specify if it should log an error. When disabled, the timeout is logged as a debug message.
+spec.azureKusto.networking.ioTimeout <integer> format=int32	# Set maximum time a connection can stay idle while assigned.
+spec.azureKusto.networking.keepalive <string> enum=on|off	# Enable or disable connection keepalive support. Accepts string enum values: on / off.
+spec.azureKusto.networking.keepaliveIdleTimeout <integer> format=int32	# Set maximum time expressed in seconds for an idle keepalive connection.
+spec.azureKusto.networking.keepaliveMaxRecycle <integer> format=int32	# Set maximum number of times a keepalive connection can be used before it is retired.
+spec.azureKusto.networking.maxWorkerConnections <integer> format=int32	# Set maximum number of TCP connections that can be established per worker.
+spec.azureKusto.networking.proxyEnvIgnore <boolean>	# Ignore the environment variables HTTP_PROXY, HTTPS_PROXY and NO_PROXY when set.
+spec.azureKusto.networking.sourceAddress <string>	# Specify network address to bind for data traffic.
+spec.azureKusto.networking.tcpKeepalive <string> enum=on|off	# Enable or disable Keepalive support. Accepts string enum values: on / off.
+spec.azureKusto.networking.tcpKeepaliveInterval <integer> format=int32	# Interval between TCP keepalive probes when no response is received on a keepidle probe.
+spec.azureKusto.networking.tcpKeepaliveProbes <integer> format=int32	# Number of unacknowledged probes to consider a connection dead.
+spec.azureKusto.networking.tcpKeepaliveTime <integer> format=int32	# Interval between the last data packet sent and the first TCP keepalive probe.
+spec.azureKusto.schedulerMaxRetries <integer> format=int32 min=1	# Number of failed attempts to ingest a buffer file after which it is given up, see deleteOnMaxUploadError, defaults to 3.
+spec.azureKusto.storeDirLimitSize <string> pattern="^\\d+(k|K|KB|kb|m|M|MB|mb|g|G|GB|gb)?$"	# Maximum size of the buffer directory, defaults to 8G.
+spec.azureKusto.tableName <string> (required) min=1	# Name of the table the records are ingested into.
+spec.azureKusto.tagKey <string>	# Key that holds the tag when includeTagKey is enabled, defaults to tag.
+spec.azureKusto.tenantID <string> min=1	# Microsoft Entra tenant ID of the application.
+spec.azureKusto.timeKey <string>	# Key that holds the timestamp when includeTimeKey is enabled, defaults to timestamp.
+spec.azureKusto.tls <object>	# TLS settings of the connections to Azure. TLS is always enabled for this output.
+spec.azureKusto.tls.caFile <string>	# Absolute path to CA certificate file
+spec.azureKusto.tls.caPath <string>	# Absolute path to scan for certificate files
+spec.azureKusto.tls.crtFile <string>	# Absolute path to Certificate file
+spec.azureKusto.tls.debug <integer> enum=0|1|2|3|4 format=int32	# Set TLS debug verbosity level. It accept the following values: 0 (No debug), 1 (Error), 2 (State change), 3 (Informational) and 4 Verbose
+spec.azureKusto.tls.keyFile <string>	# Absolute path to private Key file
+spec.azureKusto.tls.keyPassword <object>	# Optional password for tls.key_file file
+spec.azureKusto.tls.keyPassword.valueFrom <object>	# ValueSource defines how to find a value's key.
+spec.azureKusto.tls.keyPassword.valueFrom.secretKeyRef <object>	# Selects a key of a secret in the pod's namespace
+spec.azureKusto.tls.keyPassword.valueFrom.secretKeyRef.key <string> (required)	# key is the key of the secret to select from. Must be a valid secret key.
+spec.azureKusto.tls.keyPassword.valueFrom.secretKeyRef.name <string> default=""	# name of the referent. This field is effectively required, but due to backwards compatibility is allowed to be empty. Instances of this type with an empty value here are almost certainly wrong. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
+spec.azureKusto.tls.keyPassword.valueFrom.secretKeyRef.optional <boolean>	# optional specifies whether the Secret or its key must be defined
+spec.azureKusto.tls.verify <boolean>	# Force certificate validation
+spec.azureKusto.tls.vhost <string>	# Hostname to be used for TLS SNI extension
+spec.azureKusto.totalLimitSize <string> pattern="^\\d+(k|K|KB|kb|m|M|MB|mb|g|G|GB|gb)?$"	# Limit of disk space the chunks of this output can use when filesystem storage is enabled, e.g. 5G.
+spec.azureKusto.unifyTag <boolean>	# Buffer the records of all tags in a single file instead of one file per tag, defaults to true. When enabled, the blobs are named with a random string of blobUriLength characters instead of the encoded tag.
+spec.azureKusto.uploadFileSize <string> pattern="^\\d+(k|K|KB|kb|m|M|MB|mb|g|G|GB|gb)?$"	# Size at which a buffer file is ingested, from 1M to 4G, defaults to 200M.
+spec.azureKusto.uploadTimeout <string> pattern="^\\d+(s|m|h|d)?$"	# Ingest a buffer file once it is older than this, even if it hasn't reached uploadFileSize, e.g. 30m, defaults to 30m.
+spec.azureKusto.workers <integer> format=int32 min=0	# Number of dedicated threads for this output, defaults to 0, so the records are flushed in the main thread.
+spec.azureKusto.workloadIdentityTokenFile <string>	# Path of the federated token used by workload_identity, defaults to /var/run/secrets/azure/tokens/azure-identity-token where the Azure Workload Identity webhook mounts it.
 spec.azureLogAnalytics <object>	# AzureLogAnalytics defines AzureLogAnalytics Output Configuration
 spec.azureLogAnalytics.customerID <object> (required)	# Customer ID or Workspace ID
 spec.azureLogAnalytics.customerID.valueFrom <object>	# ValueSource defines how to find a value's key.
 spec.azureLogAnalytics.customerID.valueFrom.secretKeyRef <object>	# Selects a key of a secret in the pod's namespace
-spec.azureLogAnalytics.customerID.valueFrom.secretKeyRef.key <string> (required)	# The key of the secret to select from. Must be a valid secret key.
-spec.azureLogAnalytics.customerID.valueFrom.secretKeyRef.name <string> default=""	# Name of the referent. This field is effectively required, but due to backwards compatibility is allowed to be empty. Instances of this type with an empty value here are almost certainly wrong. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
-spec.azureLogAnalytics.customerID.valueFrom.secretKeyRef.optional <boolean>	# Specify whether the Secret or its key must be defined
+spec.azureLogAnalytics.customerID.valueFrom.secretKeyRef.key <string> (required)	# key is the key of the secret to select from. Must be a valid secret key.
+spec.azureLogAnalytics.customerID.valueFrom.secretKeyRef.name <string> default=""	# name of the referent. This field is effectively required, but due to backwards compatibility is allowed to be empty. Instances of this type with an empty value here are almost certainly wrong. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
+spec.azureLogAnalytics.customerID.valueFrom.secretKeyRef.optional <boolean>	# optional specifies whether the Secret or its key must be defined
 spec.azureLogAnalytics.logType <string>	# Name of the event type.
 spec.azureLogAnalytics.logTypeKey <string>	# Set a record key that will populate 'logtype'. If the key is found, it will have precedence
 spec.azureLogAnalytics.sharedKey <object> (required)	# Specify the primary or the secondary client authentication key
 spec.azureLogAnalytics.sharedKey.valueFrom <object>	# ValueSource defines how to find a value's key.
 spec.azureLogAnalytics.sharedKey.valueFrom.secretKeyRef <object>	# Selects a key of a secret in the pod's namespace
-spec.azureLogAnalytics.sharedKey.valueFrom.secretKeyRef.key <string> (required)	# The key of the secret to select from. Must be a valid secret key.
-spec.azureLogAnalytics.sharedKey.valueFrom.secretKeyRef.name <string> default=""	# Name of the referent. This field is effectively required, but due to backwards compatibility is allowed to be empty. Instances of this type with an empty value here are almost certainly wrong. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
-spec.azureLogAnalytics.sharedKey.valueFrom.secretKeyRef.optional <boolean>	# Specify whether the Secret or its key must be defined
+spec.azureLogAnalytics.sharedKey.valueFrom.secretKeyRef.key <string> (required)	# key is the key of the secret to select from. Must be a valid secret key.
+spec.azureLogAnalytics.sharedKey.valueFrom.secretKeyRef.name <string> default=""	# name of the referent. This field is effectively required, but due to backwards compatibility is allowed to be empty. Instances of this type with an empty value here are almost certainly wrong. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
+spec.azureLogAnalytics.sharedKey.valueFrom.secretKeyRef.optional <boolean>	# optional specifies whether the Secret or its key must be defined
 spec.azureLogAnalytics.timeGenerated <boolean>	# If set, overrides the timeKey value with the `time-generated-field` HTTP header value.
 spec.azureLogAnalytics.timeKey <string>	# Specify the name of the key where the timestamp is stored.
 spec.azureLogsIngestion <object>	# AzureLogsIngestion defines AzureLogsIngestion Output Configuration
@@ -76,9 +145,9 @@ spec.azureLogsIngestion.clientID <string> (required)	# Azure Active Directory ap
 spec.azureLogsIngestion.clientSecret <object> (required)	# Azure Active Directory application client secret
 spec.azureLogsIngestion.clientSecret.valueFrom <object>	# ValueSource defines how to find a value's key.
 spec.azureLogsIngestion.clientSecret.valueFrom.secretKeyRef <object>	# Selects a key of a secret in the pod's namespace
-spec.azureLogsIngestion.clientSecret.valueFrom.secretKeyRef.key <string> (required)	# The key of the secret to select from. Must be a valid secret key.
-spec.azureLogsIngestion.clientSecret.valueFrom.secretKeyRef.name <string> default=""	# Name of the referent. This field is effectively required, but due to backwards compatibility is allowed to be empty. Instances of this type with an empty value here are almost certainly wrong. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
-spec.azureLogsIngestion.clientSecret.valueFrom.secretKeyRef.optional <boolean>	# Specify whether the Secret or its key must be defined
+spec.azureLogsIngestion.clientSecret.valueFrom.secretKeyRef.key <string> (required)	# key is the key of the secret to select from. Must be a valid secret key.
+spec.azureLogsIngestion.clientSecret.valueFrom.secretKeyRef.name <string> default=""	# name of the referent. This field is effectively required, but due to backwards compatibility is allowed to be empty. Instances of this type with an empty value here are almost certainly wrong. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
+spec.azureLogsIngestion.clientSecret.valueFrom.secretKeyRef.optional <boolean>	# optional specifies whether the Secret or its key must be defined
 spec.azureLogsIngestion.compress <boolean>	# Enable gzip compression of the request body.
 spec.azureLogsIngestion.dceURL <string> (required)	# Data Collection Endpoint (DCE) URL
 spec.azureLogsIngestion.dcrID <string> (required)	# Data Collection Rule (DCR) immutable ID
@@ -111,9 +180,9 @@ spec.datadog <object>	# DataDog defines DataDog Output configuration.
 spec.datadog.apikey <object>	# Your Datadog API key.
 spec.datadog.apikey.valueFrom <object>	# ValueSource defines how to find a value's key.
 spec.datadog.apikey.valueFrom.secretKeyRef <object>	# Selects a key of a secret in the pod's namespace
-spec.datadog.apikey.valueFrom.secretKeyRef.key <string> (required)	# The key of the secret to select from. Must be a valid secret key.
-spec.datadog.apikey.valueFrom.secretKeyRef.name <string> default=""	# Name of the referent. This field is effectively required, but due to backwards compatibility is allowed to be empty. Instances of this type with an empty value here are almost certainly wrong. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
-spec.datadog.apikey.valueFrom.secretKeyRef.optional <boolean>	# Specify whether the Secret or its key must be defined
+spec.datadog.apikey.valueFrom.secretKeyRef.key <string> (required)	# key is the key of the secret to select from. Must be a valid secret key.
+spec.datadog.apikey.valueFrom.secretKeyRef.name <string> default=""	# name of the referent. This field is effectively required, but due to backwards compatibility is allowed to be empty. Instances of this type with an empty value here are almost certainly wrong. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
+spec.datadog.apikey.valueFrom.secretKeyRef.optional <boolean>	# optional specifies whether the Secret or its key must be defined
 spec.datadog.compress <string>	# Compress the payload in GZIP format. Datadog supports and recommends setting this to gzip.
 spec.datadog.dd_message_key <string>	# By default, the plugin searches for the key 'log' and remap the value to the key 'message'. If the property is set, the plugin will search the property name key.
 spec.datadog.dd_service <string>	# The human readable name for your service generating the logs.
@@ -131,9 +200,9 @@ spec.es.awsAuth <string>	# Enable AWS Sigv4 Authentication for Amazon ElasticSea
 spec.es.awsAuthSecret <object>	# AWSAuthSecret Enable AWS Sigv4 Authentication for Amazon ElasticSearch Service.
 spec.es.awsAuthSecret.valueFrom <object>	# ValueSource defines how to find a value's key.
 spec.es.awsAuthSecret.valueFrom.secretKeyRef <object>	# Selects a key of a secret in the pod's namespace
-spec.es.awsAuthSecret.valueFrom.secretKeyRef.key <string> (required)	# The key of the secret to select from. Must be a valid secret key.
-spec.es.awsAuthSecret.valueFrom.secretKeyRef.name <string> default=""	# Name of the referent. This field is effectively required, but due to backwards compatibility is allowed to be empty. Instances of this type with an empty value here are almost certainly wrong. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
-spec.es.awsAuthSecret.valueFrom.secretKeyRef.optional <boolean>	# Specify whether the Secret or its key must be defined
+spec.es.awsAuthSecret.valueFrom.secretKeyRef.key <string> (required)	# key is the key of the secret to select from. Must be a valid secret key.
+spec.es.awsAuthSecret.valueFrom.secretKeyRef.name <string> default=""	# name of the referent. This field is effectively required, but due to backwards compatibility is allowed to be empty. Instances of this type with an empty value here are almost certainly wrong. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
+spec.es.awsAuthSecret.valueFrom.secretKeyRef.optional <boolean>	# optional specifies whether the Secret or its key must be defined
 spec.es.awsExternalID <string>	# External ID for the AWS IAM Role specified with aws_role_arn.
 spec.es.awsRegion <string>	# Specify the AWS region for Amazon ElasticSearch Service.
 spec.es.awsRoleARN <string>	# AWS IAM Role to assume to put records to your Amazon ES cluster.
@@ -143,9 +212,9 @@ spec.es.cloudAuth <string>	# Specify the credentials to use to connect to Elasti
 spec.es.cloudAuthSecret <object>	# CloudAuthSecret Specify the credentials to use to connect to Elastic's Elasticsearch Service running on Elastic Cloud.
 spec.es.cloudAuthSecret.valueFrom <object>	# ValueSource defines how to find a value's key.
 spec.es.cloudAuthSecret.valueFrom.secretKeyRef <object>	# Selects a key of a secret in the pod's namespace
-spec.es.cloudAuthSecret.valueFrom.secretKeyRef.key <string> (required)	# The key of the secret to select from. Must be a valid secret key.
-spec.es.cloudAuthSecret.valueFrom.secretKeyRef.name <string> default=""	# Name of the referent. This field is effectively required, but due to backwards compatibility is allowed to be empty. Instances of this type with an empty value here are almost certainly wrong. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
-spec.es.cloudAuthSecret.valueFrom.secretKeyRef.optional <boolean>	# Specify whether the Secret or its key must be defined
+spec.es.cloudAuthSecret.valueFrom.secretKeyRef.key <string> (required)	# key is the key of the secret to select from. Must be a valid secret key.
+spec.es.cloudAuthSecret.valueFrom.secretKeyRef.name <string> default=""	# name of the referent. This field is effectively required, but due to backwards compatibility is allowed to be empty. Instances of this type with an empty value here are almost certainly wrong. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
+spec.es.cloudAuthSecret.valueFrom.secretKeyRef.optional <boolean>	# optional specifies whether the Secret or its key must be defined
 spec.es.cloudID <string>	# If you are using Elastic's Elasticsearch Service you can specify the cloud_id of the cluster running.
 spec.es.compress <string> enum=gzip	# Set payload compression mechanism. Option available is 'gzip'
 spec.es.currentTimeIndex <boolean>	# Use current time for index generation instead of message record
@@ -154,15 +223,15 @@ spec.es.host <string>	# IP address or hostname of the target Elasticsearch insta
 spec.es.httpPassword <object>	# Password for user defined in HTTP_User
 spec.es.httpPassword.valueFrom <object>	# ValueSource defines how to find a value's key.
 spec.es.httpPassword.valueFrom.secretKeyRef <object>	# Selects a key of a secret in the pod's namespace
-spec.es.httpPassword.valueFrom.secretKeyRef.key <string> (required)	# The key of the secret to select from. Must be a valid secret key.
-spec.es.httpPassword.valueFrom.secretKeyRef.name <string> default=""	# Name of the referent. This field is effectively required, but due to backwards compatibility is allowed to be empty. Instances of this type with an empty value here are almost certainly wrong. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
-spec.es.httpPassword.valueFrom.secretKeyRef.optional <boolean>	# Specify whether the Secret or its key must be defined
+spec.es.httpPassword.valueFrom.secretKeyRef.key <string> (required)	# key is the key of the secret to select from. Must be a valid secret key.
+spec.es.httpPassword.valueFrom.secretKeyRef.name <string> default=""	# name of the referent. This field is effectively required, but due to backwards compatibility is allowed to be empty. Instances of this type with an empty value here are almost certainly wrong. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
+spec.es.httpPassword.valueFrom.secretKeyRef.optional <boolean>	# optional specifies whether the Secret or its key must be defined
 spec.es.httpUser <object>	# Optional username credential for Elastic X-Pack access
 spec.es.httpUser.valueFrom <object>	# ValueSource defines how to find a value's key.
 spec.es.httpUser.valueFrom.secretKeyRef <object>	# Selects a key of a secret in the pod's namespace
-spec.es.httpUser.valueFrom.secretKeyRef.key <string> (required)	# The key of the secret to select from. Must be a valid secret key.
-spec.es.httpUser.valueFrom.secretKeyRef.name <string> default=""	# Name of the referent. This field is effectively required, but due to backwards compatibility is allowed to be empty. Instances of this type with an empty value here are almost certainly wrong. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
-spec.es.httpUser.valueFrom.secretKeyRef.optional <boolean>	# Specify whether the Secret or its key must be defined
+spec.es.httpUser.valueFrom.secretKeyRef.key <string> (required)	# key is the key of the secret to select from. Must be a valid secret key.
+spec.es.httpUser.valueFrom.secretKeyRef.name <string> default=""	# name of the referent. This field is effectively required, but due to backwards compatibility is allowed to be empty. Instances of this type with an empty value here are almost certainly wrong. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
+spec.es.httpUser.valueFrom.secretKeyRef.optional <boolean>	# optional specifies whether the Secret or its key must be defined
 spec.es.idKey <string>	# If set, _id will be the value of the key from incoming record and Generate_ID option is ignored.
 spec.es.includeTagKey <boolean>	# When enabled, it append the Tag name to the record.
 spec.es.index <string>	# Index name
@@ -206,9 +275,9 @@ spec.es.tls.keyFile <string>	# Absolute path to private Key file
 spec.es.tls.keyPassword <object>	# Optional password for tls.key_file file
 spec.es.tls.keyPassword.valueFrom <object>	# ValueSource defines how to find a value's key.
 spec.es.tls.keyPassword.valueFrom.secretKeyRef <object>	# Selects a key of a secret in the pod's namespace
-spec.es.tls.keyPassword.valueFrom.secretKeyRef.key <string> (required)	# The key of the secret to select from. Must be a valid secret key.
-spec.es.tls.keyPassword.valueFrom.secretKeyRef.name <string> default=""	# Name of the referent. This field is effectively required, but due to backwards compatibility is allowed to be empty. Instances of this type with an empty value here are almost certainly wrong. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
-spec.es.tls.keyPassword.valueFrom.secretKeyRef.optional <boolean>	# Specify whether the Secret or its key must be defined
+spec.es.tls.keyPassword.valueFrom.secretKeyRef.key <string> (required)	# key is the key of the secret to select from. Must be a valid secret key.
+spec.es.tls.keyPassword.valueFrom.secretKeyRef.name <string> default=""	# name of the referent. This field is effectively required, but due to backwards compatibility is allowed to be empty. Instances of this type with an empty value here are almost certainly wrong. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
+spec.es.tls.keyPassword.valueFrom.secretKeyRef.optional <boolean>	# optional specifies whether the Secret or its key must be defined
 spec.es.tls.verify <boolean>	# Force certificate validation
 spec.es.tls.vhost <string>	# Hostname to be used for TLS SNI extension
 spec.es.totalLimitSize <string>	# Limit the maximum number of Chunks in the filesystem for the current output logical destination.
@@ -265,9 +334,9 @@ spec.forward.networking.tcpKeepaliveTime <integer> format=int32	# Interval betwe
 spec.forward.password <object>	# Specify the password corresponding to the username.
 spec.forward.password.valueFrom <object>	# ValueSource defines how to find a value's key.
 spec.forward.password.valueFrom.secretKeyRef <object>	# Selects a key of a secret in the pod's namespace
-spec.forward.password.valueFrom.secretKeyRef.key <string> (required)	# The key of the secret to select from. Must be a valid secret key.
-spec.forward.password.valueFrom.secretKeyRef.name <string> default=""	# Name of the referent. This field is effectively required, but due to backwards compatibility is allowed to be empty. Instances of this type with an empty value here are almost certainly wrong. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
-spec.forward.password.valueFrom.secretKeyRef.optional <boolean>	# Specify whether the Secret or its key must be defined
+spec.forward.password.valueFrom.secretKeyRef.key <string> (required)	# key is the key of the secret to select from. Must be a valid secret key.
+spec.forward.password.valueFrom.secretKeyRef.name <string> default=""	# name of the referent. This field is effectively required, but due to backwards compatibility is allowed to be empty. Instances of this type with an empty value here are almost certainly wrong. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
+spec.forward.password.valueFrom.secretKeyRef.optional <boolean>	# optional specifies whether the Secret or its key must be defined
 spec.forward.port <integer> format=int32 min=1 max=65535	# TCP Port of the target service.
 spec.forward.requireAckResponse <boolean>	# Send "chunk"-option and wait for "ack" response from server. Enables at-least-once and receiving server can control rate of traffic. (Requires Fluentd v0.14.0+ server)
 spec.forward.retainMetadataInForwardMode <boolean>	# Retain metadata when forwarding in forward mode.
@@ -285,18 +354,18 @@ spec.forward.tls.keyFile <string>	# Absolute path to private Key file
 spec.forward.tls.keyPassword <object>	# Optional password for tls.key_file file
 spec.forward.tls.keyPassword.valueFrom <object>	# ValueSource defines how to find a value's key.
 spec.forward.tls.keyPassword.valueFrom.secretKeyRef <object>	# Selects a key of a secret in the pod's namespace
-spec.forward.tls.keyPassword.valueFrom.secretKeyRef.key <string> (required)	# The key of the secret to select from. Must be a valid secret key.
-spec.forward.tls.keyPassword.valueFrom.secretKeyRef.name <string> default=""	# Name of the referent. This field is effectively required, but due to backwards compatibility is allowed to be empty. Instances of this type with an empty value here are almost certainly wrong. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
-spec.forward.tls.keyPassword.valueFrom.secretKeyRef.optional <boolean>	# Specify whether the Secret or its key must be defined
+spec.forward.tls.keyPassword.valueFrom.secretKeyRef.key <string> (required)	# key is the key of the secret to select from. Must be a valid secret key.
+spec.forward.tls.keyPassword.valueFrom.secretKeyRef.name <string> default=""	# name of the referent. This field is effectively required, but due to backwards compatibility is allowed to be empty. Instances of this type with an empty value here are almost certainly wrong. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
+spec.forward.tls.keyPassword.valueFrom.secretKeyRef.optional <boolean>	# optional specifies whether the Secret or its key must be defined
 spec.forward.tls.verify <boolean>	# Force certificate validation
 spec.forward.tls.vhost <string>	# Hostname to be used for TLS SNI extension
 spec.forward.totalLimitSize <string>	# Limit the maximum number of Chunks in the filesystem for the current output logical destination.
 spec.forward.username <object>	# Specify the username to present to a Fluentd server that enables user_auth.
 spec.forward.username.valueFrom <object>	# ValueSource defines how to find a value's key.
 spec.forward.username.valueFrom.secretKeyRef <object>	# Selects a key of a secret in the pod's namespace
-spec.forward.username.valueFrom.secretKeyRef.key <string> (required)	# The key of the secret to select from. Must be a valid secret key.
-spec.forward.username.valueFrom.secretKeyRef.name <string> default=""	# Name of the referent. This field is effectively required, but due to backwards compatibility is allowed to be empty. Instances of this type with an empty value here are almost certainly wrong. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
-spec.forward.username.valueFrom.secretKeyRef.optional <boolean>	# Specify whether the Secret or its key must be defined
+spec.forward.username.valueFrom.secretKeyRef.key <string> (required)	# key is the key of the secret to select from. Must be a valid secret key.
+spec.forward.username.valueFrom.secretKeyRef.name <string> default=""	# name of the referent. This field is effectively required, but due to backwards compatibility is allowed to be empty. Instances of this type with an empty value here are almost certainly wrong. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
+spec.forward.username.valueFrom.secretKeyRef.optional <boolean>	# optional specifies whether the Secret or its key must be defined
 spec.gelf <object>	# Gelf defines GELF Output configuration.
 spec.gelf.compress <boolean>	# If transport protocol is udp, it defines if UDP packets should be compressed.
 spec.gelf.fullMessageKey <string>	# FullMessageKey is the key to use as the long message that can i.e. contain a backtrace.
@@ -335,9 +404,9 @@ spec.gelf.tls.keyFile <string>	# Absolute path to private Key file
 spec.gelf.tls.keyPassword <object>	# Optional password for tls.key_file file
 spec.gelf.tls.keyPassword.valueFrom <object>	# ValueSource defines how to find a value's key.
 spec.gelf.tls.keyPassword.valueFrom.secretKeyRef <object>	# Selects a key of a secret in the pod's namespace
-spec.gelf.tls.keyPassword.valueFrom.secretKeyRef.key <string> (required)	# The key of the secret to select from. Must be a valid secret key.
-spec.gelf.tls.keyPassword.valueFrom.secretKeyRef.name <string> default=""	# Name of the referent. This field is effectively required, but due to backwards compatibility is allowed to be empty. Instances of this type with an empty value here are almost certainly wrong. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
-spec.gelf.tls.keyPassword.valueFrom.secretKeyRef.optional <boolean>	# Specify whether the Secret or its key must be defined
+spec.gelf.tls.keyPassword.valueFrom.secretKeyRef.key <string> (required)	# key is the key of the secret to select from. Must be a valid secret key.
+spec.gelf.tls.keyPassword.valueFrom.secretKeyRef.name <string> default=""	# name of the referent. This field is effectively required, but due to backwards compatibility is allowed to be empty. Instances of this type with an empty value here are almost certainly wrong. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
+spec.gelf.tls.keyPassword.valueFrom.secretKeyRef.optional <boolean>	# optional specifies whether the Secret or its key must be defined
 spec.gelf.tls.verify <boolean>	# Force certificate validation
 spec.gelf.tls.vhost <string>	# Hostname to be used for TLS SNI extension
 spec.http <object>	# HTTP defines HTTP Output configuration.
@@ -355,15 +424,15 @@ spec.http.host <string>	# IP address or hostname of the target HTTP Server
 spec.http.httpPassword <object>	# Basic Auth Password. Requires HTTP_User to be set
 spec.http.httpPassword.valueFrom <object>	# ValueSource defines how to find a value's key.
 spec.http.httpPassword.valueFrom.secretKeyRef <object>	# Selects a key of a secret in the pod's namespace
-spec.http.httpPassword.valueFrom.secretKeyRef.key <string> (required)	# The key of the secret to select from. Must be a valid secret key.
-spec.http.httpPassword.valueFrom.secretKeyRef.name <string> default=""	# Name of the referent. This field is effectively required, but due to backwards compatibility is allowed to be empty. Instances of this type with an empty value here are almost certainly wrong. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
-spec.http.httpPassword.valueFrom.secretKeyRef.optional <boolean>	# Specify whether the Secret or its key must be defined
+spec.http.httpPassword.valueFrom.secretKeyRef.key <string> (required)	# key is the key of the secret to select from. Must be a valid secret key.
+spec.http.httpPassword.valueFrom.secretKeyRef.name <string> default=""	# name of the referent. This field is effectively required, but due to backwards compatibility is allowed to be empty. Instances of this type with an empty value here are almost certainly wrong. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
+spec.http.httpPassword.valueFrom.secretKeyRef.optional <boolean>	# optional specifies whether the Secret or its key must be defined
 spec.http.httpUser <object>	# Basic Auth Username
 spec.http.httpUser.valueFrom <object>	# ValueSource defines how to find a value's key.
 spec.http.httpUser.valueFrom.secretKeyRef <object>	# Selects a key of a secret in the pod's namespace
-spec.http.httpUser.valueFrom.secretKeyRef.key <string> (required)	# The key of the secret to select from. Must be a valid secret key.
-spec.http.httpUser.valueFrom.secretKeyRef.name <string> default=""	# Name of the referent. This field is effectively required, but due to backwards compatibility is allowed to be empty. Instances of this type with an empty value here are almost certainly wrong. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
-spec.http.httpUser.valueFrom.secretKeyRef.optional <boolean>	# Specify whether the Secret or its key must be defined
+spec.http.httpUser.valueFrom.secretKeyRef.key <string> (required)	# key is the key of the secret to select from. Must be a valid secret key.
+spec.http.httpUser.valueFrom.secretKeyRef.name <string> default=""	# name of the referent. This field is effectively required, but due to backwards compatibility is allowed to be empty. Instances of this type with an empty value here are almost certainly wrong. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
+spec.http.httpUser.valueFrom.secretKeyRef.optional <boolean>	# optional specifies whether the Secret or its key must be defined
 spec.http.jsonDateFormat <string>	# Specify the format of the date. Supported formats are double, epoch and iso8601 (eg: 2018-05-30T09:39:52.000681Z)
 spec.http.jsonDateKey <string>	# Specify the name of the time key in the output record. To disable the time key just set the value to false.
 spec.http.logResponsePayload <boolean>	# Specify if the response paylod should be logged or not.
@@ -396,9 +465,9 @@ spec.http.tls.keyFile <string>	# Absolute path to private Key file
 spec.http.tls.keyPassword <object>	# Optional password for tls.key_file file
 spec.http.tls.keyPassword.valueFrom <object>	# ValueSource defines how to find a value's key.
 spec.http.tls.keyPassword.valueFrom.secretKeyRef <object>	# Selects a key of a secret in the pod's namespace
-spec.http.tls.keyPassword.valueFrom.secretKeyRef.key <string> (required)	# The key of the secret to select from. Must be a valid secret key.
-spec.http.tls.keyPassword.valueFrom.secretKeyRef.name <string> default=""	# Name of the referent. This field is effectively required, but due to backwards compatibility is allowed to be empty. Instances of this type with an empty value here are almost certainly wrong. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
-spec.http.tls.keyPassword.valueFrom.secretKeyRef.optional <boolean>	# Specify whether the Secret or its key must be defined
+spec.http.tls.keyPassword.valueFrom.secretKeyRef.key <string> (required)	# key is the key of the secret to select from. Must be a valid secret key.
+spec.http.tls.keyPassword.valueFrom.secretKeyRef.name <string> default=""	# name of the referent. This field is effectively required, but due to backwards compatibility is allowed to be empty. Instances of this type with an empty value here are almost certainly wrong. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
+spec.http.tls.keyPassword.valueFrom.secretKeyRef.optional <boolean>	# optional specifies whether the Secret or its key must be defined
 spec.http.tls.verify <boolean>	# Force certificate validation
 spec.http.tls.vhost <string>	# Hostname to be used for TLS SNI extension
 spec.http.totalLimitSize <string>	# Limit the maximum number of Chunks in the filesystem for the current output logical destination.
@@ -412,21 +481,21 @@ spec.influxDB.host <string> (required)	# IP address or hostname of the target In
 spec.influxDB.httpPassword <object>	# Password for user defined in HTTP_User
 spec.influxDB.httpPassword.valueFrom <object>	# ValueSource defines how to find a value's key.
 spec.influxDB.httpPassword.valueFrom.secretKeyRef <object>	# Selects a key of a secret in the pod's namespace
-spec.influxDB.httpPassword.valueFrom.secretKeyRef.key <string> (required)	# The key of the secret to select from. Must be a valid secret key.
-spec.influxDB.httpPassword.valueFrom.secretKeyRef.name <string> default=""	# Name of the referent. This field is effectively required, but due to backwards compatibility is allowed to be empty. Instances of this type with an empty value here are almost certainly wrong. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
-spec.influxDB.httpPassword.valueFrom.secretKeyRef.optional <boolean>	# Specify whether the Secret or its key must be defined
+spec.influxDB.httpPassword.valueFrom.secretKeyRef.key <string> (required)	# key is the key of the secret to select from. Must be a valid secret key.
+spec.influxDB.httpPassword.valueFrom.secretKeyRef.name <string> default=""	# name of the referent. This field is effectively required, but due to backwards compatibility is allowed to be empty. Instances of this type with an empty value here are almost certainly wrong. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
+spec.influxDB.httpPassword.valueFrom.secretKeyRef.optional <boolean>	# optional specifies whether the Secret or its key must be defined
 spec.influxDB.httpToken <object>	# Authentication token used with InfluxDB v2 - if specified, both HTTPUser and HTTPPasswd are ignored
 spec.influxDB.httpToken.valueFrom <object>	# ValueSource defines how to find a value's key.
 spec.influxDB.httpToken.valueFrom.secretKeyRef <object>	# Selects a key of a secret in the pod's namespace
-spec.influxDB.httpToken.valueFrom.secretKeyRef.key <string> (required)	# The key of the secret to select from. Must be a valid secret key.
-spec.influxDB.httpToken.valueFrom.secretKeyRef.name <string> default=""	# Name of the referent. This field is effectively required, but due to backwards compatibility is allowed to be empty. Instances of this type with an empty value here are almost certainly wrong. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
-spec.influxDB.httpToken.valueFrom.secretKeyRef.optional <boolean>	# Specify whether the Secret or its key must be defined
+spec.influxDB.httpToken.valueFrom.secretKeyRef.key <string> (required)	# key is the key of the secret to select from. Must be a valid secret key.
+spec.influxDB.httpToken.valueFrom.secretKeyRef.name <string> default=""	# name of the referent. This field is effectively required, but due to backwards compatibility is allowed to be empty. Instances of this type with an empty value here are almost certainly wrong. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
+spec.influxDB.httpToken.valueFrom.secretKeyRef.optional <boolean>	# optional specifies whether the Secret or its key must be defined
 spec.influxDB.httpUser <object>	# Optional username for HTTP Basic Authentication
 spec.influxDB.httpUser.valueFrom <object>	# ValueSource defines how to find a value's key.
 spec.influxDB.httpUser.valueFrom.secretKeyRef <object>	# Selects a key of a secret in the pod's namespace
-spec.influxDB.httpUser.valueFrom.secretKeyRef.key <string> (required)	# The key of the secret to select from. Must be a valid secret key.
-spec.influxDB.httpUser.valueFrom.secretKeyRef.name <string> default=""	# Name of the referent. This field is effectively required, but due to backwards compatibility is allowed to be empty. Instances of this type with an empty value here are almost certainly wrong. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
-spec.influxDB.httpUser.valueFrom.secretKeyRef.optional <boolean>	# Specify whether the Secret or its key must be defined
+spec.influxDB.httpUser.valueFrom.secretKeyRef.key <string> (required)	# key is the key of the secret to select from. Must be a valid secret key.
+spec.influxDB.httpUser.valueFrom.secretKeyRef.name <string> default=""	# name of the referent. This field is effectively required, but due to backwards compatibility is allowed to be empty. Instances of this type with an empty value here are almost certainly wrong. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
+spec.influxDB.httpUser.valueFrom.secretKeyRef.optional <boolean>	# optional specifies whether the Secret or its key must be defined
 spec.influxDB.networking <object>	# Include fluentbit networking options for this output-plugin
 spec.influxDB.networking.DNSMode <string> enum=TCP|UDP	# Select the primary DNS connection type (TCP or UDP).
 spec.influxDB.networking.DNSPreferIPv4 <boolean>	# Prioritize IPv4 DNS results when trying to establish a connection.
@@ -460,9 +529,9 @@ spec.influxDB.tls.keyFile <string>	# Absolute path to private Key file
 spec.influxDB.tls.keyPassword <object>	# Optional password for tls.key_file file
 spec.influxDB.tls.keyPassword.valueFrom <object>	# ValueSource defines how to find a value's key.
 spec.influxDB.tls.keyPassword.valueFrom.secretKeyRef <object>	# Selects a key of a secret in the pod's namespace
-spec.influxDB.tls.keyPassword.valueFrom.secretKeyRef.key <string> (required)	# The key of the secret to select from. Must be a valid secret key.
-spec.influxDB.tls.keyPassword.valueFrom.secretKeyRef.name <string> default=""	# Name of the referent. This field is effectively required, but due to backwards compatibility is allowed to be empty. Instances of this type with an empty value here are almost certainly wrong. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
-spec.influxDB.tls.keyPassword.valueFrom.secretKeyRef.optional <boolean>	# Specify whether the Secret or its key must be defined
+spec.influxDB.tls.keyPassword.valueFrom.secretKeyRef.key <string> (required)	# key is the key of the secret to select from. Must be a valid secret key.
+spec.influxDB.tls.keyPassword.valueFrom.secretKeyRef.name <string> default=""	# name of the referent. This field is effectively required, but due to backwards compatibility is allowed to be empty. Instances of this type with an empty value here are almost certainly wrong. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
+spec.influxDB.tls.keyPassword.valueFrom.secretKeyRef.optional <boolean>	# optional specifies whether the Secret or its key must be defined
 spec.influxDB.tls.verify <boolean>	# Force certificate validation
 spec.influxDB.tls.vhost <string>	# Hostname to be used for TLS SNI extension
 spec.kafka <object>	# Kafka defines Kafka Output configuration.
@@ -477,9 +546,9 @@ spec.kafka.rdkafka <map[string]string>	# {property} can be any librdkafka proper
 spec.kafka.rdkafkaSecrets <map[string]object>	# Librdkafka properties whose values are read from a Secret, for example sasl.username or sasl.password. A property set in both rdkafka and rdkafkaSecrets takes its value from rdkafkaSecrets.
 spec.kafka.rdkafkaSecrets.<key>.valueFrom <object>	# ValueSource defines how to find a value's key.
 spec.kafka.rdkafkaSecrets.<key>.valueFrom.secretKeyRef <object>	# Selects a key of a secret in the pod's namespace
-spec.kafka.rdkafkaSecrets.<key>.valueFrom.secretKeyRef.key <string> (required)	# The key of the secret to select from. Must be a valid secret key.
-spec.kafka.rdkafkaSecrets.<key>.valueFrom.secretKeyRef.name <string> default=""	# Name of the referent. This field is effectively required, but due to backwards compatibility is allowed to be empty. Instances of this type with an empty value here are almost certainly wrong. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
-spec.kafka.rdkafkaSecrets.<key>.valueFrom.secretKeyRef.optional <boolean>	# Specify whether the Secret or its key must be defined
+spec.kafka.rdkafkaSecrets.<key>.valueFrom.secretKeyRef.key <string> (required)	# key is the key of the secret to select from. Must be a valid secret key.
+spec.kafka.rdkafkaSecrets.<key>.valueFrom.secretKeyRef.name <string> default=""	# name of the referent. This field is effectively required, but due to backwards compatibility is allowed to be empty. Instances of this type with an empty value here are almost certainly wrong. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
+spec.kafka.rdkafkaSecrets.<key>.valueFrom.secretKeyRef.optional <boolean>	# optional specifies whether the Secret or its key must be defined
 spec.kafka.timestampFormat <string>	# iso8601 or double
 spec.kafka.timestampKey <string>	# Set the key to store the record timestamp
 spec.kafka.topicKey <string>	# If multiple Topics exists, the value of Topic_Key in the record will indicate the topic to use. E.g: if Topic_Key is router and the record is {"key1": 123, "router": "route_2"}, Fluent Bit will use topic route_2. Note that if the value of Topic_Key is not present in Topics, then by default the first topic in the Topics list will indicate the topic to be used.
@@ -503,23 +572,23 @@ spec.loki.autoKubernetesLabels <string> enum=on|off	# If set to true, it will ad
 spec.loki.bearerToken <object>	# Set bearer token authentication token value. Can be used as alterntative to HTTP basic authentication
 spec.loki.bearerToken.valueFrom <object>	# ValueSource defines how to find a value's key.
 spec.loki.bearerToken.valueFrom.secretKeyRef <object>	# Selects a key of a secret in the pod's namespace
-spec.loki.bearerToken.valueFrom.secretKeyRef.key <string> (required)	# The key of the secret to select from. Must be a valid secret key.
-spec.loki.bearerToken.valueFrom.secretKeyRef.name <string> default=""	# Name of the referent. This field is effectively required, but due to backwards compatibility is allowed to be empty. Instances of this type with an empty value here are almost certainly wrong. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
-spec.loki.bearerToken.valueFrom.secretKeyRef.optional <boolean>	# Specify whether the Secret or its key must be defined
+spec.loki.bearerToken.valueFrom.secretKeyRef.key <string> (required)	# key is the key of the secret to select from. Must be a valid secret key.
+spec.loki.bearerToken.valueFrom.secretKeyRef.name <string> default=""	# name of the referent. This field is effectively required, but due to backwards compatibility is allowed to be empty. Instances of this type with an empty value here are almost certainly wrong. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
+spec.loki.bearerToken.valueFrom.secretKeyRef.optional <boolean>	# optional specifies whether the Secret or its key must be defined
 spec.loki.dropSingleKey <string> enum=on|off	# If set to true and after extracting labels only a single key remains, the log line sent to Loki will be the value of that key in line_format.
 spec.loki.host <string> (required)	# Loki hostname or IP address.
 spec.loki.httpPassword <object>	# Password for user defined in HTTP_User Set HTTP basic authentication password
 spec.loki.httpPassword.valueFrom <object>	# ValueSource defines how to find a value's key.
 spec.loki.httpPassword.valueFrom.secretKeyRef <object>	# Selects a key of a secret in the pod's namespace
-spec.loki.httpPassword.valueFrom.secretKeyRef.key <string> (required)	# The key of the secret to select from. Must be a valid secret key.
-spec.loki.httpPassword.valueFrom.secretKeyRef.name <string> default=""	# Name of the referent. This field is effectively required, but due to backwards compatibility is allowed to be empty. Instances of this type with an empty value here are almost certainly wrong. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
-spec.loki.httpPassword.valueFrom.secretKeyRef.optional <boolean>	# Specify whether the Secret or its key must be defined
+spec.loki.httpPassword.valueFrom.secretKeyRef.key <string> (required)	# key is the key of the secret to select from. Must be a valid secret key.
+spec.loki.httpPassword.valueFrom.secretKeyRef.name <string> default=""	# name of the referent. This field is effectively required, but due to backwards compatibility is allowed to be empty. Instances of this type with an empty value here are almost certainly wrong. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
+spec.loki.httpPassword.valueFrom.secretKeyRef.optional <boolean>	# optional specifies whether the Secret or its key must be defined
 spec.loki.httpUser <object>	# Set HTTP basic authentication user name.
 spec.loki.httpUser.valueFrom <object>	# ValueSource defines how to find a value's key.
 spec.loki.httpUser.valueFrom.secretKeyRef <object>	# Selects a key of a secret in the pod's namespace
-spec.loki.httpUser.valueFrom.secretKeyRef.key <string> (required)	# The key of the secret to select from. Must be a valid secret key.
-spec.loki.httpUser.valueFrom.secretKeyRef.name <string> default=""	# Name of the referent. This field is effectively required, but due to backwards compatibility is allowed to be empty. Instances of this type with an empty value here are almost certainly wrong. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
-spec.loki.httpUser.valueFrom.secretKeyRef.optional <boolean>	# Specify whether the Secret or its key must be defined
+spec.loki.httpUser.valueFrom.secretKeyRef.key <string> (required)	# key is the key of the secret to select from. Must be a valid secret key.
+spec.loki.httpUser.valueFrom.secretKeyRef.name <string> default=""	# name of the referent. This field is effectively required, but due to backwards compatibility is allowed to be empty. Instances of this type with an empty value here are almost certainly wrong. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
+spec.loki.httpUser.valueFrom.secretKeyRef.optional <boolean>	# optional specifies whether the Secret or its key must be defined
 spec.loki.labelKeys <[]string>	# Optional list of record keys that will be placed as stream labels. This configuration property is for records key only.
 spec.loki.labelMapPath <string>	# Specify the label map file path. The file defines how to extract labels from each record.
 spec.loki.labels <[]string>	# Stream labels for API request. It can be multiple comma separated of strings specifying key=value pairs. In addition to fixed parameters, it also allows to add custom record keys (similar to label_keys property).
@@ -549,9 +618,9 @@ spec.loki.structuredMetadataKeys <[]string>	# Optional list of record keys whose
 spec.loki.tenantID <object>	# Tenant ID used by default to push logs to Loki. If omitted or empty it assumes Loki is running in single-tenant mode and no X-Scope-OrgID header is sent.
 spec.loki.tenantID.valueFrom <object>	# ValueSource defines how to find a value's key.
 spec.loki.tenantID.valueFrom.secretKeyRef <object>	# Selects a key of a secret in the pod's namespace
-spec.loki.tenantID.valueFrom.secretKeyRef.key <string> (required)	# The key of the secret to select from. Must be a valid secret key.
-spec.loki.tenantID.valueFrom.secretKeyRef.name <string> default=""	# Name of the referent. This field is effectively required, but due to backwards compatibility is allowed to be empty. Instances of this type with an empty value here are almost certainly wrong. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
-spec.loki.tenantID.valueFrom.secretKeyRef.optional <boolean>	# Specify whether the Secret or its key must be defined
+spec.loki.tenantID.valueFrom.secretKeyRef.key <string> (required)	# key is the key of the secret to select from. Must be a valid secret key.
+spec.loki.tenantID.valueFrom.secretKeyRef.name <string> default=""	# name of the referent. This field is effectively required, but due to backwards compatibility is allowed to be empty. Instances of this type with an empty value here are almost certainly wrong. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
+spec.loki.tenantID.valueFrom.secretKeyRef.optional <boolean>	# optional specifies whether the Secret or its key must be defined
 spec.loki.tenantIDKey <string>	# Specify the name of the key from the original record that contains the Tenant ID. The value of the key is set as X-Scope-OrgID of HTTP header. It is useful to set Tenant ID dynamically.
 spec.loki.tls <object>	# Fluent Bit provides integrated support for Transport Layer Security (TLS) and it predecessor Secure Sockets Layer (SSL) respectively.
 spec.loki.tls.caFile <string>	# Absolute path to CA certificate file
@@ -562,9 +631,9 @@ spec.loki.tls.keyFile <string>	# Absolute path to private Key file
 spec.loki.tls.keyPassword <object>	# Optional password for tls.key_file file
 spec.loki.tls.keyPassword.valueFrom <object>	# ValueSource defines how to find a value's key.
 spec.loki.tls.keyPassword.valueFrom.secretKeyRef <object>	# Selects a key of a secret in the pod's namespace
-spec.loki.tls.keyPassword.valueFrom.secretKeyRef.key <string> (required)	# The key of the secret to select from. Must be a valid secret key.
-spec.loki.tls.keyPassword.valueFrom.secretKeyRef.name <string> default=""	# Name of the referent. This field is effectively required, but due to backwards compatibility is allowed to be empty. Instances of this type with an empty value here are almost certainly wrong. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
-spec.loki.tls.keyPassword.valueFrom.secretKeyRef.optional <boolean>	# Specify whether the Secret or its key must be defined
+spec.loki.tls.keyPassword.valueFrom.secretKeyRef.key <string> (required)	# key is the key of the secret to select from. Must be a valid secret key.
+spec.loki.tls.keyPassword.valueFrom.secretKeyRef.name <string> default=""	# name of the referent. This field is effectively required, but due to backwards compatibility is allowed to be empty. Instances of this type with an empty value here are almost certainly wrong. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
+spec.loki.tls.keyPassword.valueFrom.secretKeyRef.optional <boolean>	# optional specifies whether the Secret or its key must be defined
 spec.loki.tls.verify <boolean>	# Force certificate validation
 spec.loki.tls.vhost <string>	# Hostname to be used for TLS SNI extension
 spec.loki.totalLimitSize <string>	# Limit the maximum number of Chunks in the filesystem for the current output logical destination.
@@ -587,15 +656,15 @@ spec.opensearch.host <string>	# IP address or hostname of the target OpenSearch 
 spec.opensearch.httpPassword <object>	# Password for user defined in HTTP_User
 spec.opensearch.httpPassword.valueFrom <object>	# ValueSource defines how to find a value's key.
 spec.opensearch.httpPassword.valueFrom.secretKeyRef <object>	# Selects a key of a secret in the pod's namespace
-spec.opensearch.httpPassword.valueFrom.secretKeyRef.key <string> (required)	# The key of the secret to select from. Must be a valid secret key.
-spec.opensearch.httpPassword.valueFrom.secretKeyRef.name <string> default=""	# Name of the referent. This field is effectively required, but due to backwards compatibility is allowed to be empty. Instances of this type with an empty value here are almost certainly wrong. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
-spec.opensearch.httpPassword.valueFrom.secretKeyRef.optional <boolean>	# Specify whether the Secret or its key must be defined
+spec.opensearch.httpPassword.valueFrom.secretKeyRef.key <string> (required)	# key is the key of the secret to select from. Must be a valid secret key.
+spec.opensearch.httpPassword.valueFrom.secretKeyRef.name <string> default=""	# name of the referent. This field is effectively required, but due to backwards compatibility is allowed to be empty. Instances of this type with an empty value here are almost certainly wrong. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
+spec.opensearch.httpPassword.valueFrom.secretKeyRef.optional <boolean>	# optional specifies whether the Secret or its key must be defined
 spec.opensearch.httpUser <object>	# Optional username credential for access
 spec.opensearch.httpUser.valueFrom <object>	# ValueSource defines how to find a value's key.
 spec.opensearch.httpUser.valueFrom.secretKeyRef <object>	# Selects a key of a secret in the pod's namespace
-spec.opensearch.httpUser.valueFrom.secretKeyRef.key <string> (required)	# The key of the secret to select from. Must be a valid secret key.
-spec.opensearch.httpUser.valueFrom.secretKeyRef.name <string> default=""	# Name of the referent. This field is effectively required, but due to backwards compatibility is allowed to be empty. Instances of this type with an empty value here are almost certainly wrong. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
-spec.opensearch.httpUser.valueFrom.secretKeyRef.optional <boolean>	# Specify whether the Secret or its key must be defined
+spec.opensearch.httpUser.valueFrom.secretKeyRef.key <string> (required)	# key is the key of the secret to select from. Must be a valid secret key.
+spec.opensearch.httpUser.valueFrom.secretKeyRef.name <string> default=""	# name of the referent. This field is effectively required, but due to backwards compatibility is allowed to be empty. Instances of this type with an empty value here are almost certainly wrong. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
+spec.opensearch.httpUser.valueFrom.secretKeyRef.optional <boolean>	# optional specifies whether the Secret or its key must be defined
 spec.opensearch.idKey <string>	# If set, _id will be the value of the key from incoming record and Generate_ID option is ignored.
 spec.opensearch.includeTagKey <boolean>	# When enabled, it append the Tag name to the record.
 spec.opensearch.index <string>	# Index name
@@ -639,9 +708,9 @@ spec.opensearch.tls.keyFile <string>	# Absolute path to private Key file
 spec.opensearch.tls.keyPassword <object>	# Optional password for tls.key_file file
 spec.opensearch.tls.keyPassword.valueFrom <object>	# ValueSource defines how to find a value's key.
 spec.opensearch.tls.keyPassword.valueFrom.secretKeyRef <object>	# Selects a key of a secret in the pod's namespace
-spec.opensearch.tls.keyPassword.valueFrom.secretKeyRef.key <string> (required)	# The key of the secret to select from. Must be a valid secret key.
-spec.opensearch.tls.keyPassword.valueFrom.secretKeyRef.name <string> default=""	# Name of the referent. This field is effectively required, but due to backwards compatibility is allowed to be empty. Instances of this type with an empty value here are almost certainly wrong. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
-spec.opensearch.tls.keyPassword.valueFrom.secretKeyRef.optional <boolean>	# Specify whether the Secret or its key must be defined
+spec.opensearch.tls.keyPassword.valueFrom.secretKeyRef.key <string> (required)	# key is the key of the secret to select from. Must be a valid secret key.
+spec.opensearch.tls.keyPassword.valueFrom.secretKeyRef.name <string> default=""	# name of the referent. This field is effectively required, but due to backwards compatibility is allowed to be empty. Instances of this type with an empty value here are almost certainly wrong. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
+spec.opensearch.tls.keyPassword.valueFrom.secretKeyRef.optional <boolean>	# optional specifies whether the Secret or its key must be defined
 spec.opensearch.tls.verify <boolean>	# Force certificate validation
 spec.opensearch.tls.vhost <string>	# Hostname to be used for TLS SNI extension
 spec.opensearch.totalLimitSize <string>	# Limit the maximum number of Chunks in the filesystem for the current output logical destination.
@@ -658,15 +727,15 @@ spec.opentelemetry.host <string>	# IP address or hostname of the target HTTP Ser
 spec.opentelemetry.httpPassword <object>	# Password for user defined in HTTP_User
 spec.opentelemetry.httpPassword.valueFrom <object>	# ValueSource defines how to find a value's key.
 spec.opentelemetry.httpPassword.valueFrom.secretKeyRef <object>	# Selects a key of a secret in the pod's namespace
-spec.opentelemetry.httpPassword.valueFrom.secretKeyRef.key <string> (required)	# The key of the secret to select from. Must be a valid secret key.
-spec.opentelemetry.httpPassword.valueFrom.secretKeyRef.name <string> default=""	# Name of the referent. This field is effectively required, but due to backwards compatibility is allowed to be empty. Instances of this type with an empty value here are almost certainly wrong. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
-spec.opentelemetry.httpPassword.valueFrom.secretKeyRef.optional <boolean>	# Specify whether the Secret or its key must be defined
+spec.opentelemetry.httpPassword.valueFrom.secretKeyRef.key <string> (required)	# key is the key of the secret to select from. Must be a valid secret key.
+spec.opentelemetry.httpPassword.valueFrom.secretKeyRef.name <string> default=""	# name of the referent. This field is effectively required, but due to backwards compatibility is allowed to be empty. Instances of this type with an empty value here are almost certainly wrong. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
+spec.opentelemetry.httpPassword.valueFrom.secretKeyRef.optional <boolean>	# optional specifies whether the Secret or its key must be defined
 spec.opentelemetry.httpUser <object>	# Optional username credential for access
 spec.opentelemetry.httpUser.valueFrom <object>	# ValueSource defines how to find a value's key.
 spec.opentelemetry.httpUser.valueFrom.secretKeyRef <object>	# Selects a key of a secret in the pod's namespace
-spec.opentelemetry.httpUser.valueFrom.secretKeyRef.key <string> (required)	# The key of the secret to select from. Must be a valid secret key.
-spec.opentelemetry.httpUser.valueFrom.secretKeyRef.name <string> default=""	# Name of the referent. This field is effectively required, but due to backwards compatibility is allowed to be empty. Instances of this type with an empty value here are almost certainly wrong. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
-spec.opentelemetry.httpUser.valueFrom.secretKeyRef.optional <boolean>	# Specify whether the Secret or its key must be defined
+spec.opentelemetry.httpUser.valueFrom.secretKeyRef.key <string> (required)	# key is the key of the secret to select from. Must be a valid secret key.
+spec.opentelemetry.httpUser.valueFrom.secretKeyRef.name <string> default=""	# name of the referent. This field is effectively required, but due to backwards compatibility is allowed to be empty. Instances of this type with an empty value here are almost certainly wrong. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
+spec.opentelemetry.httpUser.valueFrom.secretKeyRef.optional <boolean>	# optional specifies whether the Secret or its key must be defined
 spec.opentelemetry.logResponsePayload <boolean>	# Log the response payload within the Fluent Bit log.
 spec.opentelemetry.logsBodyKey <string>	# The log body key to look up in the log events body/message. Sets the Body field of the opentelemtry logs data model.
 spec.opentelemetry.logsBodyKeyAttributes <boolean>	# If true, remaining unmatched keys are added as attributes.
@@ -701,9 +770,9 @@ spec.opentelemetry.tls.keyFile <string>	# Absolute path to private Key file
 spec.opentelemetry.tls.keyPassword <object>	# Optional password for tls.key_file file
 spec.opentelemetry.tls.keyPassword.valueFrom <object>	# ValueSource defines how to find a value's key.
 spec.opentelemetry.tls.keyPassword.valueFrom.secretKeyRef <object>	# Selects a key of a secret in the pod's namespace
-spec.opentelemetry.tls.keyPassword.valueFrom.secretKeyRef.key <string> (required)	# The key of the secret to select from. Must be a valid secret key.
-spec.opentelemetry.tls.keyPassword.valueFrom.secretKeyRef.name <string> default=""	# Name of the referent. This field is effectively required, but due to backwards compatibility is allowed to be empty. Instances of this type with an empty value here are almost certainly wrong. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
-spec.opentelemetry.tls.keyPassword.valueFrom.secretKeyRef.optional <boolean>	# Specify whether the Secret or its key must be defined
+spec.opentelemetry.tls.keyPassword.valueFrom.secretKeyRef.key <string> (required)	# key is the key of the secret to select from. Must be a valid secret key.
+spec.opentelemetry.tls.keyPassword.valueFrom.secretKeyRef.name <string> default=""	# name of the referent. This field is effectively required, but due to backwards compatibility is allowed to be empty. Instances of this type with an empty value here are almost certainly wrong. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
+spec.opentelemetry.tls.keyPassword.valueFrom.secretKeyRef.optional <boolean>	# optional specifies whether the Secret or its key must be defined
 spec.opentelemetry.tls.verify <boolean>	# Force certificate validation
 spec.opentelemetry.tls.vhost <string>	# Hostname to be used for TLS SNI extension
 spec.opentelemetry.totalLimitSize <string>	# Limit the maximum number of Chunks in the filesystem for the current output logical destination.
@@ -720,15 +789,15 @@ spec.prometheusRemoteWrite.host <string> (required)	# IP address or hostname of 
 spec.prometheusRemoteWrite.httpPasswd <object>	# Basic Auth Password. Requires HTTP_user to be se
 spec.prometheusRemoteWrite.httpPasswd.valueFrom <object>	# ValueSource defines how to find a value's key.
 spec.prometheusRemoteWrite.httpPasswd.valueFrom.secretKeyRef <object>	# Selects a key of a secret in the pod's namespace
-spec.prometheusRemoteWrite.httpPasswd.valueFrom.secretKeyRef.key <string> (required)	# The key of the secret to select from. Must be a valid secret key.
-spec.prometheusRemoteWrite.httpPasswd.valueFrom.secretKeyRef.name <string> default=""	# Name of the referent. This field is effectively required, but due to backwards compatibility is allowed to be empty. Instances of this type with an empty value here are almost certainly wrong. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
-spec.prometheusRemoteWrite.httpPasswd.valueFrom.secretKeyRef.optional <boolean>	# Specify whether the Secret or its key must be defined
+spec.prometheusRemoteWrite.httpPasswd.valueFrom.secretKeyRef.key <string> (required)	# key is the key of the secret to select from. Must be a valid secret key.
+spec.prometheusRemoteWrite.httpPasswd.valueFrom.secretKeyRef.name <string> default=""	# name of the referent. This field is effectively required, but due to backwards compatibility is allowed to be empty. Instances of this type with an empty value here are almost certainly wrong. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
+spec.prometheusRemoteWrite.httpPasswd.valueFrom.secretKeyRef.optional <boolean>	# optional specifies whether the Secret or its key must be defined
 spec.prometheusRemoteWrite.httpUser <object>	# Basic Auth Username
 spec.prometheusRemoteWrite.httpUser.valueFrom <object>	# ValueSource defines how to find a value's key.
 spec.prometheusRemoteWrite.httpUser.valueFrom.secretKeyRef <object>	# Selects a key of a secret in the pod's namespace
-spec.prometheusRemoteWrite.httpUser.valueFrom.secretKeyRef.key <string> (required)	# The key of the secret to select from. Must be a valid secret key.
-spec.prometheusRemoteWrite.httpUser.valueFrom.secretKeyRef.name <string> default=""	# Name of the referent. This field is effectively required, but due to backwards compatibility is allowed to be empty. Instances of this type with an empty value here are almost certainly wrong. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
-spec.prometheusRemoteWrite.httpUser.valueFrom.secretKeyRef.optional <boolean>	# Specify whether the Secret or its key must be defined
+spec.prometheusRemoteWrite.httpUser.valueFrom.secretKeyRef.key <string> (required)	# key is the key of the secret to select from. Must be a valid secret key.
+spec.prometheusRemoteWrite.httpUser.valueFrom.secretKeyRef.name <string> default=""	# name of the referent. This field is effectively required, but due to backwards compatibility is allowed to be empty. Instances of this type with an empty value here are almost certainly wrong. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
+spec.prometheusRemoteWrite.httpUser.valueFrom.secretKeyRef.optional <boolean>	# optional specifies whether the Secret or its key must be defined
 spec.prometheusRemoteWrite.logResponsePayload <boolean>	# Log the response payload within the Fluent Bit log,default: false
 spec.prometheusRemoteWrite.networking <object>	# Include fluentbit networking options for this output-plugin
 spec.prometheusRemoteWrite.networking.DNSMode <string> enum=TCP|UDP	# Select the primary DNS connection type (TCP or UDP).
@@ -759,9 +828,9 @@ spec.prometheusRemoteWrite.tls.keyFile <string>	# Absolute path to private Key f
 spec.prometheusRemoteWrite.tls.keyPassword <object>	# Optional password for tls.key_file file
 spec.prometheusRemoteWrite.tls.keyPassword.valueFrom <object>	# ValueSource defines how to find a value's key.
 spec.prometheusRemoteWrite.tls.keyPassword.valueFrom.secretKeyRef <object>	# Selects a key of a secret in the pod's namespace
-spec.prometheusRemoteWrite.tls.keyPassword.valueFrom.secretKeyRef.key <string> (required)	# The key of the secret to select from. Must be a valid secret key.
-spec.prometheusRemoteWrite.tls.keyPassword.valueFrom.secretKeyRef.name <string> default=""	# Name of the referent. This field is effectively required, but due to backwards compatibility is allowed to be empty. Instances of this type with an empty value here are almost certainly wrong. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
-spec.prometheusRemoteWrite.tls.keyPassword.valueFrom.secretKeyRef.optional <boolean>	# Specify whether the Secret or its key must be defined
+spec.prometheusRemoteWrite.tls.keyPassword.valueFrom.secretKeyRef.key <string> (required)	# key is the key of the secret to select from. Must be a valid secret key.
+spec.prometheusRemoteWrite.tls.keyPassword.valueFrom.secretKeyRef.name <string> default=""	# name of the referent. This field is effectively required, but due to backwards compatibility is allowed to be empty. Instances of this type with an empty value here are almost certainly wrong. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
+spec.prometheusRemoteWrite.tls.keyPassword.valueFrom.secretKeyRef.optional <boolean>	# optional specifies whether the Secret or its key must be defined
 spec.prometheusRemoteWrite.tls.verify <boolean>	# Force certificate validation
 spec.prometheusRemoteWrite.tls.vhost <string>	# Hostname to be used for TLS SNI extension
 spec.prometheusRemoteWrite.uri <string>	# Specify an optional HTTP URI for the target web server, e.g: /something ,default: /
@@ -823,9 +892,9 @@ spec.s3.tls.keyFile <string>	# Absolute path to private Key file
 spec.s3.tls.keyPassword <object>	# Optional password for tls.key_file file
 spec.s3.tls.keyPassword.valueFrom <object>	# ValueSource defines how to find a value's key.
 spec.s3.tls.keyPassword.valueFrom.secretKeyRef <object>	# Selects a key of a secret in the pod's namespace
-spec.s3.tls.keyPassword.valueFrom.secretKeyRef.key <string> (required)	# The key of the secret to select from. Must be a valid secret key.
-spec.s3.tls.keyPassword.valueFrom.secretKeyRef.name <string> default=""	# Name of the referent. This field is effectively required, but due to backwards compatibility is allowed to be empty. Instances of this type with an empty value here are almost certainly wrong. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
-spec.s3.tls.keyPassword.valueFrom.secretKeyRef.optional <boolean>	# Specify whether the Secret or its key must be defined
+spec.s3.tls.keyPassword.valueFrom.secretKeyRef.key <string> (required)	# key is the key of the secret to select from. Must be a valid secret key.
+spec.s3.tls.keyPassword.valueFrom.secretKeyRef.name <string> default=""	# name of the referent. This field is effectively required, but due to backwards compatibility is allowed to be empty. Instances of this type with an empty value here are almost certainly wrong. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
+spec.s3.tls.keyPassword.valueFrom.secretKeyRef.optional <boolean>	# optional specifies whether the Secret or its key must be defined
 spec.s3.tls.verify <boolean>	# Force certificate validation
 spec.s3.tls.vhost <string>	# Hostname to be used for TLS SNI extension
 spec.splunk <object>	# Splunk defines Splunk Output Configuration
@@ -847,15 +916,15 @@ spec.splunk.httpDebugBadRequest <boolean>	# If the HTTP server response code is 
 spec.splunk.httpPassword <object>	# Password for user defined in HTTP_User
 spec.splunk.httpPassword.valueFrom <object>	# ValueSource defines how to find a value's key.
 spec.splunk.httpPassword.valueFrom.secretKeyRef <object>	# Selects a key of a secret in the pod's namespace
-spec.splunk.httpPassword.valueFrom.secretKeyRef.key <string> (required)	# The key of the secret to select from. Must be a valid secret key.
-spec.splunk.httpPassword.valueFrom.secretKeyRef.name <string> default=""	# Name of the referent. This field is effectively required, but due to backwards compatibility is allowed to be empty. Instances of this type with an empty value here are almost certainly wrong. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
-spec.splunk.httpPassword.valueFrom.secretKeyRef.optional <boolean>	# Specify whether the Secret or its key must be defined
+spec.splunk.httpPassword.valueFrom.secretKeyRef.key <string> (required)	# key is the key of the secret to select from. Must be a valid secret key.
+spec.splunk.httpPassword.valueFrom.secretKeyRef.name <string> default=""	# name of the referent. This field is effectively required, but due to backwards compatibility is allowed to be empty. Instances of this type with an empty value here are almost certainly wrong. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
+spec.splunk.httpPassword.valueFrom.secretKeyRef.optional <boolean>	# optional specifies whether the Secret or its key must be defined
 spec.splunk.httpUser <object>	# Optional username credential for access
 spec.splunk.httpUser.valueFrom <object>	# ValueSource defines how to find a value's key.
 spec.splunk.httpUser.valueFrom.secretKeyRef <object>	# Selects a key of a secret in the pod's namespace
-spec.splunk.httpUser.valueFrom.secretKeyRef.key <string> (required)	# The key of the secret to select from. Must be a valid secret key.
-spec.splunk.httpUser.valueFrom.secretKeyRef.name <string> default=""	# Name of the referent. This field is effectively required, but due to backwards compatibility is allowed to be empty. Instances of this type with an empty value here are almost certainly wrong. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
-spec.splunk.httpUser.valueFrom.secretKeyRef.optional <boolean>	# Specify whether the Secret or its key must be defined
+spec.splunk.httpUser.valueFrom.secretKeyRef.key <string> (required)	# key is the key of the secret to select from. Must be a valid secret key.
+spec.splunk.httpUser.valueFrom.secretKeyRef.name <string> default=""	# name of the referent. This field is effectively required, but due to backwards compatibility is allowed to be empty. Instances of this type with an empty value here are almost certainly wrong. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
+spec.splunk.httpUser.valueFrom.secretKeyRef.optional <boolean>	# optional specifies whether the Secret or its key must be defined
 spec.splunk.networking <object>	# Include fluentbit networking options for this output-plugin
 spec.splunk.networking.DNSMode <string> enum=TCP|UDP	# Select the primary DNS connection type (TCP or UDP).
 spec.splunk.networking.DNSPreferIPv4 <boolean>	# Prioritize IPv4 DNS results when trying to establish a connection.
@@ -879,9 +948,9 @@ spec.splunk.splunkSendRaw <boolean>	# When enabled, the record keys and values a
 spec.splunk.splunkToken <object>	# Specify the Authentication Token for the HTTP Event Collector interface.
 spec.splunk.splunkToken.valueFrom <object>	# ValueSource defines how to find a value's key.
 spec.splunk.splunkToken.valueFrom.secretKeyRef <object>	# Selects a key of a secret in the pod's namespace
-spec.splunk.splunkToken.valueFrom.secretKeyRef.key <string> (required)	# The key of the secret to select from. Must be a valid secret key.
-spec.splunk.splunkToken.valueFrom.secretKeyRef.name <string> default=""	# Name of the referent. This field is effectively required, but due to backwards compatibility is allowed to be empty. Instances of this type with an empty value here are almost certainly wrong. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
-spec.splunk.splunkToken.valueFrom.secretKeyRef.optional <boolean>	# Specify whether the Secret or its key must be defined
+spec.splunk.splunkToken.valueFrom.secretKeyRef.key <string> (required)	# key is the key of the secret to select from. Must be a valid secret key.
+spec.splunk.splunkToken.valueFrom.secretKeyRef.name <string> default=""	# name of the referent. This field is effectively required, but due to backwards compatibility is allowed to be empty. Instances of this type with an empty value here are almost certainly wrong. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
+spec.splunk.splunkToken.valueFrom.secretKeyRef.optional <boolean>	# optional specifies whether the Secret or its key must be defined
 spec.splunk.tls <object>	# Fluent Bit provides integrated support for Transport Layer Security (TLS) and it predecessor Secure Sockets Layer (SSL) respectively.
 spec.splunk.tls.caFile <string>	# Absolute path to CA certificate file
 spec.splunk.tls.caPath <string>	# Absolute path to scan for certificate files
@@ -891,9 +960,9 @@ spec.splunk.tls.keyFile <string>	# Absolute path to private Key file
 spec.splunk.tls.keyPassword <object>	# Optional password for tls.key_file file
 spec.splunk.tls.keyPassword.valueFrom <object>	# ValueSource defines how to find a value's key.
 spec.splunk.tls.keyPassword.valueFrom.secretKeyRef <object>	# Selects a key of a secret in the pod's namespace
-spec.splunk.tls.keyPassword.valueFrom.secretKeyRef.key <string> (required)	# The key of the secret to select from. Must be a valid secret key.
-spec.splunk.tls.keyPassword.valueFrom.secretKeyRef.name <string> default=""	# Name of the referent. This field is effectively required, but due to backwards compatibility is allowed to be empty. Instances of this type with an empty value here are almost certainly wrong. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
-spec.splunk.tls.keyPassword.valueFrom.secretKeyRef.optional <boolean>	# Specify whether the Secret or its key must be defined
+spec.splunk.tls.keyPassword.valueFrom.secretKeyRef.key <string> (required)	# key is the key of the secret to select from. Must be a valid secret key.
+spec.splunk.tls.keyPassword.valueFrom.secretKeyRef.name <string> default=""	# name of the referent. This field is effectively required, but due to backwards compatibility is allowed to be empty. Instances of this type with an empty value here are almost certainly wrong. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
+spec.splunk.tls.keyPassword.valueFrom.secretKeyRef.optional <boolean>	# optional specifies whether the Secret or its key must be defined
 spec.splunk.tls.verify <boolean>	# Force certificate validation
 spec.splunk.tls.vhost <string>	# Hostname to be used for TLS SNI extension
 spec.splunk.totalLimitSize <string>	# Limit the maximum number of Chunks in the filesystem for the current output logical destination.
@@ -917,15 +986,15 @@ spec.stackdriver.resourceLabels <[]string>	# Optional list of comma separated st
 spec.stackdriver.serviceAccountEmail <object>	# Email associated with the service
 spec.stackdriver.serviceAccountEmail.valueFrom <object>	# ValueSource defines how to find a value's key.
 spec.stackdriver.serviceAccountEmail.valueFrom.secretKeyRef <object>	# Selects a key of a secret in the pod's namespace
-spec.stackdriver.serviceAccountEmail.valueFrom.secretKeyRef.key <string> (required)	# The key of the secret to select from. Must be a valid secret key.
-spec.stackdriver.serviceAccountEmail.valueFrom.secretKeyRef.name <string> default=""	# Name of the referent. This field is effectively required, but due to backwards compatibility is allowed to be empty. Instances of this type with an empty value here are almost certainly wrong. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
-spec.stackdriver.serviceAccountEmail.valueFrom.secretKeyRef.optional <boolean>	# Specify whether the Secret or its key must be defined
+spec.stackdriver.serviceAccountEmail.valueFrom.secretKeyRef.key <string> (required)	# key is the key of the secret to select from. Must be a valid secret key.
+spec.stackdriver.serviceAccountEmail.valueFrom.secretKeyRef.name <string> default=""	# name of the referent. This field is effectively required, but due to backwards compatibility is allowed to be empty. Instances of this type with an empty value here are almost certainly wrong. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
+spec.stackdriver.serviceAccountEmail.valueFrom.secretKeyRef.optional <boolean>	# optional specifies whether the Secret or its key must be defined
 spec.stackdriver.serviceAccountSecret <object>	# Private Key associated with the service
 spec.stackdriver.serviceAccountSecret.valueFrom <object>	# ValueSource defines how to find a value's key.
 spec.stackdriver.serviceAccountSecret.valueFrom.secretKeyRef <object>	# Selects a key of a secret in the pod's namespace
-spec.stackdriver.serviceAccountSecret.valueFrom.secretKeyRef.key <string> (required)	# The key of the secret to select from. Must be a valid secret key.
-spec.stackdriver.serviceAccountSecret.valueFrom.secretKeyRef.name <string> default=""	# Name of the referent. This field is effectively required, but due to backwards compatibility is allowed to be empty. Instances of this type with an empty value here are almost certainly wrong. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
-spec.stackdriver.serviceAccountSecret.valueFrom.secretKeyRef.optional <boolean>	# Specify whether the Secret or its key must be defined
+spec.stackdriver.serviceAccountSecret.valueFrom.secretKeyRef.key <string> (required)	# key is the key of the secret to select from. Must be a valid secret key.
+spec.stackdriver.serviceAccountSecret.valueFrom.secretKeyRef.name <string> default=""	# name of the referent. This field is effectively required, but due to backwards compatibility is allowed to be empty. Instances of this type with an empty value here are almost certainly wrong. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
+spec.stackdriver.serviceAccountSecret.valueFrom.secretKeyRef.optional <boolean>	# optional specifies whether the Secret or its key must be defined
 spec.stackdriver.severityKey <string>	# Specify the key that contains the severity information for the logs
 spec.stackdriver.tagPrefix <string>	# Used to validate the tags of logs that when the Resource is k8s_container, k8s_node, or k8s_pod
 spec.stackdriver.taskID <string>	# Identifier for a task within a namespace. Required if Resource is generic_task
@@ -976,9 +1045,9 @@ spec.syslog.tls.keyFile <string>	# Absolute path to private Key file
 spec.syslog.tls.keyPassword <object>	# Optional password for tls.key_file file
 spec.syslog.tls.keyPassword.valueFrom <object>	# ValueSource defines how to find a value's key.
 spec.syslog.tls.keyPassword.valueFrom.secretKeyRef <object>	# Selects a key of a secret in the pod's namespace
-spec.syslog.tls.keyPassword.valueFrom.secretKeyRef.key <string> (required)	# The key of the secret to select from. Must be a valid secret key.
-spec.syslog.tls.keyPassword.valueFrom.secretKeyRef.name <string> default=""	# Name of the referent. This field is effectively required, but due to backwards compatibility is allowed to be empty. Instances of this type with an empty value here are almost certainly wrong. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
-spec.syslog.tls.keyPassword.valueFrom.secretKeyRef.optional <boolean>	# Specify whether the Secret or its key must be defined
+spec.syslog.tls.keyPassword.valueFrom.secretKeyRef.key <string> (required)	# key is the key of the secret to select from. Must be a valid secret key.
+spec.syslog.tls.keyPassword.valueFrom.secretKeyRef.name <string> default=""	# name of the referent. This field is effectively required, but due to backwards compatibility is allowed to be empty. Instances of this type with an empty value here are almost certainly wrong. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
+spec.syslog.tls.keyPassword.valueFrom.secretKeyRef.optional <boolean>	# optional specifies whether the Secret or its key must be defined
 spec.syslog.tls.verify <boolean>	# Force certificate validation
 spec.syslog.tls.vhost <string>	# Hostname to be used for TLS SNI extension
 spec.syslog.totalLimitSize <string>	# Limit the maximum number of Chunks in the filesystem for the current output logical destination.
@@ -1016,8 +1085,8 @@ spec.tcp.tls.keyFile <string>	# Absolute path to private Key file
 spec.tcp.tls.keyPassword <object>	# Optional password for tls.key_file file
 spec.tcp.tls.keyPassword.valueFrom <object>	# ValueSource defines how to find a value's key.
 spec.tcp.tls.keyPassword.valueFrom.secretKeyRef <object>	# Selects a key of a secret in the pod's namespace
-spec.tcp.tls.keyPassword.valueFrom.secretKeyRef.key <string> (required)	# The key of the secret to select from. Must be a valid secret key.
-spec.tcp.tls.keyPassword.valueFrom.secretKeyRef.name <string> default=""	# Name of the referent. This field is effectively required, but due to backwards compatibility is allowed to be empty. Instances of this type with an empty value here are almost certainly wrong. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
-spec.tcp.tls.keyPassword.valueFrom.secretKeyRef.optional <boolean>	# Specify whether the Secret or its key must be defined
+spec.tcp.tls.keyPassword.valueFrom.secretKeyRef.key <string> (required)	# key is the key of the secret to select from. Must be a valid secret key.
+spec.tcp.tls.keyPassword.valueFrom.secretKeyRef.name <string> default=""	# name of the referent. This field is effectively required, but due to backwards compatibility is allowed to be empty. Instances of this type with an empty value here are almost certainly wrong. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
+spec.tcp.tls.keyPassword.valueFrom.secretKeyRef.optional <boolean>	# optional specifies whether the Secret or its key must be defined
 spec.tcp.tls.verify <boolean>	# Force certificate validation
 spec.tcp.tls.vhost <string>	# Hostname to be used for TLS SNI extension
