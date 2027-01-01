@@ -214,6 +214,55 @@
               "pattern": "^\\d+(k|K|KB|kb|m|M|MB|mb|g|G|GB|gb)?$",
               "type": "string"
             },
+            "httpServer": {
+              "additionalProperties": false,
+              "description": "Listener settings shared by the HTTP-based inputs, such as the number of listener threads.",
+              "properties": {
+                "http1MaxHeaderSize": {
+                  "description": "Maximum size of the request line and headers of an HTTP/1 request, e.g. 64KiB, defaults to 32KiB.\nSet it to 0 to use the default. K, KB and KiB all mean 1024 bytes. Requests whose headers reach the limit,\nfor example because of large tokens, are dropped without a response. Requires Fluent Bit 5.2 or later.",
+                  "pattern": "^\\d+([kKmMgG]([bB]|[iI][bB])?)?$",
+                  "type": "string"
+                },
+                "http2": {
+                  "description": "Accept HTTP/2 requests in addition to HTTP/1.1, defaults to true.",
+                  "type": "boolean"
+                },
+                "idleTimeout": {
+                  "description": "Time after which an idle connection is closed, e.g. 10s or 1m, defaults to 10s.\nSet it to 0 to keep idle connections open. Requires Fluent Bit 5.0.6 or later.",
+                  "pattern": "^\\d+(s|m|h|d)?$",
+                  "type": "string"
+                },
+                "ingressQueueByteLimit": {
+                  "description": "Maximum size of the requests waiting in the ingress queue when workers is greater than 1, e.g. 512M, defaults to 256M.\nSet it to 0 for no limit. Requires Fluent Bit 5.0.3 or later.",
+                  "pattern": "^\\d+(k|K|KB|kb|m|M|MB|mb|g|G|GB|gb)?$",
+                  "type": "string"
+                },
+                "ingressQueueEventLimit": {
+                  "description": "Maximum number of requests waiting in the ingress queue when workers is greater than 1, defaults to 8192.\nSet it to 0 for no limit. Requires Fluent Bit 5.0.3 or later.",
+                  "format": "int32",
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "maxConnections": {
+                  "description": "Maximum number of concurrent connections, defaults to 0, which means no limit.",
+                  "format": "int32",
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "maxDecodedBodySize": {
+                  "description": "Maximum size of a request body after decompression, e.g. 200M. Defaults to 100M,\nexcept for the opentelemetry input, where it defaults to the request size limit of the input.\nSet it to 0 to use 100M on any input. Requires Fluent Bit 5.2 or later.",
+                  "pattern": "^\\d+(k|K|KB|kb|m|M|MB|mb|g|G|GB|gb)?$",
+                  "type": "string"
+                },
+                "workers": {
+                  "description": "Number of listener threads, defaults to 1. With more than 1, the threads share the port\nand pass the requests to the input through the ingress queue.",
+                  "format": "int32",
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              },
+              "type": "object"
+            },
             "listen": {
               "description": "The address to listen on,default 0.0.0.0",
               "type": "string"
@@ -283,16 +332,16 @@
                           "description": "Selects a key of a secret in the pod's namespace",
                           "properties": {
                             "key": {
-                              "description": "The key of the secret to select from.  Must be a valid secret key.",
+                              "description": "key is the key of the secret to select from.  Must be a valid secret key.",
                               "type": "string"
                             },
                             "name": {
                               "default": "",
-                              "description": "Name of the referent.\nThis field is effectively required, but due to backwards compatibility is\nallowed to be empty. Instances of this type with an empty value here are\nalmost certainly wrong.\nMore info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names",
+                              "description": "name of the referent.\nThis field is effectively required, but due to backwards compatibility is\nallowed to be empty. Instances of this type with an empty value here are\nalmost certainly wrong.\nMore info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names",
                               "type": "string"
                             },
                             "optional": {
-                              "description": "Specify whether the Secret or its key must be defined",
+                              "description": "optional specifies whether the Secret or its key must be defined",
                               "type": "boolean"
                             }
                           },
@@ -357,12 +406,12 @@
               "type": "string"
             },
             "memBufLimit": {
-              "description": "Limit of memory the input can use for records that are not flushed yet, e.g. 50M.\nWhen the limit is reached, the input stops polling Kafka until the records are flushed.\nOnly applies to memory buffering.",
+              "description": "Limit of memory the input can use for records that are not flushed yet, e.g. 50M.\nWhen the limit is reached, the input stops polling Kafka until the records are flushed.\nIf it stops for longer than the consumer's max.poll.interval.ms, 5 minutes by default, the consumer leaves the group\nand the group rebalances, so raise rdkafka.max.poll.interval.ms if the outputs can fall behind for longer.\nOnly applies to memory buffering.",
               "pattern": "^\\d+(k|K|KB|kb|m|M|MB|mb|g|G|GB|gb)?$",
               "type": "string"
             },
             "pauseOnChunksOverlimit": {
-              "description": "Pause the input, so it stops polling Kafka, when the number of chunks loaded in memory reaches\nstorage.max_chunks_up of the service. Only applies to filesystem buffering, defaults to off.",
+              "description": "Pause the input, so it stops polling Kafka, when the number of chunks loaded in memory reaches\nstorage.max_chunks_up of the service. Only applies to filesystem buffering, defaults to off.\nA pause longer than max.poll.interval.ms makes the consumer leave the group, see memBufLimit.",
               "enum": [
                 "on",
                 "off"
@@ -402,16 +451,16 @@
                         "description": "Selects a key of a secret in the pod's namespace",
                         "properties": {
                           "key": {
-                            "description": "The key of the secret to select from.  Must be a valid secret key.",
+                            "description": "key is the key of the secret to select from.  Must be a valid secret key.",
                             "type": "string"
                           },
                           "name": {
                             "default": "",
-                            "description": "Name of the referent.\nThis field is effectively required, but due to backwards compatibility is\nallowed to be empty. Instances of this type with an empty value here are\nalmost certainly wrong.\nMore info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names",
+                            "description": "name of the referent.\nThis field is effectively required, but due to backwards compatibility is\nallowed to be empty. Instances of this type with an empty value here are\nalmost certainly wrong.\nMore info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names",
                             "type": "string"
                           },
                           "optional": {
-                            "description": "Specify whether the Secret or its key must be defined",
+                            "description": "optional specifies whether the Secret or its key must be defined",
                             "type": "boolean"
                           }
                         },
@@ -456,6 +505,28 @@
             "brokers",
             "topics"
           ],
+          "type": "object"
+        },
+        "kmsg": {
+          "additionalProperties": false,
+          "description": "Kmsg defines the Kernel Logs (kmsg) input plugin configuration",
+          "properties": {
+            "prioLevel": {
+              "description": "PrioLevel drops kernel messages with a priority higher than this value (0 emerg to 7 debug).\nThe default of 8 keeps every message.",
+              "format": "int32",
+              "maximum": 8,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "tag": {
+              "description": "Tag name associated to all records coming from this plugin.",
+              "type": "string"
+            },
+            "threaded": {
+              "description": "Threaded mechanism allows input plugin to run in a separate thread which helps to desaturate the main pipeline.",
+              "type": "boolean"
+            }
+          },
           "type": "object"
         },
         "kubernetesEvents": {
@@ -647,6 +718,55 @@
               "pattern": "^\\d+(k|K|KB|kb|m|M|MB|mb|g|G|GB|gb)?$",
               "type": "string"
             },
+            "httpServer": {
+              "additionalProperties": false,
+              "description": "Listener settings shared by the HTTP-based inputs, such as the number of listener threads.",
+              "properties": {
+                "http1MaxHeaderSize": {
+                  "description": "Maximum size of the request line and headers of an HTTP/1 request, e.g. 64KiB, defaults to 32KiB.\nSet it to 0 to use the default. K, KB and KiB all mean 1024 bytes. Requests whose headers reach the limit,\nfor example because of large tokens, are dropped without a response. Requires Fluent Bit 5.2 or later.",
+                  "pattern": "^\\d+([kKmMgG]([bB]|[iI][bB])?)?$",
+                  "type": "string"
+                },
+                "http2": {
+                  "description": "Accept HTTP/2 requests in addition to HTTP/1.1, defaults to true.",
+                  "type": "boolean"
+                },
+                "idleTimeout": {
+                  "description": "Time after which an idle connection is closed, e.g. 10s or 1m, defaults to 10s.\nSet it to 0 to keep idle connections open. Requires Fluent Bit 5.0.6 or later.",
+                  "pattern": "^\\d+(s|m|h|d)?$",
+                  "type": "string"
+                },
+                "ingressQueueByteLimit": {
+                  "description": "Maximum size of the requests waiting in the ingress queue when workers is greater than 1, e.g. 512M, defaults to 256M.\nSet it to 0 for no limit. Requires Fluent Bit 5.0.3 or later.",
+                  "pattern": "^\\d+(k|K|KB|kb|m|M|MB|mb|g|G|GB|gb)?$",
+                  "type": "string"
+                },
+                "ingressQueueEventLimit": {
+                  "description": "Maximum number of requests waiting in the ingress queue when workers is greater than 1, defaults to 8192.\nSet it to 0 for no limit. Requires Fluent Bit 5.0.3 or later.",
+                  "format": "int32",
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "maxConnections": {
+                  "description": "Maximum number of concurrent connections, defaults to 0, which means no limit.",
+                  "format": "int32",
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "maxDecodedBodySize": {
+                  "description": "Maximum size of a request body after decompression, e.g. 200M. Defaults to 100M,\nexcept for the opentelemetry input, where it defaults to the request size limit of the input.\nSet it to 0 to use 100M on any input. Requires Fluent Bit 5.2 or later.",
+                  "pattern": "^\\d+(k|K|KB|kb|m|M|MB|mb|g|G|GB|gb)?$",
+                  "type": "string"
+                },
+                "workers": {
+                  "description": "Number of listener threads, defaults to 1. With more than 1, the threads share the port\nand pass the requests to the input through the ingress queue.",
+                  "format": "int32",
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              },
+              "type": "object"
+            },
             "listen": {
               "description": "The address to listen on,default 0.0.0.0",
               "type": "string"
@@ -700,6 +820,55 @@
               "description": "Maximum size of a remote write request, defaults to 4M.",
               "pattern": "^\\d+(k|K|KB|kb|m|M|MB|mb|g|G|GB|gb)?$",
               "type": "string"
+            },
+            "httpServer": {
+              "additionalProperties": false,
+              "description": "Listener settings shared by the HTTP-based inputs, such as the number of listener threads.",
+              "properties": {
+                "http1MaxHeaderSize": {
+                  "description": "Maximum size of the request line and headers of an HTTP/1 request, e.g. 64KiB, defaults to 32KiB.\nSet it to 0 to use the default. K, KB and KiB all mean 1024 bytes. Requests whose headers reach the limit,\nfor example because of large tokens, are dropped without a response. Requires Fluent Bit 5.2 or later.",
+                  "pattern": "^\\d+([kKmMgG]([bB]|[iI][bB])?)?$",
+                  "type": "string"
+                },
+                "http2": {
+                  "description": "Accept HTTP/2 requests in addition to HTTP/1.1, defaults to true.",
+                  "type": "boolean"
+                },
+                "idleTimeout": {
+                  "description": "Time after which an idle connection is closed, e.g. 10s or 1m, defaults to 10s.\nSet it to 0 to keep idle connections open. Requires Fluent Bit 5.0.6 or later.",
+                  "pattern": "^\\d+(s|m|h|d)?$",
+                  "type": "string"
+                },
+                "ingressQueueByteLimit": {
+                  "description": "Maximum size of the requests waiting in the ingress queue when workers is greater than 1, e.g. 512M, defaults to 256M.\nSet it to 0 for no limit. Requires Fluent Bit 5.0.3 or later.",
+                  "pattern": "^\\d+(k|K|KB|kb|m|M|MB|mb|g|G|GB|gb)?$",
+                  "type": "string"
+                },
+                "ingressQueueEventLimit": {
+                  "description": "Maximum number of requests waiting in the ingress queue when workers is greater than 1, defaults to 8192.\nSet it to 0 for no limit. Requires Fluent Bit 5.0.3 or later.",
+                  "format": "int32",
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "maxConnections": {
+                  "description": "Maximum number of concurrent connections, defaults to 0, which means no limit.",
+                  "format": "int32",
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "maxDecodedBodySize": {
+                  "description": "Maximum size of a request body after decompression, e.g. 200M. Defaults to 100M,\nexcept for the opentelemetry input, where it defaults to the request size limit of the input.\nSet it to 0 to use 100M on any input. Requires Fluent Bit 5.2 or later.",
+                  "pattern": "^\\d+(k|K|KB|kb|m|M|MB|mb|g|G|GB|gb)?$",
+                  "type": "string"
+                },
+                "workers": {
+                  "description": "Number of listener threads, defaults to 1. With more than 1, the threads share the port\nand pass the requests to the input through the ingress queue.",
+                  "format": "int32",
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              },
+              "type": "object"
             },
             "listen": {
               "description": "The address to listen on, defaults to 0.0.0.0.",
@@ -775,16 +944,16 @@
                           "description": "Selects a key of a secret in the pod's namespace",
                           "properties": {
                             "key": {
-                              "description": "The key of the secret to select from.  Must be a valid secret key.",
+                              "description": "key is the key of the secret to select from.  Must be a valid secret key.",
                               "type": "string"
                             },
                             "name": {
                               "default": "",
-                              "description": "Name of the referent.\nThis field is effectively required, but due to backwards compatibility is\nallowed to be empty. Instances of this type with an empty value here are\nalmost certainly wrong.\nMore info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names",
+                              "description": "name of the referent.\nThis field is effectively required, but due to backwards compatibility is\nallowed to be empty. Instances of this type with an empty value here are\nalmost certainly wrong.\nMore info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names",
                               "type": "string"
                             },
                             "optional": {
-                              "description": "Specify whether the Secret or its key must be defined",
+                              "description": "optional specifies whether the Secret or its key must be defined",
                               "type": "boolean"
                             }
                           },
@@ -968,16 +1137,16 @@
                           "description": "Selects a key of a secret in the pod's namespace",
                           "properties": {
                             "key": {
-                              "description": "The key of the secret to select from.  Must be a valid secret key.",
+                              "description": "key is the key of the secret to select from.  Must be a valid secret key.",
                               "type": "string"
                             },
                             "name": {
                               "default": "",
-                              "description": "Name of the referent.\nThis field is effectively required, but due to backwards compatibility is\nallowed to be empty. Instances of this type with an empty value here are\nalmost certainly wrong.\nMore info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names",
+                              "description": "name of the referent.\nThis field is effectively required, but due to backwards compatibility is\nallowed to be empty. Instances of this type with an empty value here are\nalmost certainly wrong.\nMore info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names",
                               "type": "string"
                             },
                             "optional": {
-                              "description": "Specify whether the Secret or its key must be defined",
+                              "description": "optional specifies whether the Secret or its key must be defined",
                               "type": "boolean"
                             }
                           },

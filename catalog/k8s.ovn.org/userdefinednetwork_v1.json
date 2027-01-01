@@ -111,6 +111,24 @@
                 }
               ]
             },
+            "macSecurity": {
+              "additionalProperties": false,
+              "description": "macSecurity configures MAC spoof protection on the network's logical switch ports.",
+              "properties": {
+                "mode": {
+                  "description": "mode controls the MAC spoof protection enforcement posture.\n`Enabled` (default) restricts traffic to assigned addresses.\n`Disabled` removes all MAC spoof protection restrictions and enables unknown MAC address\nhandling for nested virtualization and NFV use cases.\nOnly `Disabled` requires ipam.mode to be Disabled.",
+                  "enum": [
+                    "Enabled",
+                    "Disabled"
+                  ],
+                  "type": "string"
+                }
+              },
+              "required": [
+                "mode"
+              ],
+              "type": "object"
+            },
             "mtu": {
               "description": "MTU is the maximum transmission unit for a network.\nMTU is optional, if not provided, the globally configured value in OVN-Kubernetes (defaults to 1400) is used for the network.",
               "format": "int32",
@@ -252,6 +270,14 @@
             {
               "message": "reservedSubnets must be a masked network address (no host bits set)",
               "rule": "!has(self.reservedSubnets) || self.reservedSubnets.all(s, isCIDR(s) && cidr(s) == cidr(s).masked())"
+            },
+            {
+              "message": "macSecurity.mode Disabled is only supported for Secondary networks",
+              "rule": "!has(self.macSecurity) || self.macSecurity.mode != 'Disabled' || self.role == 'Secondary'"
+            },
+            {
+              "message": "macSecurity.mode Disabled requires ipam.mode to be Disabled",
+              "rule": "!has(self.macSecurity) || self.macSecurity.mode != 'Disabled' || (has(self.ipam) && has(self.ipam.mode) && self.ipam.mode == 'Disabled')"
             }
           ]
         },

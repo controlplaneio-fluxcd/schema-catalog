@@ -60,8 +60,12 @@
                           "type": "integer"
                         },
                         "protocol": {
-                          "description": "protocol (tcp, udp, sctp) that the traffic must match.",
-                          "pattern": "^TCP|UDP|SCTP$",
+                          "description": "protocol (TCP, UDP, SCTP) that the traffic must match.",
+                          "enum": [
+                            "TCP",
+                            "UDP",
+                            "SCTP"
+                          ],
                           "type": "string"
                         }
                       },
@@ -80,14 +84,30 @@
                           "description": "ipBlock defines policy on a particular IPBlock. If this field is set then\nneither of the other fields can be.",
                           "properties": {
                             "cidr": {
-                              "description": "cidr is a string representing the IPBlock\nValid examples are \"192.168.1.0/24\" or \"2001:db8::/64\"",
-                              "type": "string"
+                              "description": "cidr is a CIDR, for example \"192.168.1.0/24\" or \"2001:db8::/64\", or a\nsingle IP address.",
+                              "maxLength": 49,
+                              "type": "string",
+                              "x-kubernetes-validations": [
+                                {
+                                  "message": "must be a CIDR or an IP address",
+                                  "rule": "isCIDR(self) || isIP(self)"
+                                }
+                              ]
                             },
                             "except": {
-                              "description": "except is a slice of CIDRs that should not be included within an IPBlock\nValid examples are \"192.168.1.0/24\" or \"2001:db8::/64\"\nExcept values will be rejected if they are outside the cidr range",
+                              "description": "except lists CIDRs or single IP addresses that are excluded from cidr,\nfor example \"192.168.1.0/28\" or \"2001:db8::/96\".",
                               "items": {
-                                "type": "string"
+                                "description": "CIDR is an IPv4 or IPv6 network in CIDR notation, or a single IP address.",
+                                "maxLength": 49,
+                                "type": "string",
+                                "x-kubernetes-validations": [
+                                  {
+                                    "message": "must be a CIDR or an IP address",
+                                    "rule": "isCIDR(self) || isIP(self)"
+                                  }
+                                ]
                               },
+                              "maxItems": 25,
                               "type": "array",
                               "x-kubernetes-list-type": "atomic"
                             }
@@ -200,6 +220,7 @@
                         }
                       ]
                     },
+                    "maxItems": 100,
                     "type": "array",
                     "x-kubernetes-list-type": "atomic"
                   }
