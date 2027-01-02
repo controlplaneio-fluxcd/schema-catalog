@@ -214,7 +214,7 @@ gh attestation verify <ID>.json -R controlplaneio-fluxcd/schema-catalog
 | --- | --- | --- | --- | --- |
 | [Agentgateway](https://schemas.fluxoperator.dev/p/agentgateway) | `agentgateway` | v1.9.0 | 4 | 2026-12-31 |
 | [AWS Load Balancer Controller](https://schemas.fluxoperator.dev/p/aws-load-balancer-controller) | `aws-load-balancer-controller` | v3.8.0 | 11 | 2026-12-15 |
-| [Bindy](https://schemas.fluxoperator.dev/p/bindy) | `bindy` | v0.9.0 | 13 | 2027-01-01 |
+| [Bindy](https://schemas.fluxoperator.dev/p/bindy) | `bindy` | v0.9.1 | 13 | 2027-01-02 |
 | [Cloudflare Gateway Controller](https://schemas.fluxoperator.dev/p/cloudflare-gateway-controller) | `cloudflare-gateway-controller` | v0.17.1 | 2 | 2026-12-29 |
 | [Cluster Inventory API](https://schemas.fluxoperator.dev/p/cluster-inventory-api) | `cluster-inventory-api` | v0.2.0 | 4 | 2026-11-20 |
 | [Envoy Gateway](https://schemas.fluxoperator.dev/p/envoy-gateway) | `envoy-gateway` | v1.10.1 | 8 | 2026-12-10 |
